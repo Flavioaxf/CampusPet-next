@@ -1,0 +1,44 @@
+# Registro de consolidação — v0.3
+
+**Data:** 03/12/2026 · **Marco:** 20/12/2026 (sujeito à confirmação da professora)  
+**Base:** pacote v0.2 e parecer “Revisão Técnica e de Segurança — Documentação CampusPet-next (v0.2)”, 03/12/2026.
+
+## Alterações pontuais
+
+| Apontamento | Tratamento | Documentos |
+|---|---|---|
+| Disponibilidade em estados finais | Invariante no banco: indisponibilidade de adotados, falecidos e arquivados; despublicação e revalidação; sem reativação automática. | 04 §4.1, 07 T03/T04 |
+| Autoria e confirmação | Autor original e gestor confirmador distintos; autorização de comprovantes próprios preservada. | 03 RN-15, 04 §3/5, 05, 07 T05/T06 |
+| Versionamento de solicitação | Versão explícita, incremento e detecção de conflito antes de efetivar adoção. | 04 §3/4, 07 T05 |
+| Faixa etária | Domínio fechado: juvenile, young, adult, senior, unknown; classificação manual no snapshot. | 02 RF-17, 04 §3/4, 06, 07 T04 |
+| Idempotência | Escopo público fixo por instalação, UUID por intenção, janela 24 h, fingerprint protegido, resposta genérica; escopo autenticado por usuário e proteção durável dos efeitos críticos; rate limit independente. | 02 RF-07, 04 §4.1, 05, 06, 07 T05/T06 |
+| Logo | Portal ativo é condição suficiente para marca pública do cabeçalho, independentemente da seção institucional. | 03 RN-17, 05 §6, 07 T09 |
+| Bootstrap | Comando administrativo real e documentação verificados durante E1, sem inventar comando executável. | 08 §4 |
+| Arquivos auxiliares | README e registro v0.2 já presentes no pacote original; histórico preservado; cabeçalhos e referências atuais sincronizados. | README, CLAUDE, docs, prompt |
+
+## Ajustes em relação à sugestão do Gemini
+
+- `juvenile` e `young` preservam as faixas Filhote e Jovem, sem terminologia exclusiva de cães; `unknown` evita inferir informações.
+- O invariante de disponibilidade cobre inserções e atualizações, não apenas alterações de estado. As regras de saúde crítica e suspensão seguem RN-04/06/07.
+- A retenção de 24 horas aplica-se ao formulário público, não aos efeitos financeiros ou à adoção efetivada. A resposta idempotente não contém dados pessoais nem identificador consultável. Rate limit não é mecanismo de deduplicação.
+- O bootstrap permanece pendência técnica de E1, não é comando já implementado.
+
+## Decisão do responsável — credenciais de ambientes não produtivos (03/12/2026)
+
+**Contradição:** 07 §3 proibia "credenciais reais" durante o desenvolvimento, enquanto 08 §3 exige autenticação da CLI e SMTP para o piloto Cloud de E7. Identificada na revisão independente do Codex sobre `CLAUDE.md`/`AGENTS.md`.
+
+**Decisão:** autorizado o uso de credenciais válidas e exclusivas para desenvolvimento, testes e piloto Supabase Cloud, desde que: (1) os ambientes sejam isolados da produção; (2) sejam usados exclusivamente dados sintéticos; (3) as credenciais sejam armazenadas de forma segura, nunca versionadas ou expostas; (4) operações remotas continuem condicionadas à autorização explícita do responsável pelo projeto.
+
+**Aplicação:** 07 §3, 08 §1 e `CLAUDE.md`. A exigência de armazenamento seguro se aplica aos segredos (CLI, banco, SMTP, HMAC, chaves administrativas); URL do projeto e chave publicável são configuração do cliente (08 §2). Na mesma data, o responsável aprovou o fluxo de colaboração Claude Code × Codex (`CLAUDE.md`, `AGENTS.md`), ciente de que o último ajuste não passou por nova revisão do Codex, e autorizou o início de E0.
+
+## Encerramento da E0 (04/12/2026)
+
+Aprovados pelo responsável, após avaliação do diagnóstico (doc 09): stack de 09 §6 com npm; reconstrução sem cópia de código dos legados; Supabase CLI como dependência de desenvolvimento local e dependências da E1, com versões estáveis e Node.js LTS; diretrizes de 04 §4.1 (serialização por animal, lock dedicado do último gestor, triggers defensivos, idempotência, rate limit persistente, limpeza do cache do TanStack Query); Vitest, pgTAP seletivo e Playwright. Problemas de segurança dos legados tratados separadamente. E0 encerrada com a última correção sem nova revisão do Codex; E1 autorizada. Registro em 04 §4.1, 05 §1, 07 §5 e 09 §9.
+
+## Encerramento da E1 (04/12/2026)
+
+Aprovado pelo responsável, após o relatório 10 e parecer independente do Gemini: (1) encerramento da E1, ciente de que as correções c' e d' não passaram por novo ciclo do Codex; (2) atualização de 05 §3 para a arquitetura implementada — convite por função server-side, desativação/reativação por RPC e *Custom Access Token Hook* com corte de sessões; (3) interpretações técnicas: edição atômica de nome e papel e exigência de primeiro acesso concluído pelo gestor substituto (RN-02); (4) commit local da E1, sem push. Ativação do hook incluída no checklist Cloud (08 §3, item 4) de E7. E2 autorizada, com os cuidados: corte de sessão e conta ativa também no Storage e em novas superfícies; sem URL assinada para acesso privado que exija revogação imediata; URLs de 300 s para fotos públicas na etapa correspondente; validação de arquivos no servidor; integridade de estados, histórico de saúde, autoria e correções auditadas; regressão da E1.
+
+## Situação e próximos passos
+
+Mantidos os 18 RF, 11 RNF, 18 RN, 13 grupos de testes, as cinco decisões de produto confirmadas, as exceções adiáveis e o prazo de 20/12. Não se amplia o escopo. README e registro anterior preservados; revisão ampla encerrada. E0 pode iniciar: inventário somente leitura dos legados, escolha da stack, avaliação de dependências/licenças e relatório para aprovação. Não iniciar E1 sem validação de E0. A documentação não comprova implementação, testes, segurança em produção, direitos de licenciamento ou instalação executada. A publicação MIT depende de autorização e revisão; validar com dados sintéticos e manter uso restrito se testes mínimos falharem.

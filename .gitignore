@@ -1,0 +1,25 @@
+# Dependências e builds
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Segredos e configuração local (nunca versionar)
+.env
+.env.*
+!.env.example
+supabase/.env
+supabase/functions/.env
+supabase/.temp/
+supabase/.branches/
+
+# Testes
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
+
+# Sistema/editor
+.DS_Store
+Thumbs.db
+*.log

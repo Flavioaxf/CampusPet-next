@@ -1,0 +1,23 @@
+@import 'tailwindcss';
+
+/* Tokens neutros (marca padrão). A identidade institucional configurável chega na E5. */
+@theme {
+  --color-brand-50: #eef7f3;
+  --color-brand-100: #d5ebe1;
+  --color-brand-600: #1f6f52;
+  --color-brand-700: #185a42;
+  --color-brand-800: #134734;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+  body {
+    @apply bg-slate-50 text-slate-900 antialiased;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-600;
+  }
+}

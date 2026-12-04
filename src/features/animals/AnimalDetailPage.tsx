@@ -8,6 +8,7 @@ import { useProfile } from '@/features/auth/profile';
 import { toAppError } from '@/lib/errors';
 import { AnimalForm } from './AnimalForm';
 import { useAnimal, useSetArchived, useUpdateAnimal, type AnimalDetail } from './api';
+import { AnimalCostsTab } from '@/features/finance/AnimalCostsTab';
 import { HealthTab } from './HealthTab';
 import { HistoryTab } from './HistoryTab';
 import {
@@ -38,6 +39,7 @@ const TABS = [
   { id: 'publicacao', label: 'Publicação' },
   { id: 'situacao', label: 'Situação e adoção' },
   { id: 'historico', label: 'Histórico' },
+  { id: 'custos', label: 'Custos', managerOnly: true },
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
 
@@ -136,7 +138,7 @@ export function AnimalDetailPage() {
       {archived && <Alert>Registro arquivado: consulta permitida; alterações exigem restauração pelo gestor.</Alert>}
 
       <div role="tablist" aria-label="Seções do animal" className="flex flex-wrap gap-1 border-b border-slate-200">
-        {TABS.map((t) => (
+        {TABS.filter((t) => !('managerOnly' in t) || isManager).map((t) => (
           <button
             key={t.id}
             type="button"
@@ -206,6 +208,7 @@ export function AnimalDetailPage() {
         {tab === 'publicacao' && <PublicationTab animal={a} isManager={isManager} />}
         {tab === 'situacao' && <SituationTab animal={a} isManager={isManager} />}
         {tab === 'historico' && <HistoryTab animalId={id} />}
+        {tab === 'custos' && isManager && <AnimalCostsTab animalId={id} />}
       </div>
 
       {isManager && archiveIntent && (

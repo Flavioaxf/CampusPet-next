@@ -162,10 +162,13 @@ function inspectJpeg(b: Uint8Array): ImageCheck {
   }
 }
 
-/** Valida bytes de imagem; o tipo declarado pelo cliente é ignorado. */
-export function inspectImage(bytes: Uint8Array): ImageCheck {
+/**
+ * Valida bytes de imagem; o tipo declarado pelo cliente é ignorado. `maxBytes` permite o limite
+ * próprio de cada uso (fotos: 5 MB; comprovantes financeiros: 10 MB).
+ */
+export function inspectImage(bytes: Uint8Array, maxBytes: number = MAX_IMAGE_BYTES): ImageCheck {
   if (bytes.length === 0) return { ok: false, error: 'empty' };
-  if (bytes.length > MAX_IMAGE_BYTES) return { ok: false, error: 'too_large' };
+  if (bytes.length > maxBytes) return { ok: false, error: 'too_large' };
   if (bytes.length >= 8 && PNG_SIGNATURE.every((v, i) => at(bytes, i) === v)) return inspectPng(bytes);
   if (bytes.length >= 4 && at(bytes, 0) === 0xff && at(bytes, 1) === 0xd8 && at(bytes, 2) === 0xff) {
     return inspectJpeg(bytes);

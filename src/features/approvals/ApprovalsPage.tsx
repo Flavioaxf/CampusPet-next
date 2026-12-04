@@ -18,7 +18,10 @@ import {
   type Species,
 } from '@/features/animals/labels';
 import { PrivatePhoto } from '@/features/animals/PhotosTab';
+import { AttachmentList } from '@/features/finance/AttachmentList';
+import { ENTRY_KIND_LABEL, METHOD_LABEL, type EntryKind } from '@/features/finance/labels';
 import { toAppError } from '@/lib/errors';
+import { formatBRL } from '@/lib/money';
 import {
   PAGE_SIZE,
   useApproval,
@@ -146,8 +149,18 @@ export function ApprovalsPage() {
   );
 }
 
-export function Pager({ page, total, onChange }: { page: number; total: number; onChange: (page: number) => void }) {
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+export function Pager({
+  page,
+  total,
+  onChange,
+  pageSize = PAGE_SIZE,
+}: {
+  page: number;
+  total: number;
+  onChange: (page: number) => void;
+  pageSize?: number;
+}) {
+  const pages = Math.max(1, Math.ceil(total / pageSize));
   if (pages <= 1) return null;
   return (
     <nav aria-label="Paginação" className="flex items-center justify-between gap-2">
@@ -320,6 +333,7 @@ function Rows({ items }: { items: Array<[string, string]> }) {
 
 function ProposalView({ detail }: { detail: ApprovalDetail }) {
   const p = (detail.payload ?? {}) as Dict;
+  if (detail.operation_type === 'financial_entry') return <FinancialProposal detail={detail} p={p} />;
   if (detail.operation_type === 'death') {
     return (
       <Rows
@@ -380,6 +394,7 @@ function PublicationRows({ p, label }: { p: Dict; label: string }) {
 
 function CurrentView({ detail }: { detail: ApprovalDetail }) {
   const c = (detail.current_state ?? {}) as Dict;
+  if (detail.operation_type === 'financial_entry') return <FinancialCurrent c={c} />;
   const animal = (c.animal ?? {}) as Dict;
   const publication = c.publication as Dict | null;
   const request = c.request as Dict | null;
@@ -405,5 +420,54 @@ function CurrentView({ detail }: { detail: ApprovalDetail }) {
           <p className="text-sm">Ainda não há publicação aprovada.</p>
         ))}
     </div>
+  );
+}
+
+// ---- Lançamento financeiro (E4) ---------------------------------------------------------------
+
+function FinancialProposal({ detail, p }: { detail: ApprovalDetail; p: Dict }) {
+  const c = (detail.current_state ?? {}) as Dict;
+  const category = (c.category ?? {}) as Dict;
+  const animal = c.animal as Dict | null;
+  const kind = p.kind as EntryKind;
+  const items: Array<[string, string]> = [
+    ['Tipo', ENTRY_KIND_LABEL[kind] ?? str(p.kind)],
+    ['Categoria', str(category.name)],
+    ['Data', formatDate(String(p.effective_on ?? ''))],
+    ['Descrição', str(p.description)],
+  ];
+  if (kind === 'material_donation') {
+    items.push(['Quantidade', [p.material_quantity, p.material_unit].filter(Boolean).join(' ') || '—']);
+    items.push(['Valor estimado (fora do saldo)', p.estimated_value ? formatBRL(String(p.estimated_value)) : '—']);
+  } else {
+    items.push(['Valor', formatBRL(String(p.amount ?? ''))]);
+    items.push(['Forma de pagamento', METHOD_LABEL[String(p.method)] ?? str(p.method)]);
+  }
+  if (kind !== 'expense' && 'donor_name' in p) items.push(['Doador', str(p.donor_name)]);
+  if (kind === 'expense') items.push(['Animal', animal ? str(animal.name) : 'Despesa geral']);
+  return (
+    <div className="space-y-2">
+      <Rows items={items} />
+      <h4 className="text-sm font-medium">Comprovantes</h4>
+      <AttachmentList approvalId={detail.id} />
+    </div>
+  );
+}
+
+function FinancialCurrent({ c }: { c: Dict }) {
+  const category = (c.category ?? {}) as Dict;
+  const animal = c.animal as Dict | null;
+  return (
+    <Rows
+      items={[
+        ['Categoria ativa', category.active ? 'Sim' : 'Não (a aprovação será recusada)'],
+        ...(animal
+          ? ([
+              ['Situação do animal', CARE_STATUS_LABEL[animal.care_status as CareStatus] ?? '—'],
+              ['Animal arquivado', animal.archived ? 'Sim' : 'Não'],
+            ] as Array<[string, string]>)
+          : []),
+      ]}
+    />
   );
 }

@@ -11,7 +11,7 @@ export type PublicationState = Fn['publication_get']['Returns'][number];
 export type AdoptionRequestRow = Fn['adoption_request_list']['Returns'][number];
 export type AdoptionRow = Fn['adoption_list']['Returns'][number];
 
-export type OperationType = 'death' | 'adoption' | 'publication';
+export type OperationType = 'death' | 'adoption' | 'publication' | 'financial_entry';
 
 export const PAGE_SIZE = 20;
 
@@ -47,7 +47,7 @@ export function useIntentKey() {
 /** Tudo o que uma decisão pode mudar: animais, publicação, interesses, adoções e pendências. */
 function invalidateDomain(queryClient: ReturnType<typeof useQueryClient>) {
   return Promise.all(
-    ['approvals', 'animals', 'publication', 'adoption-requests', 'adoptions'].map((k) =>
+    ['approvals', 'animals', 'publication', 'adoption-requests', 'adoptions', 'finance'].map((k) =>
       queryClient.invalidateQueries({ queryKey: [k] }),
     ),
   );

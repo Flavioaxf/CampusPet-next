@@ -106,6 +106,54 @@ export type Database = {
               "action": string,"actor_id": string,"actor_name": string,"changes": Json,"entity_id": string,"entity_type": string,"id": string,"occurred_at": string,"outcome": string,"reason": string,"total_count": number
             }[]
                            },
+"finance_animal_costs":
+{ Args: { "p_animal_id": string }; Returns: {
+              "entries": number,"expenses": string,"net": string,"reversed": string
+            }[]
+                           },
+"finance_attachment_access":
+{ Args: { "p_attachment_id": string }; Returns: {
+              "mime_type": string,"object_path": string
+            }[]
+                           },
+"finance_attachment_check":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"finance_attachment_list":
+{ Args: { "p_approval_id"?: string,"p_entry_id"?: string }; Returns: {
+              "created_at": string,"id": string,"mime_type": string,"size_bytes": number
+            }[]
+                           },
+"finance_attachment_register":
+{ Args: { "p_mime_type": string,"p_object_path": string,"p_size_bytes": number }; Returns: string
+                           },
+"finance_category_create":
+{ Args: { "p_kind": string,"p_name": string }; Returns: string
+                           },
+"finance_category_list":
+{ Args: { "p_include_inactive"?: boolean,"p_kind"?: string }; Returns: {
+              "active": boolean,"id": string,"in_use": boolean,"kind": string,"name": string,"version": number
+            }[]
+                           },
+"finance_category_update":
+{ Args: { "p_active": boolean,"p_category_id": string,"p_expected_version": number,"p_name": string }; Returns: number
+                           },
+"finance_entry_create":
+{ Args: { "p_payload": Json,"p_request_key": string }; Returns: string
+                           },
+"finance_entry_list":
+{ Args: { "p_animal_id"?: string,"p_from"?: string,"p_kind"?: string,"p_limit"?: number,"p_offset"?: number,"p_to"?: string }; Returns: {
+              "amount": string,"animal_id": string,"animal_name": string,"attachment_count": number,"category_name": string,"confirmed_at": string,"confirmed_by_name": string,"created_by_name": string,"description": string,"donor_name": string,"effective_on": string,"estimated_value": string,"from_approval": boolean,"id": string,"kind": string,"material_quantity": string,"material_unit": string,"method": string,"reversal_id": string,"reversal_reason": string,"reversed_by_name": string,"reversed_on": string,"total_count": number
+            }[]
+                           },
+"finance_entry_reverse":
+{ Args: { "p_effective_on": string,"p_entry_id": string,"p_reason": string,"p_request_key": string }; Returns: string
+                           },
+"finance_summary":
+{ Args: { "p_from": string,"p_to": string }; Returns: {
+              "balance_until_to": string,"expenses": string,"income": string,"material_active_until_to": number,"material_estimated_active": string,"material_in_period": number,"pending_entries": number,"result": string
+            }[]
+                           },
 "get_my_profile":
 { Args: Record<PropertyKey, never>; Returns: {
               "display_name": string,"id": string,"role": string

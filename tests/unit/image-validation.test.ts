@@ -82,3 +82,12 @@ describe('shouldRemoveAfterRegisterError', () => {
     }
   });
 });
+
+describe('inspectImage com limite próprio (comprovantes financeiros: 10 MB)', () => {
+  it('aplica o limite recebido e mantém 5 MB como padrão das fotos', () => {
+    const png = makePng(4, 3);
+    expect(inspectImage(png, png.length - 1)).toEqual({ ok: false, error: 'too_large' });
+    expect(inspectImage(png, png.length).ok).toBe(true);
+    expect(MAX_IMAGE_BYTES).toBe(5 * 1024 * 1024);
+  });
+});

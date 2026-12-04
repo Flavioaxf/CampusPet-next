@@ -10,6 +10,7 @@ import { AnimalNewPage } from '@/features/animals/AnimalNewPage';
 import { AdoptionsPage } from '@/features/approvals/AdoptionsPage';
 import { ApprovalsPage } from '@/features/approvals/ApprovalsPage';
 import { AuditPage } from '@/features/audit/AuditPage';
+import { FinancePage } from '@/features/finance/FinancePage';
 import { TeamPage } from '@/features/team/TeamPage';
 import { DashboardPage, NotFoundPage, PublicEntryPage } from './pages';
 
@@ -37,6 +38,7 @@ export const router = createBrowserRouter([
           },
           { path: 'pendencias', element: <ApprovalsPage /> },
           { path: 'adocoes', element: <AdoptionsPage /> },
+          { path: 'financeiro', element: <FinancePage /> },
           {
             path: 'equipe',
             element: <RequireAuth roles={['manager']} />,

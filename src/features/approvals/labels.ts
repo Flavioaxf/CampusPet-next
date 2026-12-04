@@ -4,6 +4,7 @@ export const OPERATION_LABEL: Record<string, string> = {
   death: 'Registro de óbito',
   adoption: 'Adoção',
   publication: 'Publicação do animal',
+  financial_entry: 'Lançamento financeiro',
 };
 
 export const APPROVAL_STATUS_LABEL: Record<string, string> = {

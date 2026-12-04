@@ -20,10 +20,66 @@ export type Database = {
 "admin_find_user_by_email":
 { Args: { "p_email": string }; Returns: string
                            },
+"animal_create":
+{ Args: { "p_age_precision"?: string,"p_care_mode"?: string,"p_coat"?: string,"p_estimated_birth_date"?: string,"p_health_condition"?: string,"p_intake_date"?: string,"p_internal_notes"?: string,"p_location_notes"?: string,"p_name": string,"p_sex"?: string,"p_species": string }; Returns: string
+                           },
+"animal_get":
+{ Args: { "p_animal_id": string }; Returns: {
+              "adoption_available": boolean,"age_precision": string,"archived_at": string,"care_mode": string,"care_status": string,"coat": string,"created_at": string,"created_by_name": string,"estimated_birth_date": string,"health_condition": string,"id": string,"intake_date": string,"internal_notes": string,"location_notes": string,"name": string,"publication_suspended": boolean,"sex": string,"species": string,"updated_at": string,"updated_by_name": string,"version": number
+            }[]
+                           },
+"animal_history_list":
+{ Args: { "p_animal_id": string }; Returns: {
+              "after_state": Json,"author_name": string,"before_state": Json,"created_at": string,"effective_on": string,"event_type": string,"id": string,"reason": string
+            }[]
+                           },
+"animal_list":
+{ Args: { "p_archived"?: string,"p_care_status"?: string,"p_limit"?: number,"p_offset"?: number,"p_search"?: string,"p_species"?: string }; Returns: {
+              "adoption_available": boolean,"archived": boolean,"care_mode": string,"care_status": string,"health_condition": string,"id": string,"intake_date": string,"name": string,"publication_suspended": boolean,"sex": string,"species": string,"total_count": number,"updated_at": string
+            }[]
+                           },
+"animal_photo_access":
+{ Args: { "p_photo_id": string }; Returns: {
+              "mime_type": string,"object_path": string
+            }[]
+                           },
+"animal_photo_check":
+{ Args: { "p_animal_id": string }; Returns: boolean
+                           },
+"animal_photo_list":
+{ Args: { "p_animal_id": string }; Returns: {
+              "author_name": string,"created_at": string,"height": number,"id": string,"mime_type": string,"object_path": string,"size_bytes": number,"width": number
+            }[]
+                           },
+"animal_photo_register":
+{ Args: { "p_animal_id": string,"p_height": number,"p_mime_type": string,"p_object_path": string,"p_size_bytes": number,"p_width": number }; Returns: string
+                           },
+"animal_set_archived":
+{ Args: { "p_animal_id": string,"p_archived": boolean,"p_expected_version": number,"p_reason": string }; Returns: number
+                           },
+"animal_update":
+{ Args: { "p_age_precision": string,"p_animal_id": string,"p_care_mode": string,"p_coat": string,"p_estimated_birth_date": string,"p_expected_version": number,"p_health_condition": string,"p_intake_date": string,"p_internal_notes": string,"p_location_notes": string,"p_name": string,"p_reason"?: string,"p_sex": string,"p_species": string }; Returns: number
+                           },
+"audit_list":
+{ Args: { "p_actor_id"?: string,"p_entity_id"?: string,"p_entity_type"?: string,"p_from"?: string,"p_limit"?: number,"p_offset"?: number,"p_to"?: string }; Returns: {
+              "action": string,"actor_id": string,"actor_name": string,"changes": Json,"entity_id": string,"entity_type": string,"id": string,"occurred_at": string,"outcome": string,"reason": string,"total_count": number
+            }[]
+                           },
 "get_my_profile":
 { Args: Record<PropertyKey, never>; Returns: {
               "display_name": string,"id": string,"role": string
             }[]
+                           },
+"health_event_create":
+{ Args: { "p_animal_id": string,"p_description"?: string,"p_details"?: Json,"p_event_type": string,"p_occurred_on": string }; Returns: string
+                           },
+"health_event_list":
+{ Args: { "p_animal_id": string }; Returns: {
+              "author_name": string,"can_revise": boolean,"created_at": string,"description": string,"details": Json,"event_type": string,"id": string,"is_current": boolean,"occurred_on": string,"reason": string,"root_id": string,"supersedes_id": string
+            }[]
+                           },
+"health_event_revise":
+{ Args: { "p_description": string,"p_details": Json,"p_event_id": string,"p_occurred_on": string,"p_reason": string }; Returns: string
                            },
 "team_list":
 { Args: Record<PropertyKey, never>; Returns: {

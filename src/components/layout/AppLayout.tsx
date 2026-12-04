@@ -1,17 +1,19 @@
 import { useState } from 'react';
-import { LayoutDashboard, LogOut, Menu, PawPrint, Users, X } from 'lucide-react';
+import { LayoutDashboard, LogOut, Menu, PawPrint, ScrollText, Users, X } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { ROLE_LABEL, useProfile, type Role } from '@/features/auth/profile';
 import { cn } from '@/lib/utils';
 
-type NavItem = { to: string; label: string; icon: typeof Users; roles?: Role[] };
+type NavItem = { to: string; label: string; icon: typeof Users; roles?: Role[]; end?: boolean };
 
 // Somente módulos já implementados aparecem; a autorização real é do backend.
 const NAV: NavItem[] = [
-  { to: '/app', label: 'Visão geral', icon: LayoutDashboard },
+  { to: '/app', label: 'Visão geral', icon: LayoutDashboard, end: true },
+  { to: '/app/animais', label: 'Animais', icon: PawPrint },
   { to: '/app/equipe', label: 'Equipe', icon: Users, roles: ['manager'] },
+  { to: '/app/auditoria', label: 'Auditoria', icon: ScrollText, roles: ['manager'] },
 ];
 
 export function AppLayout() {
@@ -23,11 +25,11 @@ export function AppLayout() {
   const nav = (
     <nav aria-label="Navegação principal">
       <ul className="space-y-1">
-        {items.map(({ to, label, icon: Icon }) => (
+        {items.map(({ to, label, icon: Icon, end }) => (
           <li key={to}>
             <NavLink
               to={to}
-              end
+              end={end}
               onClick={() => setMenuOpen(false)}
               className={({ isActive }) =>
                 cn(

@@ -49,7 +49,9 @@ test('gestor convida voluntário, que ativa o acesso com perfil restrito', async
   await dialog.getByLabel('E-mail').fill(volunteerEmail);
   await dialog.getByRole('button', { name: 'Enviar convite' }).click();
   await expect(managerPage.getByText('Convite enviado.')).toBeVisible();
-  await expect(managerPage.getByText('Convite pendente')).toBeVisible();
+  await expect(
+    managerPage.getByRole('listitem').filter({ hasText: volunteerEmail }).getByText('Convite pendente'),
+  ).toBeVisible();
 
   const link = await latestAuthLink(env, volunteerEmail, 'invite');
   const volunteerPage = await (await browser.newContext()).newPage();
@@ -99,6 +101,7 @@ test('desativação durante o uso encerra a sessão aberta do voluntário', asyn
 test('recuperação de senha não revela contas e redefine a senha pelo link', async ({ page }) => {
   await page.goto('/login');
   await page.getByRole('link', { name: 'Esqueci minha senha' }).click();
+  await expect(page.getByRole('heading', { name: 'Recuperar senha' })).toBeVisible();
   await page.getByLabel('E-mail').fill(volunteerEmail);
   await page.getByRole('button', { name: 'Enviar instruções' }).click();
   await expect(page.getByText(/Se o e-mail estiver cadastrado/)).toBeVisible();

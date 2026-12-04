@@ -55,11 +55,20 @@ VITE_SUPABASE_PUBLISHABLE_KEY=CHAVE_PUBLICA_DO_PROJETO
 
 Chaves `secret`/`service_role`, segredo HMAC de rate limit, credenciais SMTP e senha do banco pertencem exclusivamente ao ambiente servidor/CLI. Nunca prefixar segredo com `VITE_`, incluir em bundle ou commitar `.env.local`. Usar os nomes de secrets realmente implementados e provisionamento seguro da plataforma. `.gitignore` deve excluir arquivos de segredos, mantendo apenas exemplos sem valores reais. Identidade institucional pertence à configuração do banco, não ao build.
 
+### 2.2 Acréscimos verificados em E2
+
+Verificados em 04/12/2026 no mesmo ambiente de §2.1, somente no stack local.
+
+- A E2 acrescenta a migração `20261204000300_animals_health.sql` (aplicada por `start`, `db:reset` e pelos scripts de teste) e a Edge Function `animal-photos`. **Depois de criar ou renomear uma Edge Function, reinicie o stack** (`npx supabase stop` e `npx supabase start -x imgproxy,vector,logflare`); sem isso a função responde 404 `Function not found`.
+- O bucket privado `animal-photos` (5 MB, JPEG/PNG) é criado pela migração e **não tem política em `storage.objects` para clientes**: envio e leitura de fotos internas passam pela função `animal-photos`, que revalida conta ativa e corte de sessão a cada requisição e usa a chave de servidor só depois disso. Não crie políticas de leitura nesse bucket: elas permitiriam emitir URL assinada reutilizável.
+- A função reutiliza a variável `TEAM_ADMIN_ALLOWED_ORIGINS` (allowlist de origens CORS da E1).
+- O teste E2E de fotos usa o canvas do Chromium; o cliente remove do cabeçalho JPEG os segmentos APPn/COM (inclusive o perfil ICC sRGB que o navegador insere) antes do envio, pois o servidor recusa metadados.
+
 ## 3. Implantação piloto Supabase Cloud
 
 1. Criar projeto próprio, sem reutilizar instalação de outra organização. Registrar ref e região em configuração administrativa não pública. Conferir limites do plano.
 2. Com autorização explícita, autenticar a CLI (`supabase login`), vincular ao projeto piloto (`supabase link --project-ref <ref-do-piloto>`), verificar ref ativa e migrations; revisar SQL e backup. Usar `supabase db push --remote --dry-run` e `supabase db push --remote` se suportados pela versão fixada; conferir `--help` antes de executar. Não enviar seed fictícia para produção. Nunca usar `db reset --remote`.
-3. Criar/configurar buckets privados e implantar Edge Functions autorizadas usando comandos verificados (`supabase functions deploy <nome>`), secrets no painel/CLI, schemas/grants/RLS e RPCs conforme documento 05. Desabilitar Realtime no painel e localmente; conferir ausência de publicação de domínio e testar subscrições bloqueadas.
+3. Criar/configurar buckets privados e implantar Edge Functions autorizadas usando comandos verificados (`supabase functions deploy <nome>`; em E2: `team-admin` e `animal-photos`, e conferir que o bucket `animal-photos` continua sem políticas para clientes), secrets no painel/CLI, schemas/grants/RLS e RPCs conforme documento 05. Desabilitar Realtime no painel e localmente; conferir ausência de publicação de domínio e testar subscrições bloqueadas.
 4. Em Auth, desabilitar autocadastro público da equipe, configurar Site URL e allowlist restrita de redirect URLs (incluindo recuperação e convite), expiração JWT proposta de 15 minutos e SMTP próprio. **Habilitar o Custom Access Token Hook** (Auth Hooks → Postgres function `app_private.auth_access_token_hook`) antes de liberar acesso e testar que conta desativada não entra nem renova sessão (checklist obrigatório de E7). Configurar host/porta/TLS, usuário, senha e remetente verificado conforme provedor; testar convite, reset, expiração e erros com contas sintéticas. Não divulgar segredos nem confiar em redirecionamentos arbitrários.
 5. Configurar frontend com URL/chave pública do piloto, executar build verificado, hospedar em HTTPS e validar rotas SPA, headers/CSP, manifest e service worker. Configurar origem CORS e políticas de cache de acordo com 05. Provisionar gestor e configurar marca institucional, fuso e seções públicas inicialmente desativadas.
 6. Rodar T01–T13 aplicáveis do documento 07. Habilitar portal/formulário somente após testes negativos de autorização, antiabuso e mídia. Se testes mínimos falharem, manter demonstração restrita com dados sintéticos. Não declarar prontidão para produção.

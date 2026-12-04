@@ -358,5 +358,16 @@ describe('concorrência do último gestor', () => {
     const survivor = r1.error === null ? manager : other;
     const active = (await teamList(survivor)).filter((m) => m.role === 'manager' && m.active);
     expect(active.length).toBeGreaterThanOrEqual(1);
+
+    // Restaura o gestor principal para as demais suítes (novas sessões; as antigas ficam cortadas).
+    if (r2.error === null) {
+      const current = (await teamList(other)).find((m) => m.id === managerCreds.id)!;
+      const back = await other.rpc('team_set_active', {
+        p_user_id: managerCreds.id,
+        p_active: true,
+        p_expected_version: current.version,
+      });
+      expect(back.error).toBeNull();
+    }
   });
 });

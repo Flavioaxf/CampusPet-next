@@ -4,6 +4,10 @@ import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { RequireAuth } from '@/features/auth/RequireAuth';
 import { SetPasswordPage } from '@/features/auth/SetPasswordPage';
+import { AnimalDetailPage } from '@/features/animals/AnimalDetailPage';
+import { AnimalListPage } from '@/features/animals/AnimalListPage';
+import { AnimalNewPage } from '@/features/animals/AnimalNewPage';
+import { AuditPage } from '@/features/audit/AuditPage';
 import { TeamPage } from '@/features/team/TeamPage';
 import { DashboardPage, NotFoundPage, PublicEntryPage } from './pages';
 
@@ -22,9 +26,22 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <DashboardPage /> },
           {
+            path: 'animais',
+            children: [
+              { index: true, element: <AnimalListPage /> },
+              { path: 'novo', element: <AnimalNewPage /> },
+              { path: ':id', element: <AnimalDetailPage /> },
+            ],
+          },
+          {
             path: 'equipe',
             element: <RequireAuth roles={['manager']} />,
             children: [{ index: true, element: <TeamPage /> }],
+          },
+          {
+            path: 'auditoria',
+            element: <RequireAuth roles={['manager']} />,
+            children: [{ index: true, element: <AuditPage /> }],
           },
         ],
       },

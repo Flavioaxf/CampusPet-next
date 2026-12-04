@@ -6,14 +6,12 @@
 // - Ativação/desativação NÃO passa por aqui: é a RPC team_set_active, e o hook de emissão de token
 //   aplica o estado do banco a novos logins e renovações, sem sincronização separada com o Auth.
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0';
+import { parseAllowedOrigins } from '../_shared/origins.ts';
 
 const MAX_BODY_BYTES = 4096;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const allowedOrigins = (Deno.env.get('TEAM_ADMIN_ALLOWED_ORIGINS') ?? 'http://127.0.0.1:5173,http://localhost:5173')
-  .split(',')
-  .map((o) => o.trim())
-  .filter(Boolean);
+const allowedOrigins = parseAllowedOrigins((name) => Deno.env.get(name));
 const siteUrl = Deno.env.get('TEAM_ADMIN_SITE_URL') ?? 'http://127.0.0.1:5173';
 
 function corsHeaders(origin: string | null): Record<string, string> {

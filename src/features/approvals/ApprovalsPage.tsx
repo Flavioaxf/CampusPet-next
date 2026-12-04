@@ -1,0 +1,409 @@
+import { useState } from 'react';
+import { Link } from 'react-router';
+import { Button } from '@/components/ui/button';
+import { Dialog } from '@/components/ui/dialog';
+import { Alert, Badge, Card, Spinner } from '@/components/ui/feedback';
+import { Field, Input, Select } from '@/components/ui/form';
+import { useProfile } from '@/features/auth/profile';
+import {
+  CARE_STATUS_LABEL,
+  formatDate,
+  formatDateTime,
+  HEALTH_LABEL,
+  SEX_LABEL,
+  SPECIES_LABEL,
+  type CareStatus,
+  type HealthCondition,
+  type Sex,
+  type Species,
+} from '@/features/animals/labels';
+import { PrivatePhoto } from '@/features/animals/PhotosTab';
+import { toAppError } from '@/lib/errors';
+import {
+  PAGE_SIZE,
+  useApproval,
+  useClampPage,
+  useApprovals,
+  useCancelApproval,
+  useDecideApproval,
+  type ApprovalDetail,
+} from './api';
+import { AGE_GROUP_LABEL, APPROVAL_STATUS_LABEL, APPROVAL_STATUS_TONE, OPERATION_LABEL } from './labels';
+
+type Feedback = { tone: 'success' | 'error'; text: string } | null;
+
+/** Central de pendências (RF-12): proposta, situação vigente, decisão e trilha. */
+export function ApprovalsPage() {
+  const { data: profile } = useProfile();
+  const isManager = profile?.role === 'manager';
+  const [status, setStatus] = useState('pending');
+  const [operationType, setOperationType] = useState('');
+  const [page, setPage] = useState(0);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<Feedback>(null);
+  const list = useApprovals({ status, operationType, page });
+  useClampPage(page, setPage, list);
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold">Pendências</h1>
+        <p className="text-sm text-slate-600">
+          {isManager
+            ? 'Propostas da equipe aguardando decisão. Nada é efetivado antes da aprovação.'
+            : 'Suas propostas enviadas para decisão do gestor.'}
+        </p>
+      </div>
+
+      <Card className="grid gap-4 sm:grid-cols-2">
+        <Field label="Situação">
+          {(p) => (
+            <Select
+              {...p}
+              value={status}
+              onChange={(e) => {
+                setStatus(e.target.value);
+                setPage(0);
+              }}
+            >
+              <option value="">Todas</option>
+              {Object.entries(APPROVAL_STATUS_LABEL).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+        <Field label="Tipo de operação">
+          {(p) => (
+            <Select
+              {...p}
+              value={operationType}
+              onChange={(e) => {
+                setOperationType(e.target.value);
+                setPage(0);
+              }}
+            >
+              <option value="">Todos</option>
+              {Object.entries(OPERATION_LABEL).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+      </Card>
+
+      {feedback && <Alert tone={feedback.tone}>{feedback.text}</Alert>}
+
+      {list.isPending ? (
+        <Spinner label="Carregando pendências…" />
+      ) : list.isError ? (
+        <Alert tone="error">{toAppError(list.error).message}</Alert>
+      ) : list.data.rows.length === 0 ? (
+        <Card>Nenhuma pendência encontrada.</Card>
+      ) : (
+        <>
+          <ul className="space-y-3" aria-label="Pendências">
+            {list.data.rows.map((row) => (
+              <li key={row.id}>
+                <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
+                  <div className="space-y-1">
+                    <p className="font-medium">
+                      {OPERATION_LABEL[row.operation_type] ?? row.operation_type}
+                      {row.animal_name && <> · {row.animal_name}</>}
+                    </p>
+                    <p className="text-sm text-slate-600">
+                      Enviada por {row.submitted_by_name} em {formatDateTime(row.submitted_at)}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <Badge tone={APPROVAL_STATUS_TONE[row.status]}>{APPROVAL_STATUS_LABEL[row.status]}</Badge>
+                    <Button variant="outline" size="sm" onClick={() => setSelected(row.id)}>
+                      Ver detalhes
+                    </Button>
+                  </div>
+                </Card>
+              </li>
+            ))}
+          </ul>
+          <Pager page={page} total={list.data.total} onChange={setPage} />
+        </>
+      )}
+
+      {selected && (
+        <ApprovalDialog
+          id={selected}
+          isManager={isManager}
+          currentUserId={profile?.id}
+          onClose={() => setSelected(null)}
+          onDone={(text) => setFeedback({ tone: 'success', text })}
+        />
+      )}
+    </div>
+  );
+}
+
+export function Pager({ page, total, onChange }: { page: number; total: number; onChange: (page: number) => void }) {
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  if (pages <= 1) return null;
+  return (
+    <nav aria-label="Paginação" className="flex items-center justify-between gap-2">
+      <Button variant="outline" disabled={page === 0} onClick={() => onChange(page - 1)}>
+        Anterior
+      </Button>
+      <span className="text-sm text-slate-600">
+        Página {page + 1} de {pages}
+      </span>
+      <Button variant="outline" disabled={page + 1 >= pages} onClick={() => onChange(page + 1)}>
+        Próxima
+      </Button>
+    </nav>
+  );
+}
+
+function ApprovalDialog({
+  id,
+  isManager,
+  currentUserId,
+  onClose,
+  onDone,
+}: {
+  id: string;
+  isManager: boolean;
+  currentUserId?: string;
+  onClose: () => void;
+  onDone: (text: string) => void;
+}) {
+  const detail = useApproval(id);
+  const decide = useDecideApproval();
+  const cancel = useCancelApproval();
+  const [mode, setMode] = useState<'view' | 'reject' | 'cancel'>('view');
+  const [reason, setReason] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const busy = decide.isPending || cancel.isPending;
+
+  async function run(action: () => Promise<unknown>, done: string) {
+    setError(null);
+    try {
+      await action();
+      onClose();
+      onDone(done);
+    } catch (err) {
+      setError(toAppError(err).message);
+    }
+  }
+
+  const d = detail.data;
+  const pending = d?.status === 'pending';
+  const canCancel = pending && (isManager || d?.submitted_by === currentUserId);
+
+  return (
+    <Dialog open title="Detalhe da pendência" onClose={onClose}>
+      {detail.isPending ? (
+        <Spinner />
+      ) : detail.isError ? (
+        <Alert tone="error">{toAppError(detail.error).message}</Alert>
+      ) : (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone={APPROVAL_STATUS_TONE[d!.status]}>{APPROVAL_STATUS_LABEL[d!.status]}</Badge>
+            <span className="text-sm font-medium">{OPERATION_LABEL[d!.operation_type]}</span>
+          </div>
+          {d!.animal_id && (
+            <p className="text-sm">
+              Animal:{' '}
+              <Link to={`/app/animais/${d!.animal_id}`} className="text-brand-700 underline underline-offset-4">
+                {d!.animal_name}
+              </Link>
+            </p>
+          )}
+          <p className="text-sm text-slate-600">
+            Enviada por {d!.submitted_by_name} em {formatDateTime(d!.submitted_at)}
+            {d!.decided_at && (
+              <>
+                {' '}
+                · Decidida por {d!.decided_by_name} em {formatDateTime(d!.decided_at)}
+              </>
+            )}
+          </p>
+          {d!.decision_reason && <p className="text-sm">Motivo: {d!.decision_reason}</p>}
+
+          <section aria-label="Proposta" className="space-y-1">
+            <h3 className="text-sm font-semibold">Proposta</h3>
+            <ProposalView detail={d!} />
+          </section>
+          <section aria-label="Situação vigente" className="space-y-1">
+            <h3 className="text-sm font-semibold">Situação vigente</h3>
+            <CurrentView detail={d!} />
+          </section>
+
+          {error && <Alert tone="error">{error}</Alert>}
+
+          {mode !== 'view' ? (
+            <form
+              className="space-y-3"
+              noValidate
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (!reason.trim()) {
+                  setError('Informe o motivo.');
+                  return;
+                }
+                void (mode === 'reject'
+                  ? run(() => decide.mutateAsync({ id, approve: false, reason }), 'Pendência rejeitada.')
+                  : run(() => cancel.mutateAsync({ id, reason }), 'Pendência cancelada.'));
+              }}
+            >
+              <Field label={mode === 'reject' ? 'Motivo da rejeição' : 'Motivo do cancelamento'} required>
+                {(p) => <Input {...p} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />}
+              </Field>
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button variant="outline" onClick={() => setMode('view')}>
+                  Voltar
+                </Button>
+                <Button type="submit" variant="destructive" disabled={busy}>
+                  {mode === 'reject' ? 'Confirmar rejeição' : 'Confirmar cancelamento'}
+                </Button>
+              </div>
+            </form>
+          ) : (
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button variant="outline" onClick={onClose}>
+                Fechar
+              </Button>
+              {canCancel && (
+                <Button variant="outline" onClick={() => setMode('cancel')}>
+                  Cancelar pendência
+                </Button>
+              )}
+              {isManager && pending && (
+                <>
+                  <Button variant="destructive" onClick={() => setMode('reject')}>
+                    Rejeitar
+                  </Button>
+                  <Button
+                    disabled={busy}
+                    onClick={() =>
+                      void run(() => decide.mutateAsync({ id, approve: true }), 'Pendência aprovada e efetivada.')
+                    }
+                  >
+                    Aprovar
+                  </Button>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </Dialog>
+  );
+}
+
+type Dict = Record<string, unknown>;
+const str = (v: unknown) => (v === null || v === undefined || v === '' ? '—' : String(v));
+
+function Rows({ items }: { items: Array<[string, string]> }) {
+  return (
+    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-md bg-slate-50 p-3 text-sm">
+      {items.map(([k, v]) => (
+        <div key={k} className="contents">
+          <dt className="text-slate-600">{k}</dt>
+          <dd className="break-words">{v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function ProposalView({ detail }: { detail: ApprovalDetail }) {
+  const p = (detail.payload ?? {}) as Dict;
+  if (detail.operation_type === 'death') {
+    return (
+      <Rows
+        items={[
+          ['Data do óbito', p.occurred_on ? formatDate(String(p.occurred_on)) : 'Desconhecida'],
+          ['Causa', str(p.cause)],
+          ['Observações', str(p.notes)],
+        ]}
+      />
+    );
+  }
+  if (detail.operation_type === 'adoption') {
+    return (
+      <Rows
+        items={[
+          ['Adotante', str(p.adopter_name)],
+          ['Contato', str(p.adopter_contact)],
+          ['Data de efetivação', formatDate(String(p.effective_on ?? ''))],
+          ['Origem', p.request_id ? 'Solicitação de interesse aprovada' : 'Adoção externa ao portal'],
+        ]}
+      />
+    );
+  }
+  return <PublicationRows p={p} label="Proposta" />;
+}
+
+function PublicationRows({ p, label }: { p: Dict; label: string }) {
+  const photoIds = Array.isArray(p.photo_ids) ? (p.photo_ids as string[]) : [];
+  return (
+    <div className="space-y-2">
+      <Rows
+        items={[
+          ['Disponível para adoção', p.adoption_available ? 'Sim' : 'Não'],
+          ['Publicado', p.published ? 'Sim' : 'Não'],
+          ['Nome público', str(p.public_name)],
+          ['Espécie', SPECIES_LABEL[p.species as Species] ?? str(p.species)],
+          ['Sexo', SEX_LABEL[p.sex as Sex] ?? str(p.sex)],
+          ['Faixa etária', AGE_GROUP_LABEL[String(p.age_group)] ?? str(p.age_group)],
+          ['Pelagem', str(p.coat)],
+          ['Descrição', str(p.description)],
+        ]}
+      />
+      {/* Fotos exatas (RN-07): o gestor confere o conteúdo, não só a quantidade. */}
+      {photoIds.length === 0 ? (
+        <p className="text-sm text-slate-600">Nenhuma foto selecionada.</p>
+      ) : (
+        <ul className="grid grid-cols-3 gap-2" aria-label={`Fotos — ${label}`}>
+          {photoIds.map((photoId, index) => (
+            <li key={photoId}>
+              <PrivatePhoto photoId={photoId} alt={`${label}: foto ${index + 1}`} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function CurrentView({ detail }: { detail: ApprovalDetail }) {
+  const c = (detail.current_state ?? {}) as Dict;
+  const animal = (c.animal ?? {}) as Dict;
+  const publication = c.publication as Dict | null;
+  const request = c.request as Dict | null;
+  return (
+    <div className="space-y-2">
+      <Rows
+        items={[
+          ['Situação', CARE_STATUS_LABEL[animal.care_status as CareStatus] ?? '—'],
+          ['Saúde', HEALTH_LABEL[animal.health_condition as HealthCondition] ?? '—'],
+          ['Disponível para adoção', animal.adoption_available ? 'Sim' : 'Não'],
+          ['Exposição suspensa', animal.publication_suspended ? 'Sim' : 'Não'],
+          ['Arquivado', animal.archived ? 'Sim' : 'Não'],
+          ...(request ? ([['Solicitação vinculada', String(request.status)]] as Array<[string, string]>) : []),
+        ]}
+      />
+      {detail.operation_type === 'publication' &&
+        (publication ? (
+          <PublicationRows
+            p={{ ...publication, adoption_available: animal.adoption_available }}
+            label="Publicação vigente"
+          />
+        ) : (
+          <p className="text-sm">Ainda não há publicação aprovada.</p>
+        ))}
+    </div>
+  );
+}

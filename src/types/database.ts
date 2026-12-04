@@ -20,6 +20,25 @@ export type Database = {
 "admin_find_user_by_email":
 { Args: { "p_email": string }; Returns: string
                            },
+"adoption_confirm":
+{ Args: { "p_animal_id": string,"p_payload": Json,"p_request_key": string,"p_request_version": number }; Returns: string
+                           },
+"adoption_list":
+{ Args: { "p_animal_id"?: string,"p_limit"?: number,"p_offset"?: number }; Returns: {
+              "adopter_contact": string,"adopter_name": string,"animal_id": string,"animal_name": string,"confirmed_by_name": string,"created_at": string,"created_by_name": string,"effective_on": string,"from_request": boolean,"id": string,"request_id": string,"source_approval_id": string,"status": string,"total_count": number
+            }[]
+                           },
+"adoption_request_list":
+{ Args: { "p_animal_id"?: string,"p_limit"?: number,"p_offset"?: number,"p_status"?: string }; Returns: {
+              "animal_id": string,"animal_name": string,"contact_name": string,"created_at": string,"decision_reason": string,"email": string,"id": string,"message": string,"phone": string,"reviewed_at": string,"reviewed_by_name": string,"status": string,"total_count": number,"version": number
+            }[]
+                           },
+"adoption_request_transition":
+{ Args: { "p_expected_version": number,"p_reason"?: string,"p_request_id": string,"p_status": string }; Returns: number
+                           },
+"animal_confirm_death":
+{ Args: { "p_animal_id": string,"p_payload": Json,"p_request_key": string }; Returns: string
+                           },
 "animal_create":
 { Args: { "p_age_precision"?: string,"p_care_mode"?: string,"p_coat"?: string,"p_estimated_birth_date"?: string,"p_health_condition"?: string,"p_intake_date"?: string,"p_internal_notes"?: string,"p_location_notes"?: string,"p_name": string,"p_sex"?: string,"p_species": string }; Returns: string
                            },
@@ -32,6 +51,9 @@ export type Database = {
 { Args: { "p_animal_id": string }; Returns: {
               "after_state": Json,"author_name": string,"before_state": Json,"created_at": string,"effective_on": string,"event_type": string,"id": string,"reason": string
             }[]
+                           },
+"animal_lift_suspension":
+{ Args: { "p_animal_id": string,"p_expected_version": number,"p_reason": string }; Returns: number
                            },
 "animal_list":
 { Args: { "p_archived"?: string,"p_care_status"?: string,"p_limit"?: number,"p_offset"?: number,"p_search"?: string,"p_species"?: string }; Returns: {
@@ -60,6 +82,25 @@ export type Database = {
 "animal_update":
 { Args: { "p_age_precision": string,"p_animal_id": string,"p_care_mode": string,"p_coat": string,"p_estimated_birth_date": string,"p_expected_version": number,"p_health_condition": string,"p_intake_date": string,"p_internal_notes": string,"p_location_notes": string,"p_name": string,"p_reason"?: string,"p_sex": string,"p_species": string }; Returns: number
                            },
+"approval_cancel":
+{ Args: { "p_approval_id": string,"p_reason": string }; Returns: undefined
+                           },
+"approval_decide":
+{ Args: { "p_approval_id": string,"p_approve": boolean,"p_reason"?: string }; Returns: string
+                           },
+"approval_get":
+{ Args: { "p_approval_id": string }; Returns: {
+              "animal_id": string,"animal_name": string,"current_state": Json,"decided_at": string,"decided_by_name": string,"decision_reason": string,"expected_versions": Json,"id": string,"operation_type": string,"payload": Json,"result_entity_id": string,"status": string,"submitted_at": string,"submitted_by": string,"submitted_by_name": string
+            }[]
+                           },
+"approval_list":
+{ Args: { "p_animal_id"?: string,"p_limit"?: number,"p_offset"?: number,"p_operation_type"?: string,"p_status"?: string }; Returns: {
+              "animal_id": string,"animal_name": string,"decided_at": string,"decided_by_name": string,"decision_reason": string,"id": string,"operation_type": string,"result_entity_id": string,"status": string,"submitted_at": string,"submitted_by": string,"submitted_by_name": string,"total_count": number
+            }[]
+                           },
+"approval_submit":
+{ Args: { "p_animal_id": string,"p_expected_version"?: number,"p_operation_type": string,"p_payload": Json,"p_request_key": string }; Returns: string
+                           },
 "audit_list":
 { Args: { "p_actor_id"?: string,"p_entity_id"?: string,"p_entity_type"?: string,"p_from"?: string,"p_limit"?: number,"p_offset"?: number,"p_to"?: string }; Returns: {
               "action": string,"actor_id": string,"actor_name": string,"changes": Json,"entity_id": string,"entity_type": string,"id": string,"occurred_at": string,"outcome": string,"reason": string,"total_count": number
@@ -80,6 +121,14 @@ export type Database = {
                            },
 "health_event_revise":
 { Args: { "p_description": string,"p_details": Json,"p_event_id": string,"p_occurred_on": string,"p_reason": string }; Returns: string
+                           },
+"publication_get":
+{ Args: { "p_animal_id": string }; Returns: {
+              "adoption_available": boolean,"age_group": string,"animal_version": number,"approved_at": string,"approved_by_name": string,"coat": string,"description": string,"exposable": boolean,"pending_approval_id": string,"pending_death": boolean,"photo_ids": (string)[],"public_name": string,"publication_id": string,"publication_suspended": boolean,"published": boolean,"sex": string,"species": string,"version": number
+            }[]
+                           },
+"publication_set":
+{ Args: { "p_animal_id": string,"p_expected_version": number,"p_payload": Json,"p_request_key": string }; Returns: string
                            },
 "team_list":
 { Args: Record<PropertyKey, never>; Returns: {

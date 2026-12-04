@@ -1,5 +1,15 @@
 import { useState } from 'react';
-import { LayoutDashboard, LogOut, Menu, PawPrint, ScrollText, Users, X } from 'lucide-react';
+import {
+  ClipboardCheck,
+  HeartHandshake,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  PawPrint,
+  ScrollText,
+  Users,
+  X,
+} from 'lucide-react';
 import { NavLink, Outlet } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/features/auth/AuthProvider';
@@ -12,6 +22,8 @@ type NavItem = { to: string; label: string; icon: typeof Users; roles?: Role[]; 
 const NAV: NavItem[] = [
   { to: '/app', label: 'Visão geral', icon: LayoutDashboard, end: true },
   { to: '/app/animais', label: 'Animais', icon: PawPrint },
+  { to: '/app/adocoes', label: 'Adoções', icon: HeartHandshake },
+  { to: '/app/pendencias', label: 'Pendências', icon: ClipboardCheck },
   { to: '/app/equipe', label: 'Equipe', icon: Users, roles: ['manager'] },
   { to: '/app/auditoria', label: 'Auditoria', icon: ScrollText, roles: ['manager'] },
 ];

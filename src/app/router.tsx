@@ -7,6 +7,8 @@ import { SetPasswordPage } from '@/features/auth/SetPasswordPage';
 import { AnimalDetailPage } from '@/features/animals/AnimalDetailPage';
 import { AnimalListPage } from '@/features/animals/AnimalListPage';
 import { AnimalNewPage } from '@/features/animals/AnimalNewPage';
+import { AdoptionsPage } from '@/features/approvals/AdoptionsPage';
+import { ApprovalsPage } from '@/features/approvals/ApprovalsPage';
 import { AuditPage } from '@/features/audit/AuditPage';
 import { TeamPage } from '@/features/team/TeamPage';
 import { DashboardPage, NotFoundPage, PublicEntryPage } from './pages';
@@ -33,6 +35,8 @@ export const router = createBrowserRouter([
               { path: ':id', element: <AnimalDetailPage /> },
             ],
           },
+          { path: 'pendencias', element: <ApprovalsPage /> },
+          { path: 'adocoes', element: <AdoptionsPage /> },
           {
             path: 'equipe',
             element: <RequireAuth roles={['manager']} />,

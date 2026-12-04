@@ -88,7 +88,7 @@ export function PhotosTab({ animalId, archived }: { animalId: string; archived: 
  * Baixa o arquivo pelo proxy autenticado e exibe por object URL temporária, revogada ao desmontar.
  * Sem URL assinada reutilizável e sem cache persistente (05 §6).
  */
-function PrivatePhoto({ photoId, alt }: { photoId: string; alt: string }) {
+export function PrivatePhoto({ photoId, alt }: { photoId: string; alt: string }) {
   const [src, setSrc] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
 

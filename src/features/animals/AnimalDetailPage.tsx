@@ -27,12 +27,16 @@ import {
   type Species,
 } from './labels';
 import { PhotosTab } from './PhotosTab';
+import { PublicationTab } from './PublicationTab';
+import { SituationTab } from './SituationTab';
 import type { AnimalFormInput } from './schemas';
 
 const TABS = [
   { id: 'dados', label: 'Dados' },
   { id: 'saude', label: 'Saúde' },
   { id: 'fotos', label: 'Fotos' },
+  { id: 'publicacao', label: 'Publicação' },
+  { id: 'situacao', label: 'Situação e adoção' },
   { id: 'historico', label: 'Histórico' },
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
@@ -123,6 +127,7 @@ export function AnimalDetailPage() {
           <Badge tone={a.adoption_available ? 'success' : 'neutral'}>
             {a.adoption_available ? 'Disponível para adoção' : 'Indisponível para adoção'}
           </Badge>
+          {a.publication_suspended && <Badge tone="warning">Exposição suspensa</Badge>}
           {archived && <Badge tone="warning">Arquivado</Badge>}
         </div>
       </div>
@@ -198,6 +203,8 @@ export function AnimalDetailPage() {
           ))}
         {tab === 'saude' && <HealthTab animalId={id} archived={archived} />}
         {tab === 'fotos' && <PhotosTab animalId={id} archived={archived} />}
+        {tab === 'publicacao' && <PublicationTab animal={a} isManager={isManager} />}
+        {tab === 'situacao' && <SituationTab animal={a} isManager={isManager} />}
         {tab === 'historico' && <HistoryTab animalId={id} />}
       </div>
 

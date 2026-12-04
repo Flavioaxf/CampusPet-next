@@ -63,6 +63,13 @@ export const HISTORY_EVENT_LABEL: Record<string, string> = {
   health_condition_changed: 'Condição de saúde alterada',
   archived: 'Arquivado',
   restored: 'Restaurado',
+  suspended: 'Exposição suspensa preventivamente',
+  suspension_lifted: 'Suspensão preventiva removida',
+  deceased: 'Óbito registrado',
+  adopted: 'Adoção efetivada',
+  availability_changed: 'Disponibilidade alterada',
+  published: 'Publicado',
+  unpublished: 'Despublicado',
 };
 
 /** Data de domínio (YYYY-MM-DD) exibida sem conversão de fuso. */

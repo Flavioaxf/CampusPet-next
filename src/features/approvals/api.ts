@@ -1,0 +1,298 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useRef } from 'react';
+import { AppError, toAppError } from '@/lib/errors';
+import { supabase } from '@/lib/supabase';
+import type { Database, Json } from '@/types/database';
+
+type Fn = Database['public']['Functions'];
+export type ApprovalRow = Fn['approval_list']['Returns'][number];
+export type ApprovalDetail = Fn['approval_get']['Returns'][number];
+export type PublicationState = Fn['publication_get']['Returns'][number];
+export type AdoptionRequestRow = Fn['adoption_request_list']['Returns'][number];
+export type AdoptionRow = Fn['adoption_list']['Returns'][number];
+
+export type OperationType = 'death' | 'adoption' | 'publication';
+
+export const PAGE_SIZE = 20;
+
+const keys = {
+  approvals: ['approvals'] as const,
+  approvalList: (f: object) => ['approvals', 'list', f] as const,
+  approval: (id: string) => ['approvals', 'detail', id] as const,
+  publication: (animalId: string) => ['publication', animalId] as const,
+  requests: (f: object) => ['adoption-requests', f] as const,
+  adoptions: (f: object) => ['adoptions', f] as const,
+};
+
+/**
+ * Chave de idempotência por intenção (04 §4.1): a mesma chave é reutilizada enquanto o conteúdo
+ * enviado não muda (reenvio após falha de rede não duplica); conteúdo diferente gera nova chave.
+ * `reset` após sucesso para que uma nova intenção idêntica não seja confundida com reenvio.
+ */
+export function useIntentKey() {
+  const ref = useRef<{ key: string; signature: string } | null>(null);
+  const keyFor = useCallback((payload: unknown) => {
+    const signature = JSON.stringify(payload);
+    if (!ref.current || ref.current.signature !== signature) {
+      ref.current = { key: crypto.randomUUID(), signature };
+    }
+    return ref.current.key;
+  }, []);
+  const reset = useCallback(() => {
+    ref.current = null;
+  }, []);
+  return { keyFor, reset };
+}
+
+/** Tudo o que uma decisão pode mudar: animais, publicação, interesses, adoções e pendências. */
+function invalidateDomain(queryClient: ReturnType<typeof useQueryClient>) {
+  return Promise.all(
+    ['approvals', 'animals', 'publication', 'adoption-requests', 'adoptions'].map((k) =>
+      queryClient.invalidateQueries({ queryKey: [k] }),
+    ),
+  );
+}
+
+/**
+ * Volta para a página anterior quando a página atual fica vazia depois de uma atualização (por
+ * exemplo, ao encerrar o último item dela), mantendo a navegação disponível.
+ */
+export function useClampPage(
+  page: number,
+  setPage: (page: number) => void,
+  result: { data?: { rows: unknown[] }; isPlaceholderData: boolean },
+) {
+  const empty = result.data !== undefined && !result.isPlaceholderData && result.data.rows.length === 0;
+  useEffect(() => {
+    if (empty && page > 0) setPage(page - 1);
+  }, [empty, page, setPage]);
+}
+
+// ---- Central de pendências -------------------------------------------------------------------
+
+export type ApprovalFilters = { status: string; operationType: string; animalId?: string; page: number };
+
+export function useApprovals(filters: ApprovalFilters) {
+  return useQuery({
+    queryKey: keys.approvalList(filters),
+    placeholderData: keepPreviousData,
+    queryFn: async ({ signal }) => {
+      const { data, error } = await supabase
+        .rpc('approval_list', {
+          p_status: filters.status || undefined,
+          p_operation_type: filters.operationType || undefined,
+          p_animal_id: filters.animalId,
+          p_limit: PAGE_SIZE,
+          p_offset: filters.page * PAGE_SIZE,
+        })
+        .abortSignal(signal);
+      if (error) throw toAppError(error);
+      return { rows: data ?? [], total: Number(data?.[0]?.total_count ?? 0) };
+    },
+  });
+}
+
+export function useApproval(id: string | null) {
+  return useQuery({
+    queryKey: keys.approval(id ?? ''),
+    enabled: id !== null,
+    queryFn: async ({ signal }) => {
+      const { data, error } = await supabase.rpc('approval_get', { p_approval_id: id! }).abortSignal(signal);
+      if (error) throw toAppError(error);
+      const row = data?.[0];
+      if (!row) throw new AppError('approval_not_found');
+      return row;
+    },
+  });
+}
+
+export function useSubmitApproval() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: {
+      type: OperationType;
+      animalId: string;
+      payload: Record<string, unknown>;
+      key: string;
+      /** Versão observada ao preencher: snapshot de publicação ou solicitação vinculada. */
+      expectedVersion?: number | null;
+    }) => {
+      const { data, error } = await supabase.rpc('approval_submit', {
+        p_operation_type: v.type,
+        p_animal_id: v.animalId,
+        p_payload: v.payload as Json,
+        p_request_key: v.key,
+        p_expected_version: (v.expectedVersion ?? undefined) as number,
+      });
+      if (error) throw toAppError(error);
+      return data;
+    },
+    onSettled: () => invalidateDomain(queryClient),
+  });
+}
+
+export function useDecideApproval() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { id: string; approve: boolean; reason?: string }) => {
+      const { data, error } = await supabase.rpc('approval_decide', {
+        p_approval_id: v.id,
+        p_approve: v.approve,
+        p_reason: v.reason || undefined,
+      });
+      if (error) throw toAppError(error);
+      return data;
+    },
+    onSettled: () => invalidateDomain(queryClient),
+  });
+}
+
+export function useCancelApproval() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { id: string; reason: string }) => {
+      const { error } = await supabase.rpc('approval_cancel', { p_approval_id: v.id, p_reason: v.reason });
+      if (error) throw toAppError(error);
+    },
+    onSettled: () => invalidateDomain(queryClient),
+  });
+}
+
+// ---- Comandos diretos do gestor ---------------------------------------------------------------
+
+export function useConfirmDeath(animalId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { payload: Record<string, unknown>; key: string }) => {
+      const { data, error } = await supabase.rpc('animal_confirm_death', {
+        p_animal_id: animalId,
+        p_payload: v.payload as Json,
+        p_request_key: v.key,
+      });
+      if (error) throw toAppError(error);
+      return data;
+    },
+    onSettled: () => invalidateDomain(queryClient),
+  });
+}
+
+export function useConfirmAdoption(animalId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { payload: Record<string, unknown>; requestVersion: number | null; key: string }) => {
+      const { data, error } = await supabase.rpc('adoption_confirm', {
+        p_animal_id: animalId,
+        p_payload: v.payload as Json,
+        p_request_version: v.requestVersion as number,
+        p_request_key: v.key,
+      });
+      if (error) throw toAppError(error);
+      return data;
+    },
+    onSettled: () => invalidateDomain(queryClient),
+  });
+}
+
+export function useSetPublication(animalId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { payload: Record<string, unknown>; version: number; key: string }) => {
+      const { data, error } = await supabase.rpc('publication_set', {
+        p_animal_id: animalId,
+        p_payload: v.payload as Json,
+        p_expected_version: v.version,
+        p_request_key: v.key,
+      });
+      if (error) throw toAppError(error);
+      return data;
+    },
+    onSettled: () => invalidateDomain(queryClient),
+  });
+}
+
+export function useLiftSuspension(animalId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { version: number; reason: string }) => {
+      const { data, error } = await supabase.rpc('animal_lift_suspension', {
+        p_animal_id: animalId,
+        p_expected_version: v.version,
+        p_reason: v.reason,
+      });
+      if (error) throw toAppError(error);
+      return data;
+    },
+    onSettled: () => invalidateDomain(queryClient),
+  });
+}
+
+// ---- Publicação, interesses e adoções ---------------------------------------------------------
+
+export function usePublication(animalId: string) {
+  return useQuery({
+    queryKey: keys.publication(animalId),
+    queryFn: async ({ signal }) => {
+      const { data, error } = await supabase.rpc('publication_get', { p_animal_id: animalId }).abortSignal(signal);
+      if (error) throw toAppError(error);
+      const row = data?.[0];
+      if (!row) throw new AppError('animal_not_found');
+      return row;
+    },
+  });
+}
+
+export type RequestFilters = { status: string; animalId?: string; page: number };
+
+export function useAdoptionRequests(filters: RequestFilters) {
+  return useQuery({
+    queryKey: keys.requests(filters),
+    placeholderData: keepPreviousData,
+    queryFn: async ({ signal }) => {
+      const { data, error } = await supabase
+        .rpc('adoption_request_list', {
+          p_status: filters.status || undefined,
+          p_animal_id: filters.animalId,
+          p_limit: PAGE_SIZE,
+          p_offset: filters.page * PAGE_SIZE,
+        })
+        .abortSignal(signal);
+      if (error) throw toAppError(error);
+      return { rows: data ?? [], total: Number(data?.[0]?.total_count ?? 0) };
+    },
+  });
+}
+
+export function useTransitionRequest() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { id: string; version: number; status: string; reason?: string }) => {
+      const { data, error } = await supabase.rpc('adoption_request_transition', {
+        p_request_id: v.id,
+        p_expected_version: v.version,
+        p_status: v.status,
+        p_reason: v.reason || undefined,
+      });
+      if (error) throw toAppError(error);
+      return data;
+    },
+    onSettled: () => invalidateDomain(queryClient),
+  });
+}
+
+export function useAdoptions(filters: { animalId?: string; page: number }) {
+  return useQuery({
+    queryKey: keys.adoptions(filters),
+    placeholderData: keepPreviousData,
+    queryFn: async ({ signal }) => {
+      const { data, error } = await supabase
+        .rpc('adoption_list', {
+          p_animal_id: filters.animalId,
+          p_limit: PAGE_SIZE,
+          p_offset: filters.page * PAGE_SIZE,
+        })
+        .abortSignal(signal);
+      if (error) throw toAppError(error);
+      return { rows: data ?? [], total: Number(data?.[0]?.total_count ?? 0) };
+    },
+  });
+}

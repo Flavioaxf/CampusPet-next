@@ -61,8 +61,17 @@ Verificados em 04/12/2026 no mesmo ambiente de §2.1, somente no stack local.
 
 - A E2 acrescenta a migração `20261204000300_animals_health.sql` (aplicada por `start`, `db:reset` e pelos scripts de teste) e a Edge Function `animal-photos`. **Depois de criar ou renomear uma Edge Function, reinicie o stack** (`npx supabase stop` e `npx supabase start -x imgproxy,vector,logflare`); sem isso a função responde 404 `Function not found`.
 - O bucket privado `animal-photos` (5 MB, JPEG/PNG) é criado pela migração e **não tem política em `storage.objects` para clientes**: envio e leitura de fotos internas passam pela função `animal-photos`, que revalida conta ativa e corte de sessão a cada requisição e usa a chave de servidor só depois disso. Não crie políticas de leitura nesse bucket: elas permitiriam emitir URL assinada reutilizável.
-- A função reutiliza a variável `TEAM_ADMIN_ALLOWED_ORIGINS` (allowlist de origens CORS da E1).
+- Allowlist de origens CORS das funções `team-admin` e `animal-photos`: variável `APP_ALLOWED_ORIGINS` (lista separada por vírgulas), padronizada na E3. O nome da E1, `TEAM_ADMIN_ALLOWED_ORIGINS`, continua aceito só como alternativa de compatibilidade quando `APP_ALLOWED_ORIGINS` não está definida. Sem nenhuma das duas, valem as origens locais `http://127.0.0.1:5173` e `http://localhost:5173`.
 - O teste E2E de fotos usa o canvas do Chromium; o cliente remove do cabeçalho JPEG os segmentos APPn/COM (inclusive o perfil ICC sRGB que o navegador insere) antes do envio, pois o servidor recusa metadados.
+
+### 2.3 Acréscimos verificados em E3
+
+Verificados em 04/12/2026 no mesmo ambiente de §2.1, somente no stack local.
+
+- A E3 acrescenta a migração `20261204000400_approvals_adoptions.sql`, aplicada por `start`, `db:reset` e pelos scripts de teste. Não há Edge Function nova; a pasta `_shared` ganhou `origins.ts`, de uso interno. O stack não precisa ser reiniciado.
+- Ao ser aplicada, a migração gera no próprio banco um segredo aleatório de 32 bytes (`app_private.installation_secrets`). Ele é usado no HMAC das chaves de idempotência. Não é versionado nem lido pelos papéis da API e muda a cada `db reset`. Por isso as chaves de idempotência de uma instalação não valem em outra.
+- Os testes de integração da E3 preparam solicitações de interesse pela função interna `app_private.adoption_request_receive`, executada com `docker exec` no contêiner `supabase_db_<project_id>` do stack local (`tests/support/local-sql.ts`). O endpoint público fica para a E5. Docker e o stack local precisam estar ativos.
+- Regenere os tipos após alterar RPCs: `npm run db:types` (o arquivo gerado não passa pelo Prettier).
 
 ## 3. Implantação piloto Supabase Cloud
 

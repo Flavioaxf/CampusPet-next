@@ -11,16 +11,14 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 import { shouldRemoveAfterRegisterError } from '../_shared/compensation.ts';
 import { inspectImage, MAX_IMAGE_BYTES } from '../_shared/image.ts';
+import { parseAllowedOrigins } from '../_shared/origins.ts';
 
 const BUCKET = 'animal-photos';
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Folga para o envelope multipart além do arquivo.
 const MAX_REQUEST_BYTES = MAX_IMAGE_BYTES + 64 * 1024;
 
-const allowedOrigins = (Deno.env.get('TEAM_ADMIN_ALLOWED_ORIGINS') ?? 'http://127.0.0.1:5173,http://localhost:5173')
-  .split(',')
-  .map((o) => o.trim())
-  .filter(Boolean);
+const allowedOrigins = parseAllowedOrigins((name) => Deno.env.get(name));
 
 function corsHeaders(origin: string | null): Record<string, string> {
   const headers: Record<string, string> = {

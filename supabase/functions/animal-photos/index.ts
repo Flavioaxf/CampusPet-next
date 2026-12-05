@@ -130,6 +130,9 @@ Deno.serve(async (req) => {
   const path = `${animalId.toLowerCase()}/${crypto.randomUUID()}.${check.info.ext}`;
   const upload = await adminClient.storage.from(BUCKET).upload(path, bytes, {
     contentType: check.info.mime,
+    // E5: as fotos aprovadas são servidas ao público por URL assinada de 300 s; sem cache do
+    // navegador além da validade (docs/05 §6). A leitura interna segue pelo proxy, com no-store.
+    cacheControl: '0',
     upsert: false,
   });
   if (upload.error) {

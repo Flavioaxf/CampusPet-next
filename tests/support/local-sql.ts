@@ -1,7 +1,7 @@
 // SQL administrativo SOMENTE no banco local descartável (contêiner do Supabase CLI), para
 // preparar cenários que, nesta etapa, não têm superfície na API — por exemplo a recepção de
 // interesse, cujo endpoint público com honeypot e rate limit chega na E5.
-import { execFileSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
 function containerName() {
@@ -17,6 +17,19 @@ export function localSql(sql: string): string {
     ['exec', '-i', containerName(), 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-t', '-A'],
     { input: sql, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] },
   ).trim();
+}
+
+/** Versão assíncrona: mantém uma sessão aberta (por exemplo, segurando um lock) enquanto o teste age. */
+export function localSqlAsync(sql: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const child = execFile(
+      'docker',
+      ['exec', '-i', containerName(), 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-t', '-A'],
+      { encoding: 'utf8' },
+      (error, stdout) => (error ? reject(error) : resolve(stdout.trim())),
+    );
+    child.stdin?.end(sql);
+  });
 }
 
 const literal = (v: string | null) => (v === null ? 'null' : `'${v.replaceAll("'", "''")}'`);

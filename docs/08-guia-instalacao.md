@@ -83,11 +83,49 @@ Verificados em 04/12/2026 no mesmo ambiente de §2.1, somente no stack local.
 - Não há saldo inicial, conta bancária nem integração de pagamento. Categorias financeiras são criadas pelo gestor na interface (Financeiro → Categorias); a seed não traz categorias.
 - Regenere os tipos (`npm run db:types`) depois de alterar RPCs financeiras.
 
+### 2.5 Acréscimos verificados em E5
+
+Verificados em 05/12/2026 no mesmo ambiente de §2.1, somente no stack local.
+
+- A E5 acrescenta a migração `20261204000600_portal.sql` e três Edge Functions públicas: `portal-interest` (formulário de interesse), `portal-photos` (URLs assinadas de 300 s) e `institution-brand` (logotipo). São funções novas: **reinicie o stack** (`npx supabase stop` e `npx supabase start`). Depois de só editar o código de uma função existente, `docker restart supabase_edge_runtime_<project_id>` basta.
+- As três funções aceitam visitantes sem conta, por isso estão com `verify_jwt = false` no bloco `functions` de `supabase/config.jsonc`. Cada uma faz a própria autorização: as RPCs de servidor (`portal_rate_hit`, `portal_interest_receive`, `portal_photo_paths`, `portal_logo`) só aceitam a chave de servidor, que fica dentro da função. A rota de equipe do logotipo e o envio exigem sessão de gestor.
+- Visitantes sem conta (papel `anon`) executam somente `portal_config`, `portal_showcase`, `portal_animal_get` e `portal_transparency`. Todas recusam com `portal_unavailable` quando a seção correspondente está desligada.
+- O bucket privado `institution-brand` (5 MB, JPEG/PNG) não tem política para clientes, como os demais. Objetos novos de fotos e logotipo são gravados com `cache-control: max-age=0`.
+- Variáveis das funções (opcionais no stack local):
+  - `APP_PUBLIC_API_URL`: base pública usada para reescrever as URLs assinadas. Padrão local: `http://127.0.0.1:54321`, quando a função enxerga o gateway interno `kong`.
+  - `APP_TRUSTED_PROXY_HOPS` (1–5, padrão 1): quantos proxies confiáveis acrescentam entradas ao fim de `X-Forwarded-For`. A origem do rate limit é a entrada nessa posição, contada do fim; as entradas iniciais podem ser forjadas pelo cliente. Conferir no piloto Cloud antes de liberar o portal (A-08).
+  - `APP_ALLOWED_ORIGINS`: a mesma allowlist de CORS das demais funções.
+- Rate limit persistente do formulário: 10 tentativas por origem e 300 por instalação a cada 600 s (`app_private.public_rate_limit_rules`). Toda tentativa conta, inclusive inválida ou com honeypot. O segredo HMAC que pseudonimiza a origem é gerado pela migração e muda a cada `db reset`. Para ajustar os limites no stack local:
+
+  ```powershell
+  docker exec supabase_db_campuspet-next psql -U postgres -c "update app_private.public_rate_limit_rules set max_hits = 10 where scope = 'origin';"
+  ```
+
+- Fuso institucional: definido em Configurações (padrão `America/Fortaleza`, 03 RN-12). Substitui o fuso provisório `America/Sao_Paulo` em todas as validações de data.
+- O portal nasce **desligado**: todas as seções públicas começam desativadas, e o gestor as liga em Configurações → Seções públicas.
+
+#### Dados de demonstração (somente local)
+
+```powershell
+npm run demo:seed
+```
+
+O script recusa qualquer destino que não seja o stack local e **reseta o banco local**. Depois cria, pelas mesmas RPCs e funções da aplicação, dados fictícios:
+
+- gestora e dois voluntários;
+- identidade institucional, com logotipo e todas as seções ligadas;
+- animais com fotos geradas, eventos de saúde e publicações;
+- interesses enviados pelo formulário público;
+- uma adoção, um óbito e propostas de voluntários (publicação e despesa com comprovante PDF);
+- categorias, lançamentos, doação material e um estorno.
+
+As senhas são aleatórias e ficam apenas em `.demo-credentials.local`, arquivo ignorado pelo Git e nunca impresso no terminal. Com `npm run dev`, o portal fica em `http://127.0.0.1:5173/` e o painel em `http://127.0.0.1:5173/login`. Os testes E2E também resetam o banco e apagam a demonstração; rode `npm run demo:seed` de novo depois deles.
+
 ## 3. Implantação piloto Supabase Cloud
 
 1. Criar projeto próprio, sem reutilizar instalação de outra organização. Registrar ref e região em configuração administrativa não pública. Conferir limites do plano.
 2. Com autorização explícita, autenticar a CLI (`supabase login`), vincular ao projeto piloto (`supabase link --project-ref <ref-do-piloto>`), verificar ref ativa e migrations; revisar SQL e backup. Usar `supabase db push --remote --dry-run` e `supabase db push --remote` se suportados pela versão fixada; conferir `--help` antes de executar. Não enviar seed fictícia para produção. Nunca usar `db reset --remote`.
-3. Criar/configurar buckets privados e implantar Edge Functions autorizadas usando comandos verificados (`supabase functions deploy <nome>`; em E2: `team-admin` e `animal-photos`; em E4: `financial-attachments`; conferir que os buckets `animal-photos` e `financial-attachments` continuam sem políticas para clientes), secrets no painel/CLI, schemas/grants/RLS e RPCs conforme documento 05. Desabilitar Realtime no painel e localmente; conferir ausência de publicação de domínio e testar subscrições bloqueadas.
+3. Criar/configurar buckets privados e implantar Edge Functions autorizadas usando comandos verificados (`supabase functions deploy <nome>`; em E2: `team-admin` e `animal-photos`; em E4: `financial-attachments`; em E5: `portal-interest`, `portal-photos` e `institution-brand`, com `verify_jwt` desligado só nessas três; conferir que os buckets `animal-photos`, `financial-attachments` e `institution-brand` continuam sem políticas para clientes), secrets no painel/CLI, schemas/grants/RLS e RPCs conforme documento 05. Desabilitar Realtime no painel e localmente; conferir ausência de publicação de domínio e testar subscrições bloqueadas.
 4. Em Auth, desabilitar autocadastro público da equipe, configurar Site URL e allowlist restrita de redirect URLs (incluindo recuperação e convite), expiração JWT proposta de 15 minutos e SMTP próprio. **Habilitar o Custom Access Token Hook** (Auth Hooks → Postgres function `app_private.auth_access_token_hook`) antes de liberar acesso e testar que conta desativada não entra nem renova sessão (checklist obrigatório de E7). Configurar host/porta/TLS, usuário, senha e remetente verificado conforme provedor; testar convite, reset, expiração e erros com contas sintéticas. Não divulgar segredos nem confiar em redirecionamentos arbitrários.
 5. Configurar frontend com URL/chave pública do piloto, executar build verificado, hospedar em HTTPS e validar rotas SPA, headers/CSP, manifest e service worker. Configurar origem CORS e políticas de cache de acordo com 05. Provisionar gestor e configurar marca institucional, fuso e seções públicas inicialmente desativadas.
 6. Rodar T01–T13 aplicáveis do documento 07. Habilitar portal/formulário somente após testes negativos de autorização, antiabuso e mídia. Se testes mínimos falharem, manter demonstração restrita com dados sintéticos. Não declarar prontidão para produção.

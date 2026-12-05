@@ -46,10 +46,12 @@ select is_empty(
      where p.pronamespace = 'public'::regnamespace
        and (not p.prosecdef or not coalesce('search_path=""' = any (p.proconfig), false)) $$,
   'RPCs públicas são SECURITY DEFINER com search_path vazio');
-select is_empty(
-  $$ select p.proname from pg_proc p where p.pronamespace = 'public'::regnamespace
+-- E5: o portal público expõe ao anônimo exatamente as quatro projeções mínimas (RF-17/18).
+select set_eq(
+  $$ select p.proname::text from pg_proc p where p.pronamespace = 'public'::regnamespace
      and has_function_privilege('anon', p.oid, 'execute') $$,
-  'anon não executa nenhuma RPC');
+  array['portal_config', 'portal_showcase', 'portal_animal_get', 'portal_transparency'],
+  'anon executa somente as projeções públicas do portal');
 select is_empty(
   $$ select p.proname from pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
      where p.pronamespace in ('public'::regnamespace, 'app_private'::regnamespace) and a.grantee = 0 $$,

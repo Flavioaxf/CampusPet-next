@@ -23,3 +23,6 @@ playwright/.cache/
 .DS_Store
 Thumbs.db
 *.log
+
+# Credenciais fictícias geradas por npm run demo:seed (somente local)
+.demo-credentials.local

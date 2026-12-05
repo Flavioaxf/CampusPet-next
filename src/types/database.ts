@@ -170,6 +170,65 @@ export type Database = {
 "health_event_revise":
 { Args: { "p_description": string,"p_details": Json,"p_event_id": string,"p_occurred_on": string,"p_reason": string }; Returns: string
                            },
+"institution_identity":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "has_logo": boolean,"logo_updated_at": string,"name": string,"primary_color": string,"secondary_color": string,"timezone": string
+            }[]
+                           },
+"institution_logo_check":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"institution_logo_remove":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"institution_logo_set":
+{ Args: { "p_mime_type": string,"p_object_path": string,"p_size_bytes": number }; Returns: undefined
+                           },
+"institution_logo_staff":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "mime_type": string,"object_path": string
+            }[]
+                           },
+"institution_settings_get":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "description": string,"donation_info": string,"donations_enabled": boolean,"form_enabled": boolean,"general_contacts": Json,"has_logo": boolean,"institution_enabled": boolean,"logo_updated_at": string,"name": string,"portal_enabled": boolean,"primary_color": string,"public_indicators_enabled": boolean,"secondary_color": string,"showcase_enabled": boolean,"social_links": Json,"timezone": string,"transparency_enabled": boolean,"updated_at": string,"updated_by_name": string,"version": number,"whatsapp_enabled": boolean,"whatsapp_number": string
+            }[]
+                           },
+"institution_settings_update":
+{ Args: { "p_expected_version": number,"p_settings": Json }; Returns: number
+                           },
+"portal_animal_get":
+{ Args: { "p_publication_id": string }; Returns: {
+              "age_group": string,"coat": string,"description": string,"form_available": boolean,"photo_count": number,"public_name": string,"publication_id": string,"sex": string,"species": string,"whatsapp_number": string
+            }[]
+                           },
+"portal_config":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"portal_interest_receive":
+{ Args: { "p_contact_name": string,"p_email": string,"p_message": string,"p_notice_version": string,"p_phone": string,"p_publication_id": string,"p_request_key": string }; Returns: Json
+                           },
+"portal_logo":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "mime_type": string,"object_path": string
+            }[]
+                           },
+"portal_photo_paths":
+{ Args: { "p_all": boolean,"p_publication_ids": (string)[] }; Returns: {
+              "object_path": string,"publication_id": string,"revision": string,"sort_order": number
+            }[]
+                           },
+"portal_rate_hit":
+{ Args: { "p_origin": string }; Returns: boolean
+                           },
+"portal_showcase":
+{ Args: { "p_age_group"?: string,"p_limit"?: number,"p_offset"?: number,"p_sex"?: string,"p_species"?: string }; Returns: {
+              "age_group": string,"coat": string,"photo_count": number,"public_name": string,"publication_id": string,"sex": string,"species": string,"total_count": number
+            }[]
+                           },
+"portal_transparency":
+{ Args: { "p_from"?: string,"p_to"?: string }; Returns: Json
+                           },
 "publication_get":
 { Args: { "p_animal_id": string }; Returns: {
               "adoption_available": boolean,"age_group": string,"animal_version": number,"approved_at": string,"approved_by_name": string,"coat": string,"description": string,"exposable": boolean,"pending_approval_id": string,"pending_death": boolean,"photo_ids": (string)[],"public_name": string,"publication_id": string,"publication_suspended": boolean,"published": boolean,"sex": string,"species": string,"version": number

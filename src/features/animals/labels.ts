@@ -83,7 +83,5 @@ export function formatDateTime(value: string) {
   return new Date(value).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 }
 
-/** Data de hoje no fuso institucional provisório (o backend valida de novo). */
-export function institutionToday() {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
-}
+/** Data de hoje no fuso institucional configurado (E5); o backend valida de novo. */
+export { institutionToday } from '@/lib/institution';

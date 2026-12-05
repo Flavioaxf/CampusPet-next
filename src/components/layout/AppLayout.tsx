@@ -8,13 +8,16 @@ import {
   Menu,
   PawPrint,
   ScrollText,
+  Settings,
   Users,
   X,
 } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router';
 import { Button } from '@/components/ui/button';
+import { Alert, Spinner } from '@/components/ui/feedback';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { ROLE_LABEL, useProfile, type Role } from '@/features/auth/profile';
+import { useInstitutionIdentity, useLogoUrl } from '@/features/settings/api';
 import { cn } from '@/lib/utils';
 
 type NavItem = { to: string; label: string; icon: typeof Users; roles?: Role[]; end?: boolean };
@@ -28,11 +31,31 @@ const NAV: NavItem[] = [
   { to: '/app/pendencias', label: 'Pendências', icon: ClipboardCheck },
   { to: '/app/equipe', label: 'Equipe', icon: Users, roles: ['manager'] },
   { to: '/app/auditoria', label: 'Auditoria', icon: ScrollText, roles: ['manager'] },
+  { to: '/app/configuracoes', label: 'Configurações', icon: Settings, roles: ['manager'] },
 ];
+
+/** Marca do painel: identidade autorizada da instituição, independente do portal (RN-17). */
+function Brand({ className }: { className?: string }) {
+  const identity = useInstitutionIdentity();
+  const data = identity.data;
+  const logoUrl = useLogoUrl('staff', Boolean(data?.has_logo), data?.logo_updated_at);
+  return (
+    <span className={cn('flex items-center gap-2 font-semibold text-brand-800', className)}>
+      {logoUrl ? (
+        <img src={logoUrl} alt="" className="size-7 rounded object-contain" />
+      ) : (
+        <PawPrint className="size-6" aria-hidden="true" />
+      )}
+      <span>{data?.name ?? 'CampusPet'}</span>
+    </span>
+  );
+}
 
 export function AppLayout() {
   const { signOut } = useAuth();
   const { data: profile } = useProfile();
+  // O fuso institucional precisa estar aplicado antes de qualquer tela inicializar datas (RN-12).
+  const identity = useInstitutionIdentity();
   const [menuOpen, setMenuOpen] = useState(false);
   const items = NAV.filter((item) => !item.roles || (profile && item.roles.includes(profile.role)));
 
@@ -64,10 +87,7 @@ export function AppLayout() {
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[16rem_1fr]">
       <aside className="hidden border-r border-slate-200 bg-white p-4 md:block">
-        <div className="mb-6 flex items-center gap-2 px-2 text-brand-800">
-          <PawPrint className="size-6" aria-hidden="true" />
-          <span className="font-semibold">CampusPet</span>
-        </div>
+        <Brand className="mb-6 px-2" />
         {nav}
       </aside>
 
@@ -83,7 +103,7 @@ export function AppLayout() {
               {menuOpen ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
               <span className="sr-only">{menuOpen ? 'Fechar menu' : 'Abrir menu'}</span>
             </Button>
-            <span className="font-semibold text-brand-800">CampusPet</span>
+            <Brand />
           </div>
           <div className="ml-auto flex items-center gap-3">
             {profile && (
@@ -104,7 +124,19 @@ export function AppLayout() {
           </div>
         )}
         <main className="mx-auto w-full max-w-5xl flex-1 p-4 md:p-8">
-          <Outlet />
+          {/* Só a primeira carga bloqueia: falha de revalidação mantém a tela (e o formulário) montada. */}
+          {identity.data !== undefined ? (
+            <Outlet />
+          ) : identity.isError ? (
+            <Alert tone="error">
+              Não foi possível carregar a configuração da instituição.{' '}
+              <Button variant="link" className="h-auto p-0" onClick={() => void identity.refetch()}>
+                Tentar novamente
+              </Button>
+            </Alert>
+          ) : (
+            <Spinner />
+          )}
         </main>
       </div>
     </div>

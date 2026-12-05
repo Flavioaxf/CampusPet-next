@@ -474,6 +474,15 @@
     // },
   },
 
+  // CampusPet (E5): funções públicas do portal. Sem verificação de JWT no gateway porque o
+  // visitante não tem conta; cada função aplica sua própria autorização (flags, elegibilidade,
+  // rate limit) e o logotipo/equipe revalida o JWT do chamador no banco.
+  "functions": {
+    "portal-interest": { "verify_jwt": false },
+    "portal-photos": { "verify_jwt": false },
+    "institution-brand": { "verify_jwt": false }
+  },
+
   "analytics": {
     "enabled": false,
     "port": 54327,

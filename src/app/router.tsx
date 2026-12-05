@@ -11,11 +11,27 @@ import { AdoptionsPage } from '@/features/approvals/AdoptionsPage';
 import { ApprovalsPage } from '@/features/approvals/ApprovalsPage';
 import { AuditPage } from '@/features/audit/AuditPage';
 import { FinancePage } from '@/features/finance/FinancePage';
+import { PortalLayout } from '@/features/portal/PortalLayout';
+import { AboutPage, HelpPage, PortalHome, TransparencyPage } from '@/features/portal/PortalPages';
+import { AnimalProfilePage, ShowcasePage } from '@/features/portal/ShowcasePages';
+import { SettingsPage } from '@/features/settings/SettingsPage';
 import { TeamPage } from '@/features/team/TeamPage';
-import { DashboardPage, NotFoundPage, PublicEntryPage } from './pages';
+import { DashboardPage, NotFoundPage } from './pages';
 
 export const router = createBrowserRouter([
-  { path: '/', element: <PublicEntryPage /> },
+  {
+    // Portal público (RF-16/17/18): cada seção consulta a origem; desligado => entrada neutra.
+    path: '/',
+    element: <PortalLayout />,
+    children: [
+      { index: true, element: <PortalHome /> },
+      { path: 'adocao', element: <ShowcasePage /> },
+      { path: 'adocao/:id', element: <AnimalProfilePage /> },
+      { path: 'transparencia', element: <TransparencyPage /> },
+      { path: 'sobre', element: <AboutPage /> },
+      { path: 'ajudar', element: <HelpPage /> },
+    ],
+  },
   { path: '/login', element: <LoginPage /> },
   { path: '/recuperar-senha', element: <ForgotPasswordPage /> },
   { path: '/redefinir-senha', element: <SetPasswordPage mode="reset" /> },
@@ -48,6 +64,11 @@ export const router = createBrowserRouter([
             path: 'auditoria',
             element: <RequireAuth roles={['manager']} />,
             children: [{ index: true, element: <AuditPage /> }],
+          },
+          {
+            path: 'configuracoes',
+            element: <RequireAuth roles={['manager']} />,
+            children: [{ index: true, element: <SettingsPage /> }],
           },
         ],
       },

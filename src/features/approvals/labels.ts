@@ -65,11 +65,36 @@ export function requestTransitions(status: string, isManager: boolean): string[]
 }
 
 export const TRANSITION_ACTION_LABEL: Record<string, string> = {
-  in_review: 'Colocar em análise',
-  approved: 'Aprovar',
-  rejected: 'Rejeitar',
-  closed: 'Encerrar',
+  in_review: 'Iniciar análise',
+  approved: 'Aprovar pedido',
+  rejected: 'Rejeitar pedido',
+  closed: 'Encerrar sem adoção',
 };
+
+/** Rótulo da ação conforme a origem: voltar de aprovada ou reabrir uma final não é "iniciar". */
+export function transitionActionLabel(from: string, to: string) {
+  if (to === 'in_review' && from === 'approved') return 'Voltar à análise';
+  if (to === 'in_review' && (from === 'rejected' || from === 'closed')) return 'Reabrir pedido';
+  return TRANSITION_ACTION_LABEL[to] ?? 'Alterar pedido';
+}
+
+/** Consequência explicada antes de confirmar cada transição de um pedido de interesse. */
+export function transitionConsequence(from: string, to: string) {
+  switch (to) {
+    case 'in_review':
+      return from === 'received'
+        ? 'O pedido passa para análise da equipe. Nada muda para o animal.'
+        : 'O pedido volta para análise. Nada muda para o animal nem para os outros pedidos.';
+    case 'approved':
+      return 'Aprovar o pedido não efetiva a adoção: o animal continua na vitrine até a adoção ser registrada a partir deste pedido.';
+    case 'rejected':
+      return 'Só este pedido é rejeitado. O animal continua na vitrine e os outros pedidos não mudam.';
+    case 'closed':
+      return 'Este pedido é encerrado sem adoção. O animal continua na vitrine e os outros pedidos não mudam.';
+    default:
+      return '';
+  }
+}
 
 /** Motivo obrigatório: rejeição, encerramento e correções/reaberturas (status anterior final). */
 export function transitionNeedsReason(from: string, to: string) {

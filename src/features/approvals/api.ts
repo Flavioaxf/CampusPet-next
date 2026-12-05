@@ -262,6 +262,39 @@ export function useAdoptionRequests(filters: RequestFilters) {
   });
 }
 
+/**
+ * Localiza um pedido aprovado do animal pelo id, percorrendo todas as páginas (não só a primeira).
+ * Devolve `null` se o pedido não estiver (mais) aprovado. Usado quando a ficha é aberta a partir de
+ * "Registrar adoção com esta pessoa" em outra tela, que só leva o id (sem dados pessoais no histórico).
+ */
+export function useApprovedRequest(animalId: string, requestId: string | undefined) {
+  return useQuery({
+    queryKey: ['adoption-requests', 'approved-one', animalId, requestId],
+    enabled: Boolean(requestId),
+    // Resolvido uma vez ao abrir o formulário; o servidor confere a versão do pedido ao gravar.
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    queryFn: async ({ signal }) => {
+      for (let page = 0; ; page++) {
+        const { data, error } = await supabase
+          .rpc('adoption_request_list', {
+            p_status: 'approved',
+            p_animal_id: animalId,
+            p_limit: PAGE_SIZE,
+            p_offset: page * PAGE_SIZE,
+          })
+          .abortSignal(signal);
+        if (error) throw toAppError(error);
+        const rows = data ?? [];
+        const found = rows.find((r) => r.id === requestId);
+        if (found) return found;
+        const total = Number(rows[0]?.total_count ?? 0);
+        if (rows.length === 0 || (page + 1) * PAGE_SIZE >= total) return null;
+      }
+    },
+  });
+}
+
 export function useTransitionRequest() {
   const queryClient = useQueryClient();
   return useMutation({

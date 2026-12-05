@@ -35,7 +35,9 @@ type Props = {
   defaultValues: AnimalFormInput;
   submitLabel: string;
   showReason?: boolean;
-  onSubmit: (values: AnimalFormOutput) => Promise<void>;
+  /** Segundo botão de envio (ex.: "Cadastrar e adicionar fotos"); `onSubmit` recebe qual foi usado. */
+  secondaryLabel?: string;
+  onSubmit: (values: AnimalFormOutput, secondary: boolean) => Promise<void>;
   onCancel?: () => void;
 };
 
@@ -43,7 +45,7 @@ type Props = {
  * Dados internos do animal. Não há campos de situação final, disponibilidade ou publicação:
  * esses estados só mudam por operações próprias (RN-04; 06 §4).
  */
-export function AnimalForm({ defaultValues, submitLabel, showReason, onSubmit, onCancel }: Props) {
+export function AnimalForm({ defaultValues, submitLabel, showReason, secondaryLabel, onSubmit, onCancel }: Props) {
   const form = useForm<AnimalFormInput, unknown, AnimalFormOutput>({
     resolver: zodResolver(animalSchema),
     defaultValues,
@@ -52,7 +54,15 @@ export function AnimalForm({ defaultValues, submitLabel, showReason, onSubmit, o
   const hasBirthDate = Boolean(useWatch({ control: form.control, name: 'estimatedBirthDate' }));
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-6">
+    <form
+      onSubmit={(event) => {
+        // Botão usado no envio: os dois enviam o mesmo formulário, com a mesma validação.
+        const secondary = (event.nativeEvent as SubmitEvent).submitter?.dataset.submit === 'secondary';
+        return form.handleSubmit((values) => onSubmit(values, secondary))(event);
+      }}
+      noValidate
+      className="space-y-6"
+    >
       <fieldset className="grid gap-4 sm:grid-cols-2">
         <legend className="mb-2 text-base font-semibold">Identificação</legend>
         <Field label="Nome ou identificação provisória" required error={errors.name?.message}>
@@ -166,6 +176,11 @@ export function AnimalForm({ defaultValues, submitLabel, showReason, onSubmit, o
         <Button type="submit" disabled={form.formState.isSubmitting}>
           {submitLabel}
         </Button>
+        {secondaryLabel && (
+          <Button type="submit" variant="outline" disabled={form.formState.isSubmitting} data-submit="secondary">
+            {secondaryLabel}
+          </Button>
+        )}
         {onCancel && (
           <Button variant="outline" onClick={onCancel}>
             Cancelar

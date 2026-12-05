@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Menu, PawPrint, X } from 'lucide-react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router';
+import { Link, Outlet, useLocation } from 'react-router';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/feedback';
+import { useAuth } from '@/features/auth/AuthProvider';
 import { useLogoUrl } from '@/features/settings/api';
 import { applyBrandTheme } from '@/lib/institution';
-import { cn } from '@/lib/utils';
 import { usePortalConfig } from './api';
-import { PortalContext, type EnabledConfig } from './context';
+import { PORTAL_SECTIONS, PortalContext, type EnabledConfig } from './context';
 
 /** Entrada neutra: portal desligado não divulga dados da organização (06 §3). */
 export function NeutralEntry() {
@@ -34,18 +34,16 @@ export function PortalUnavailable({ title = 'Conteúdo indisponível' }: { title
   );
 }
 
-function navItems(config: EnabledConfig) {
-  const s = config.sections;
-  return [
-    { to: '/', label: 'Início', end: true, show: true },
-    { to: '/adocao', label: 'Adoção', show: s.showcase },
-    { to: '/transparencia', label: 'Transparência', show: s.transparency || s.indicators },
-    { to: '/sobre', label: 'Sobre', show: s.institution },
-    { to: '/ajudar', label: 'Como ajudar', show: s.donations },
-  ].filter((i) => i.show);
+export function PortalLayout() {
+  // Com sessão salva, a leitura inicial dela limpa o cache de consultas (AuthProvider); uma consulta
+  // pública iniciada antes disso seria cancelada e não refeita, deixando o portal carregando para
+  // sempre. Como na área da equipe (RequireAuth), o portal só monta depois dessa leitura.
+  const { initialized } = useAuth();
+  if (!initialized) return <Spinner />;
+  return <PortalRoot />;
 }
 
-export function PortalLayout() {
+function PortalRoot() {
   const config = usePortalConfig();
   const enabled = config.data?.portal_enabled ? config.data : null;
   const { pathname } = useLocation();
@@ -75,24 +73,18 @@ export function PortalLayout() {
 function PortalShell({ config }: { config: EnabledConfig }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const logoUrl = useLogoUrl('public', config.has_logo, config.logo_updated_at);
-  const items = navItems(config);
+  const items = PORTAL_SECTIONS.filter((item) => item.show(config.sections));
   const links = (
     <ul className="flex flex-col gap-1 md:flex-row md:items-center md:gap-2">
       {items.map((item) => (
-        <li key={item.to}>
-          <NavLink
-            to={item.to}
-            end={item.end}
+        <li key={item.id}>
+          <Link
+            to={{ pathname: '/', hash: item.id }}
             onClick={() => setMenuOpen(false)}
-            className={({ isActive }) =>
-              cn(
-                'flex min-h-11 items-center rounded-md px-3 text-sm font-medium',
-                isActive ? 'bg-brand-100 text-brand-800' : 'text-slate-700 hover:bg-slate-100',
-              )
-            }
+            className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-slate-800 underline-offset-4 hover:underline"
           >
             {item.label}
-          </NavLink>
+          </Link>
         </li>
       ))}
       <li>
@@ -108,9 +100,9 @@ function PortalShell({ config }: { config: EnabledConfig }) {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-2">
-          <Link to="/" className="flex min-h-11 items-center gap-2 font-semibold text-brand-800">
+      <header className="sticky top-0 z-10 border-b border-slate-200 bg-canvas">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
+          <Link to="/" className="flex min-h-11 items-center gap-2 font-serif text-xl text-brand-800">
             {logoUrl ? (
               <img src={logoUrl} alt="" className="size-9 rounded object-contain" />
             ) : (
@@ -142,12 +134,10 @@ function PortalShell({ config }: { config: EnabledConfig }) {
           </nav>
         )}
       </header>
-      <main className="mx-auto w-full max-w-5xl flex-1 p-4 md:p-8">
+      <main className="mx-auto w-full max-w-6xl flex-1 p-4 md:p-8">
         <Outlet />
       </main>
-      <footer className="border-t border-slate-200 bg-white px-4 py-4 text-center text-sm text-slate-600">
-        {config.name}
-      </footer>
+      <footer className="border-t border-slate-200 px-4 py-6 text-center text-sm text-slate-600">{config.name}</footer>
     </div>
   );
 }

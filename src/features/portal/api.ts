@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
 import { AppError, toAppError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 import type { Database } from '@/types/database';
@@ -100,20 +100,42 @@ export function useShowcase(filters: ShowcaseFilters, enabled: boolean) {
   });
 }
 
+async function fetchPortalAnimal(publicationId: string, signal: AbortSignal) {
+  const { data, error } = await supabase
+    .rpc('portal_animal_get', { p_publication_id: publicationId })
+    .abortSignal(signal);
+  if (error) throw toAppError(error);
+  const row = data?.[0];
+  if (!row) throw new AppError('portal_unavailable');
+  return row;
+}
+
 export function usePortalAnimal(publicationId: string, enabled: boolean) {
   return useQuery({
     ...publicQuery,
     enabled,
     queryKey: keys.animal(publicationId),
-    queryFn: async ({ signal }) => {
-      const { data, error } = await supabase
-        .rpc('portal_animal_get', { p_publication_id: publicationId })
-        .abortSignal(signal);
-      if (error) throw toAppError(error);
-      const row = data?.[0];
-      if (!row) throw new AppError('portal_unavailable');
-      return row;
-    },
+    queryFn: ({ signal }) => fetchPortalAnimal(publicationId, signal),
+  });
+}
+
+/**
+ * Descrição pública de cada animal listado (a projeção da vitrine não a inclui). Usa a mesma
+ * consulta e o mesmo cache do perfil; um animal retirado da vitrine simplesmente não devolve texto.
+ */
+export function usePublicDescriptions(publicationIds: string[], enabled: boolean) {
+  return useQueries({
+    queries: publicationIds.map((id) => ({
+      ...publicQuery,
+      enabled,
+      queryKey: keys.animal(id),
+      queryFn: ({ signal }: { signal: AbortSignal }) => fetchPortalAnimal(id, signal),
+    })),
+    combine: (results) =>
+      Object.fromEntries(publicationIds.map((id, i) => [id, results[i]?.data?.description ?? null])) as Record<
+        string,
+        string | null
+      >,
   });
 }
 
@@ -145,6 +167,19 @@ export function usePhotoUrls(publicationIds: string[], all: boolean) {
       return body.photos;
     },
   });
+}
+
+/** Fotos (primeira de cada) e descrições dos animais listados, nas consultas públicas existentes. */
+export function useShowcaseCards(rows: ShowcaseRow[], enabled: boolean) {
+  const photos = usePhotoUrls(
+    rows.filter((r) => r.photo_count > 0).map((r) => r.publication_id),
+    false,
+  );
+  const descriptions = usePublicDescriptions(
+    rows.map((r) => r.publication_id),
+    enabled,
+  );
+  return { photos: photos.data ?? {}, descriptions };
 }
 
 /** Sem período (`null`), o servidor usa o padrão no fuso institucional e devolve o período efetivo. */

@@ -1,8 +1,30 @@
 // Comprovantes escolhidos no formulário Novo lançamento, mantidos só em memória (sem rascunho
 // persistente). Cada escolha no seletor acrescenta arquivos à lista; cancelar o seletor não altera
 // nada; a remoção é explícita, um arquivo por vez.
+//
+// Cada item guarda o arquivo original (nunca enviado se for imagem) e a cópia preparada para envio:
+// imagens JPEG/PNG passam pela limpeza de metadados; PDFs seguem sem alteração.
+import {
+  cleanReceiptImage,
+  MAX_RECEIPT_BYTES,
+  ReceiptImageError,
+  type CleanResult,
+  type ReceiptImageErrorCode,
+} from '@/lib/receipt-image';
+import { canvasCodec } from '@/lib/receipt-image-canvas';
 
-export type PickedFile = { id: string; file: File };
+export type PickedStatus = 'preparing' | 'ready' | 'failed';
+
+export type PickedFile = {
+  id: string;
+  file: File;
+  status: PickedStatus;
+  /** Bytes a enviar: a cópia limpa (imagens) ou o próprio arquivo (PDF). Nulo até ficar pronto. */
+  upload: Blob | null;
+  /** Imagem: verdadeiro quando a cópia limpa foi preparada. */
+  cleaned: boolean;
+  error: string | null;
+};
 
 export type AddResult = {
   next: PickedFile[];
@@ -13,7 +35,7 @@ export type AddResult = {
 };
 
 export function createPicked(file: File): PickedFile {
-  return { id: crypto.randomUUID(), file };
+  return { id: crypto.randomUUID(), file, status: 'preparing', upload: null, cleaned: false, error: null };
 }
 
 function sameAttributes(a: File, b: File) {
@@ -88,8 +110,51 @@ export function removePicked(current: PickedFile[], id: string): PickedFile[] {
   return current.filter((item) => item.id !== id);
 }
 
+/** Atualiza um item, se ainda estiver na lista (pode ter sido removido durante a preparação). */
+export function updatePicked(current: PickedFile[], id: string, patch: Partial<PickedFile>): PickedFile[] {
+  return current.map((item) => (item.id === id ? { ...item, ...patch } : item));
+}
+
 export function formatFileSize(bytes: number) {
   return bytes >= 1024 * 1024
     ? `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`
     : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
+const PREP_MESSAGE: Record<ReceiptImageErrorCode, string> = {
+  too_large: 'O arquivo passa de 10 MB.',
+  unsupported_type: 'Não foi possível ler esta imagem.',
+  malformed: 'A imagem está corrompida ou incompleta.',
+  bad_dimensions: 'A imagem é grande demais (até 8.000 pixels por lado e 40 megapixels).',
+  decode_failed: 'Não foi possível ler esta imagem.',
+  output_too_large: 'A cópia sem metadados passou de 10 MB.',
+};
+
+async function isImage(file: Blob) {
+  const head = new Uint8Array(await file.slice(0, 8).arrayBuffer());
+  const png = [0x89, 0x50, 0x4e, 0x47].every((v, i) => head[i] === v);
+  const jpeg = head[0] === 0xff && head[1] === 0xd8;
+  return png || jpeg;
+}
+
+/**
+ * Prepara o que será enviado. Imagem (reconhecida pelo conteúdo, não pela extensão): somente a cópia
+ * limpa; se a limpeza falhar, o item fica com erro e nada é enviado no lugar dela. Demais arquivos
+ * (PDF) seguem como estão, sem conversão; o servidor valida tudo de novo.
+ */
+export async function prepareUpload(
+  file: File,
+  clean: (file: Blob) => Promise<CleanResult> = (blob) => cleanReceiptImage(blob, canvasCodec),
+): Promise<Pick<PickedFile, 'status' | 'upload' | 'cleaned' | 'error'>> {
+  if (file.size > MAX_RECEIPT_BYTES) {
+    return { status: 'failed', upload: null, cleaned: false, error: PREP_MESSAGE.too_large };
+  }
+  try {
+    if (!(await isImage(file))) return { status: 'ready', upload: file, cleaned: false, error: null };
+    const result = await clean(file);
+    return { status: 'ready', upload: result.blob, cleaned: true, error: null };
+  } catch (err) {
+    const code = err instanceof ReceiptImageError ? err.code : 'decode_failed';
+    return { status: 'failed', upload: null, cleaned: false, error: PREP_MESSAGE[code] };
+  }
 }

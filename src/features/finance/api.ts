@@ -174,7 +174,7 @@ export function useAttachments(target: { entryId?: string; approvalId?: string }
 }
 
 /** Envia um comprovante pelo proxy autenticado; o servidor valida tipo real e limites. */
-export async function uploadAttachment(file: File): Promise<string> {
+export async function uploadAttachment(file: Blob): Promise<string> {
   const form = new FormData();
   form.set('file', file, 'comprovante');
   const { data, error } = await supabase.functions.invoke<{ attachment_id: string }>('financial-attachments', {

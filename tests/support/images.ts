@@ -30,6 +30,32 @@ export function makePng(width = 4, height = 3, extraChunks: Array<[string, Uint8
   );
 }
 
+/**
+ * PNG indexado válido (tipo de cor 3, 8 bits): paleta com vermelho e branco; a metade de cima da
+ * imagem usa o índice 0 (vermelho) e a de baixo o índice 1 (branco).
+ */
+export function makeIndexedPng(width = 4, height = 4, extraChunks: Array<[string, Uint8Array]> = []): Uint8Array {
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8; // profundidade
+  ihdr[9] = 3; // indexado
+  const palette = new Uint8Array([0xff, 0, 0, 0xff, 0xff, 0xff]);
+  const rows = Array.from({ length: height }, (_, y) =>
+    Buffer.concat([Buffer.from([0]), Buffer.alloc(width, y < height / 2 ? 0 : 1)]),
+  );
+  return new Uint8Array(
+    Buffer.concat([
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      chunk('IHDR', ihdr),
+      ...extraChunks.map(([type, data]) => chunk(type, data)),
+      chunk('PLTE', palette),
+      chunk('IDAT', deflateSync(Buffer.concat(rows))),
+      chunk('IEND', new Uint8Array()),
+    ]),
+  );
+}
+
 function segment(marker: number, payload: number[]): number[] {
   const length = payload.length + 2;
   return [0xff, marker, length >> 8, length & 0xff, ...payload];

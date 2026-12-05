@@ -8,7 +8,16 @@ import { institutionToday } from '@/features/animals/labels';
 import { toAppError } from '@/lib/errors';
 import { parseMoneyInput, parseQuantityInput } from '@/lib/money';
 import { uploadAttachment, useCategories, useCreateEntry } from './api';
-import { addPicked, createPicked, findEquals, formatFileSize, removePicked, type PickedFile } from './attachments';
+import {
+  addPicked,
+  createPicked,
+  findEquals,
+  formatFileSize,
+  prepareUpload,
+  removePicked,
+  updatePicked,
+  type PickedFile,
+} from './attachments';
 import { contentHash, intentKeyFor, settleIntent, uploadOnce } from './intents';
 import {
   ATTACHMENT_ACCEPT,
@@ -100,9 +109,18 @@ export function EntryDialog({
         notes.push(`Limite de ${MAX_ATTACHMENTS} comprovantes: ${result.overLimit} não incluído(s).`);
       setPickNote(notes.length ? notes.join(' ') : null);
       setErrors((e) => ({ ...e, files: undefined }));
+      for (const item of result.next.filter((entry) => candidates.includes(entry))) prepare(item);
     } finally {
       setAdding((n) => n - 1);
     }
+  }
+
+  // Cópia para envio preparada no navegador (imagens sem metadados); o original não é alterado.
+  function prepare(item: PickedFile) {
+    setPicked(updatePicked(pickedRef.current, item.id, { status: 'preparing', error: null }));
+    void prepareUpload(item.file).then((prepared) => {
+      setPicked(updatePicked(pickedRef.current, item.id, prepared));
+    });
   }
 
   function removeFile(item: PickedFile) {
@@ -145,6 +163,12 @@ export function EntryDialog({
     if (files.length > MAX_ATTACHMENTS) e.files = `Anexe no máximo ${MAX_ATTACHMENTS} comprovantes.`;
     if (files.some((f) => f.size > MAX_ATTACHMENT_BYTES)) e.files = 'Cada comprovante pode ter até 10 MB.';
     if (adding > 0) e.files = 'Aguarde a inclusão dos comprovantes escolhidos e tente de novo.';
+    // Nunca envia o original de uma imagem nem confirma sem o anexo escolhido.
+    if (picked.some((item) => item.status === 'preparing')) {
+      e.files = 'Aguarde a preparação dos comprovantes e tente de novo.';
+    } else if (picked.some((item) => item.status === 'failed')) {
+      e.files = 'Há comprovante com problema. Tente prepará-lo de novo ou remova-o antes de enviar.';
+    }
     setErrors(e);
     return Object.keys(e).length ? null : { payload };
   }
@@ -157,14 +181,19 @@ export function EntryDialog({
     try {
       // Comprovante reconhecido pelo conteúdo (SHA-256): o mesmo arquivo não é reenviado numa
       // retomada, e arquivos diferentes com os mesmos metadados nunca se confundem.
-      const hashes = await Promise.all(files.map((file) => contentHash(file)));
+      const uploads = picked.map((item) => item.upload).filter((blob): blob is Blob => blob !== null);
+      if (uploads.length !== picked.length) {
+        setErrors({ files: 'Aguarde a preparação dos comprovantes e tente de novo.' });
+        return;
+      }
+      const hashes = await Promise.all(uploads.map((blob) => contentHash(blob)));
       if (new Set(hashes).size !== hashes.length) {
         setErrors({ files: 'O mesmo arquivo foi selecionado mais de uma vez.' });
         return;
       }
       const ids: string[] = [];
-      for (const [index, file] of files.entries()) {
-        ids.push(await uploadOnce(hashes[index]!, () => uploadAttachment(file)));
+      for (const [index, blob] of uploads.entries()) {
+        ids.push(await uploadOnce(hashes[index]!, () => uploadAttachment(blob)));
       }
       const payload = { ...checked.payload, attachment_ids: ids };
       await create.mutateAsync({ payload, key: intentKeyFor(payload) });
@@ -342,7 +371,7 @@ export function EntryDialog({
         <Field
           label="Comprovantes"
           error={errors.files}
-          hint={`JPEG, PNG ou PDF, até 10 MB cada, no máximo ${MAX_ATTACHMENTS}. Cada escolha acrescenta arquivos à lista.`}
+          hint={`JPEG, PNG ou PDF, até 10 MB cada, no máximo ${MAX_ATTACHMENTS}. Cada escolha acrescenta arquivos à lista. Imagens são enviadas como cópia sem localização, dados do aparelho, comentários e miniaturas; o que aparece na própria imagem continua visível. PDFs seguem sem alteração.`}
         >
           {(p) => (
             <Input
@@ -382,16 +411,38 @@ export function EntryDialog({
               >
                 <span className="min-w-0 break-all">
                   {item.file.name} · {formatFileSize(item.file.size)}
+                  <span className={`block ${item.status === 'failed' ? 'text-red-700' : 'text-slate-600'}`}>
+                    {item.status === 'preparing'
+                      ? 'Preparando cópia sem metadados…'
+                      : item.status === 'failed'
+                        ? `${item.error ?? 'Não foi possível preparar o arquivo.'} Nada foi enviado. Tente de novo ou remova e escolha outro arquivo.`
+                        : item.cleaned
+                          ? 'Cópia sem metadados pronta para envio.'
+                          : 'Pronto para envio, sem alteração.'}
+                  </span>
                 </span>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={busy}
-                  aria-label={`Remover ${item.file.name}`}
-                  onClick={() => removeFile(item)}
-                >
-                  Remover
-                </Button>
+                <span className="flex gap-2">
+                  {item.status === 'failed' && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={busy}
+                      aria-label={`Tentar preparar ${item.file.name} de novo`}
+                      onClick={() => prepare(item)}
+                    >
+                      Tentar de novo
+                    </Button>
+                  )}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={busy}
+                    aria-label={`Remover ${item.file.name}`}
+                    onClick={() => removeFile(item)}
+                  >
+                    Remover
+                  </Button>
+                </span>
               </li>
             ))}
           </ul>

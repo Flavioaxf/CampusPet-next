@@ -1,5 +1,14 @@
-import { describe, expect, it } from 'vitest';
-import { addPicked, createPicked, findEquals, formatFileSize, removePicked, type PickedFile } from './attachments';
+import { describe, expect, it, vi } from 'vitest';
+import { cleanReceiptImage } from '@/lib/receipt-image';
+import {
+  addPicked,
+  createPicked,
+  findEquals,
+  formatFileSize,
+  prepareUpload,
+  removePicked,
+  type PickedFile,
+} from './attachments';
 
 const file = (name: string, size = 10, lastModified = 1, fill = 0) =>
   new File([new Uint8Array(size).fill(fill)], name, { type: 'application/pdf', lastModified });
@@ -72,5 +81,67 @@ describe('lista de comprovantes escolhidos', () => {
   it('formata o tamanho', () => {
     expect(formatFileSize(512)).toBe('1 KB');
     expect(formatFileSize(1536 * 1024)).toBe('1,5 MB');
+  });
+});
+
+/** PNG estrutural mínimo (sem decodificação; CRC não conferido pela limpeza nem pelo servidor). */
+function pngBytes(extra: Array<[string, number[]]> = []): Uint8Array<ArrayBuffer> {
+  const chunk = (type: string, data: number[]) => [
+    ...[0, 0, data.length >> 8, data.length & 0xff],
+    ...[...type].map((c) => c.charCodeAt(0)),
+    ...data,
+    ...[0, 0, 0, 0],
+  ];
+  return new Uint8Array([
+    ...[0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
+    ...chunk('IHDR', [0, 0, 0, 4, 0, 0, 0, 3, 8, 2, 0, 0, 0]),
+    ...extra.flatMap(([type, data]) => chunk(type, data)),
+    ...chunk('IDAT', [1, 2, 3]),
+    ...chunk('IEND', []),
+  ]);
+}
+
+describe('preparação do envio', () => {
+  it('PDF segue sem alteração (o mesmo arquivo)', async () => {
+    const pdf = new File([new TextEncoder().encode('%PDF-1.4\n')], 'recibo.pdf', { type: 'application/pdf' });
+    const clean = vi.fn();
+    const prepared = await prepareUpload(pdf, clean);
+    expect(prepared).toMatchObject({ status: 'ready', cleaned: false, error: null });
+    expect(prepared.upload).toBe(pdf);
+    expect(clean).not.toHaveBeenCalled();
+  });
+
+  it('imagem é reconhecida pelo conteúdo, mesmo com outro nome, e só a cópia limpa é enviada', async () => {
+    const png = new File([pngBytes([['tEXt', [97, 0, 98]]])], 'foto.pdf', {
+      type: 'application/pdf',
+    });
+    // Decodificador do navegador simulado (o jsdom não decodifica imagens).
+    const codec = { decode: async () => ({ width: 4, height: 3 }), reencode: () => Promise.reject(new Error('x')) };
+    const prepared = await prepareUpload(png, (blob) => cleanReceiptImage(blob, codec));
+    expect(prepared).toMatchObject({ status: 'ready', cleaned: true, error: null });
+    expect(new Uint8Array(await prepared.upload!.arrayBuffer())).toEqual(pngBytes());
+  });
+
+  it('imagem que o navegador não consegue ler: item com erro, sem envio do original', async () => {
+    const png = new File([pngBytes()], 'ilegivel.png', { type: 'image/png' });
+    const unreadable = { decode: () => Promise.reject(new Error('x')), reencode: () => Promise.reject(new Error('x')) };
+    const prepared = await prepareUpload(png, (blob) => cleanReceiptImage(blob, unreadable));
+    expect(prepared).toMatchObject({ status: 'failed', upload: null, cleaned: false });
+  });
+
+  it('falha na limpeza: item com erro e nada para enviar no lugar', async () => {
+    const jpeg = new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 2])], 'quebrada.jpg', { type: 'image/jpeg' });
+    const prepared = await prepareUpload(jpeg);
+    expect(prepared).toMatchObject({ status: 'failed', upload: null, cleaned: false });
+    expect(prepared.error).toBeTruthy();
+  });
+
+  it('acima de 10 MB falha antes de ler', async () => {
+    const big = new File([new Uint8Array(10 * 1024 * 1024 + 1)], 'grande.pdf', { type: 'application/pdf' });
+    expect(await prepareUpload(big)).toMatchObject({
+      status: 'failed',
+      upload: null,
+      error: 'O arquivo passa de 10 MB.',
+    });
   });
 });

@@ -42,7 +42,10 @@ test('gestor convida voluntário, que ativa o acesso com perfil restrito', async
   const managerPage = await (await browser.newContext()).newPage();
   await loginAndWait(managerPage, managerEmail(), managerPassword());
   await expect(managerPage.getByRole('heading', { name: 'Visão geral' })).toBeVisible();
-  await managerPage.getByRole('link', { name: 'Equipe' }).click();
+  await managerPage
+    .getByRole('navigation', { name: 'Navegação principal' })
+    .getByRole('link', { name: 'Equipe' })
+    .click();
   await managerPage.getByRole('button', { name: 'Convidar integrante' }).click();
   const dialog = managerPage.getByRole('dialog');
   await dialog.getByLabel('Nome').fill('Voluntária E2E');
@@ -59,7 +62,9 @@ test('gestor convida voluntário, que ativa o acesso com perfil restrito', async
   await expect(volunteerPage.getByRole('heading', { name: 'Ativar acesso' })).toBeVisible();
   await setPassword(volunteerPage, volunteerPassword);
   await expect(volunteerPage.getByText('Perfil: Voluntário')).toBeVisible();
-  await expect(volunteerPage.getByRole('link', { name: 'Equipe' })).toHaveCount(0);
+  await expect(
+    volunteerPage.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Equipe' }),
+  ).toHaveCount(0);
 
   await volunteerPage.goto('/app/equipe');
   await expect(volunteerPage.getByText('Você não tem permissão para acessar esta página.')).toBeVisible();

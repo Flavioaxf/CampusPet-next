@@ -7,7 +7,6 @@ import {
   ChartColumn,
   Copy,
   Gift,
-  Heart,
   HeartHandshake,
   House,
   Mail,
@@ -25,16 +24,18 @@ import { toAppError } from '@/lib/errors';
 import { formatBRL } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { PortalUnavailable } from './PortalLayout';
-import { AnimalCard, CardSkeletons, PublicPhoto } from './ShowcasePages';
+import { AnimalCard, CardSkeletons } from './ShowcasePages';
 import { PORTAL_SECTIONS, usePortal, type EnabledConfig } from './context';
 import {
+  DEFAULT_APPEARANCE,
+  useCoverPhoto,
+  useRefreshPortalConfig,
   useShowcase,
   useShowcaseCards,
   useTransparency,
-  type ShowcaseRow,
-  type SignedPhoto,
   type Transparency,
 } from './api';
+import { PortalHero, type HeroCover } from './hero';
 import { useReveal } from './reveal';
 
 const HIGHLIGHTS = 3;
@@ -54,7 +55,49 @@ export function PortalHome() {
   const showcase = useShowcase(FIRST_PAGE, s.showcase);
   const highlights = s.showcase ? (showcase.data ?? []).slice(0, HIGHLIGHTS) : [];
   const { photos, descriptions } = useShowcaseCards(highlights, s.showcase);
-  const cover = highlights.find((r) => photos[r.publication_id]?.[0]);
+  const look = config.appearance ?? DEFAULT_APPEARANCE;
+  // Capa: a foto escolhida pelo gestor, se ainda for pública; senão a capa padrão (foto pública de
+  // um dos destaques). Capa sem foto e modelo Compacto não usam foto. Foto que falha some.
+  const wantsPhoto = look.model !== 'compact' && look.cover.mode !== 'none';
+  const choice = wantsPhoto && look.cover.mode === 'photo' ? look.cover : null;
+  const choiceRevision = choice?.revision ?? null;
+  const chosen = useCoverPhoto(choiceRevision);
+  const refreshConfig = useRefreshPortalConfig();
+  // Link vencido sai da capa no horário de expiração, mesmo que a renovação ainda não tenha chegado.
+  const [expiredUrl, setExpiredUrl] = useState<string | null>(null);
+  useEffect(() => {
+    const link = chosen.data;
+    if (!link) return;
+    const timer = setTimeout(() => setExpiredUrl(link.url), Math.max(0, Date.parse(link.expires_at) - Date.now()));
+    return () => clearTimeout(timer);
+  }, [chosen.data]);
+  // Link de uma aparência mais nova que a lida: a página relê a configuração (uma vez por par de
+  // revisões) em vez de ficar presa à anterior até a aba perder o foco.
+  const linkRevision = chosen.data?.revision ?? null;
+  useEffect(() => {
+    if (choiceRevision !== null && linkRevision !== null && linkRevision !== choiceRevision) void refreshConfig();
+  }, [choiceRevision, linkRevision, refreshConfig]);
+  // Configuração e link são lidos em momentos diferentes: o link só vale se vier da mesma revisão da
+  // aparência (mesma foto, publicação e enquadramento) que dá nome e destino à capa, se a última
+  // renovação não falhou (o último link guardado pode ser de uma foto já retirada) e se não venceu.
+  // Fora disso, capa padrão.
+  const chosenMatches =
+    !!choice &&
+    !!chosen.data &&
+    !chosen.isError &&
+    chosen.data.url !== expiredUrl &&
+    chosen.data.revision === choice.revision &&
+    chosen.data.publication_id === choice.publication_id;
+  const highlight = highlights.find((r) => photos[r.publication_id]?.[0]);
+  const [failedCover, setFailedCover] = useState<string | null>(null);
+  let heroCover: HeroCover | null = null;
+  if (choice && chosenMatches) {
+    heroCover = { url: chosen.data!.url, name: choice.public_name, to: `/adocao/${choice.publication_id}` };
+  } else if (wantsPhoto && (!choice || chosen.isError || chosen.data !== undefined) && highlight) {
+    const photo = photos[highlight.publication_id]![0]!;
+    heroCover = { url: photo.url, name: highlight.public_name, to: `/adocao/${highlight.publication_id}` };
+  }
+  if (heroCover && heroCover.url === failedCover) heroCover = null;
   const anySection = PORTAL_SECTIONS.some((item) => item.show(s));
 
   // Link do menu (/#secao): rola até a seção e leva o foco ao título dela, para teclado e leitor de tela.
@@ -68,45 +111,16 @@ export function PortalHome() {
 
   return (
     <div>
-      <section aria-labelledby="portal-title" className="mx-auto max-w-6xl px-4">
-        <div className="grid items-center gap-10 py-10 md:py-16 lg:grid-cols-2 lg:py-20">
-          <div className="space-y-6 motion-safe:animate-fade-up">
-            <Kicker>{s.showcase ? 'Adoção responsável' : 'Bem-vindo'}</Kicker>
-            <h1
-              id="portal-title"
-              className="font-serif text-5xl leading-[1.02] tracking-tight text-balance text-slate-900 md:text-6xl lg:text-7xl"
-            >
-              {config.name}
-            </h1>
-            <p className="max-w-md text-lg text-slate-700 md:text-xl">
-              {s.showcase
-                ? 'Conheça os animais que aguardam um lar e saiba como fazer parte da vida deles.'
-                : s.donations
-                  ? 'Saiba como apoiar o cuidado com os animais.'
-                  : 'Cuidado e acolhimento para os animais.'}
-            </p>
-            {(s.showcase || s.donations) && (
-              <div className="flex flex-wrap items-center gap-4">
-                {s.showcase && (
-                  <Link to={{ hash: 'animais' }} className={cn(buttonVariants(), PILL, 'px-6')}>
-                    Conheça os animais
-                    <ArrowDown className="size-4" aria-hidden="true" />
-                  </Link>
-                )}
-                {s.donations && (
-                  <Link
-                    to={{ hash: 'ajudar' }}
-                    className="min-h-11 content-center font-semibold text-slate-900 underline underline-offset-4"
-                  >
-                    Quero ajudar
-                  </Link>
-                )}
-              </div>
-            )}
-          </div>
-          <Cover photo={cover ? photos[cover.publication_id]?.[0] : undefined} row={cover} />
-        </div>
-      </section>
+      <PortalHero
+        name={config.name}
+        showcase={s.showcase}
+        donations={s.donations}
+        model={look.model}
+        headline={look.headline}
+        focusY={look.focus_y}
+        cover={heroCover}
+        onCoverFailed={() => setFailedCover(heroCover?.url ?? null)}
+      />
 
       {s.showcase && (
         <PortalSection
@@ -264,49 +278,6 @@ function PortalSection({
         {children}
       </div>
     </section>
-  );
-}
-
-/** Capa: foto pública elegível em moldura arqueada, com o nome do animal; sem foto, bloco ilustrado. */
-function Cover({ photo, row }: { photo?: SignedPhoto; row?: ShowcaseRow }) {
-  // Foto que falha (link expirado, rede) volta ao bloco ilustrado; um link renovado tenta de novo.
-  const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  if (photo && row && failedUrl !== photo.url) {
-    return (
-      <div className="relative motion-safe:animate-fade-up">
-        <PublicPhoto
-          url={photo.url}
-          alt={`Foto de ${row.public_name}`}
-          className="aspect-[5/4] w-full rounded-b-3xl rounded-t-[42%] shadow-xl"
-          onFailed={() => setFailedUrl(photo.url)}
-        />
-        <Link
-          to={`/adocao/${row.publication_id}`}
-          className="absolute -bottom-4 left-4 flex max-w-[85%] items-center gap-2 rounded-2xl bg-white px-4 py-3 shadow-lg ring-1 ring-slate-200 hover:ring-brand-600 sm:left-6"
-        >
-          <Heart className="size-5 shrink-0 text-brand-700" aria-hidden="true" />
-          <span className="min-w-0">
-            <span className="block text-xs text-slate-600">Procurando um lar</span>
-            <span className="block truncate font-serif text-lg text-slate-900">Conhecer {row.public_name}</span>
-          </span>
-        </Link>
-      </div>
-    );
-  }
-  return (
-    <div
-      aria-hidden="true"
-      className="flex aspect-[5/4] w-full flex-col justify-center gap-4 rounded-b-3xl rounded-t-[42%] bg-wash p-10 font-serif text-3xl text-slate-900 motion-safe:animate-fade-up md:text-4xl"
-    >
-      <PawPrint className="size-10 text-brand-700" />
-      <span>
-        Acolher.
-        <br />
-        Cuidar.
-        <br />
-        Encontrar um lar.
-      </span>
-    </div>
   );
 }
 

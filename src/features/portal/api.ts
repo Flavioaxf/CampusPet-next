@@ -1,4 +1,5 @@
-import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
+import { useCallback } from 'react';
+import { keepPreviousData, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AppError, toAppError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 import type { Database } from '@/types/database';
@@ -32,7 +33,30 @@ export type PortalConfig =
       contacts?: { email?: string; phone?: string; address?: string };
       social_links?: Array<{ label: string; url: string }>;
       donation_info?: string | null;
+      appearance?: Appearance;
     };
+
+export type PortalModel = 'classic' | 'photo' | 'compact';
+
+/**
+ * Aparência pública (B-23). A capa "photo" só vem quando a foto escolhida ainda é pública agora
+ * (mesma versão da publicação, animal elegível, portal e vitrine ativos); senão vem "default".
+ */
+export type Appearance = {
+  model: PortalModel;
+  headline: string | null;
+  focus_y: number;
+  /** `revision`: versão da aparência; o link da capa só vale se vier com a mesma. */
+  cover:
+    { mode: 'default' | 'none' } | { mode: 'photo'; publication_id: string; public_name: string; revision: number };
+};
+
+export const DEFAULT_APPEARANCE: Appearance = {
+  model: 'classic',
+  headline: null,
+  focus_y: 50,
+  cover: { mode: 'default' },
+};
 
 export type Transparency = {
   from: string;
@@ -59,6 +83,7 @@ const keys = {
   animal: (id: string) => ['portal', 'animal', id] as const,
   photos: (ids: string[], all: boolean) => ['portal', 'photos', ids, all] as const,
   transparency: (f: object) => ['portal', 'transparency', f] as const,
+  cover: (revision: number | null) => ['portal', 'cover', revision] as const,
 };
 
 /** Indisponibilidade pública não é erro de sessão; não repete tentativas. */
@@ -74,6 +99,12 @@ export function usePortalConfig() {
       return data as unknown as PortalConfig;
     },
   });
+}
+
+/** Pede nova leitura da configuração pública (ex.: o link da capa veio de uma aparência mais nova). */
+export function useRefreshPortalConfig() {
+  const queryClient = useQueryClient();
+  return useCallback(() => queryClient.invalidateQueries({ queryKey: keys.config }), [queryClient]);
 }
 
 export type ShowcaseFilters = { species: string; sex: string; ageGroup: string; page: number };
@@ -165,6 +196,40 @@ export function usePhotoUrls(publicationIds: string[], all: boolean) {
       if (!res.ok) throw new AppError('unavailable');
       const body = (await res.json()) as { photos: Record<string, SignedPhoto[]> };
       return body.photos;
+    },
+  });
+}
+
+/**
+ * Link de 300 s da capa escolhida pelo gestor, pela mesma função das fotos da vitrine. `null`
+ * quando a escolha deixou de ser pública no intervalo: o portal usa a capa padrão.
+ */
+/**
+ * Link da capa escolhida. A chave leva a revisão da aparência que a configuração pública indica:
+ * qualquer troca (foto, publicação, enquadramento) não reaproveita o link anterior. Quem usa confere
+ * `revision` e `publication_id` da resposta.
+ */
+export function useCoverPhoto(revision: number | null) {
+  return useQuery({
+    queryKey: keys.cover(revision),
+    enabled: revision !== null,
+    retry: false,
+    staleTime: 200_000,
+    gcTime: 0,
+    refetchInterval: 240_000,
+    queryFn: async ({ signal }) => {
+      const res = await fetch(`${FUNCTIONS_URL}/portal-photos`, {
+        method: 'POST',
+        headers: { ...publicHeaders, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cover: true }),
+        cache: 'no-store',
+        signal,
+      });
+      if (!res.ok) throw new AppError('unavailable');
+      const body = (await res.json()) as {
+        cover: (SignedPhoto & { publication_id: string; revision: number }) | null;
+      };
+      return body.cover;
     },
   });
 }

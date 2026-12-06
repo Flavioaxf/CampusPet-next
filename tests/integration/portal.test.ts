@@ -626,3 +626,117 @@ describe('transparência (RF-18, T08 parcial)', () => {
     expect(off.error?.message).toBe('portal_unavailable');
   });
 });
+
+describe('aparência e capa do portal (B-23)', () => {
+  type Cover = { publication_id: string; revision: number; url: string; expires_at: string } | null;
+
+  async function cover(body: Record<string, unknown> = { cover: true }) {
+    const res = await fetch(`${FN}/portal-photos`, {
+      method: 'POST',
+      headers: { apikey: env.publishableKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    return {
+      status: res.status,
+      cache: res.headers.get('cache-control'),
+      body: (await res.json()) as { cover: Cover },
+    };
+  }
+
+  async function appearanceVersion() {
+    const { data, error } = await manager.rpc('portal_appearance_get');
+    if (error) throw error;
+    return (data as Array<{ version: number }>)[0]!.version;
+  }
+
+  afterAll(async () => {
+    await manager.rpc('portal_appearance_update', {
+      p_expected_version: await appearanceVersion(),
+      p_appearance: { model: 'classic', headline: null, focus_y: 50, cover_mode: 'default' },
+    });
+    await setSettings({});
+  });
+
+  it('capa escolhida: link de 300 s só com portal e vitrine ativos e foto ainda pública', async () => {
+    await setSettings(OPEN);
+    const a = await publishedAnimal('Capa E5');
+    const candidates = await manager.rpc('portal_cover_candidates');
+    expect(candidates.error).toBeNull();
+    const choice = (
+      candidates.data as Array<{ publication_id: string; publication_version: number; photo_id: string }>
+    ).find((c) => c.publication_id === a.publicationId)!;
+    expect(choice).toBeDefined();
+
+    // Voluntário não lê nem altera a aparência; a função da chave de servidor não responde a clientes.
+    expect((await volunteer.rpc('portal_appearance_get')).error).not.toBeNull();
+    expect((await volunteer.rpc('portal_cover_candidates')).error).not.toBeNull();
+    expect((await anon.rpc('portal_cover_path')).error).not.toBeNull();
+    expect((await manager.rpc('portal_cover_path')).error).not.toBeNull();
+
+    const saved = await manager.rpc('portal_appearance_update', {
+      p_expected_version: await appearanceVersion(),
+      p_appearance: {
+        model: 'photo',
+        headline: 'Frase fictícia.',
+        focus_y: 30,
+        cover_mode: 'photo',
+        cover_publication_id: choice.publication_id,
+        cover_publication_version: Number(choice.publication_version),
+        cover_photo_id: choice.photo_id,
+      },
+    });
+    expect(saved.error).toBeNull();
+
+    const config = await anon.rpc('portal_config');
+    expect((config.data as { appearance: unknown }).appearance).toEqual({
+      model: 'photo',
+      headline: 'Frase fictícia.',
+      focus_y: 30,
+      cover: {
+        mode: 'photo',
+        publication_id: a.publicationId,
+        public_name: 'Capa E5 (público)',
+        revision: saved.data,
+      },
+    });
+    // Nenhum identificador interno da foto ou do animal sai no portal.
+    expect(JSON.stringify(config.data)).not.toContain(choice.photo_id);
+    expect(JSON.stringify(config.data)).not.toContain(a.id);
+
+    const on = await cover();
+    expect(on.status).toBe(200);
+    expect(on.cache).toBe('no-store');
+    expect(on.body.cover!.publication_id).toBe(a.publicationId);
+    // O link leva a mesma revisão da configuração lida pelo visitante.
+    expect(on.body.cover!.revision).toBe(saved.data);
+    const url = new URL(on.body.cover!.url);
+    expect(url.origin).toBe(new URL(env.apiUrl).origin);
+    const token = url.searchParams.get('token')!;
+    const claims = JSON.parse(Buffer.from(token.split('.')[1]!, 'base64url').toString()) as {
+      iat: number;
+      exp: number;
+    };
+    expect(claims.exp - claims.iat).toBe(300);
+    expect((await fetch(url)).status).toBe(200);
+
+    // Vitrine desligada: sem capa escolhida; portal desligado: resposta neutra, sem aparência.
+    await setSettings({ ...OPEN, showcase_enabled: false });
+    expect((await cover()).body.cover).toBeNull();
+    await setSettings({});
+    expect((await cover()).body.cover).toBeNull();
+    expect((await anon.rpc('portal_config')).data).toEqual({ portal_enabled: false });
+
+    // Animal que perde elegibilidade: a capa deixa de ser emitida e a escolha fica inválida para o gestor.
+    await setSettings(OPEN);
+    expect((await cover()).body.cover).not.toBeNull();
+    localSql(`update app_private.animals set health_condition = 'critical' where id = '${a.id}'`);
+    expect((await cover()).body.cover).toBeNull();
+    const look = await manager.rpc('portal_appearance_get');
+    expect((look.data as Array<{ cover_valid: boolean }>)[0]!.cover_valid).toBe(false);
+  });
+
+  it('pedido de capa combinado com outros campos é recusado', async () => {
+    expect((await cover({ cover: true, all: true })).status).toBe(400);
+    expect((await cover({ cover: 'sim' })).status).toBe(400);
+  });
+});

@@ -5,6 +5,7 @@ import { Alert, Card, Spinner } from '@/components/ui/feedback';
 import { Field, Input, Select, Textarea } from '@/components/ui/form';
 import { toAppError } from '@/lib/errors';
 import { ImagePrepError, prepareImage } from '@/lib/image-resize';
+import { AppearanceCard } from './AppearanceCard';
 import { contrastWithWhite, isValidHexColor, MIN_CONTRAST, TIMEZONE_OPTIONS } from '@/lib/institution';
 import {
   useRemoveLogo,
@@ -407,6 +408,8 @@ function SettingsForm({
           </Button>
         </div>
       </form>
+
+      <AppearanceCard settings={row} />
     </div>
   );
 }

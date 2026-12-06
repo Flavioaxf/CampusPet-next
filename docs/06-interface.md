@@ -65,7 +65,7 @@ Rotas propostas, sujeitas a framework: `/`, `/adocao`, `/adocao/:id`, `/transpar
 | Auditoria | Gestor | período, ator, entidade, ação, alterações redigidas e motivo; somente leitura | 13 |
 | Relatórios | Gestor | tipo de relatório, período e filtros pertinentes, tabela/total, CSV com mesmos filtros; sem PII desnecessária | 15 |
 | Equipe | Gestor | lista, status, convite/cadastro, editar, desativar/reativar; proteção do último gestor; ação restrita de anonimização de PII de registros encerrados, com confirmação e motivo conforme política | 02, 13 |
-| Configurações | Gestor | nome, logo, descrição, contatos gerais, WhatsApp específico de adoção, redes, cores, formas de ajudar; alternâncias de portal/seções; preview, salvar; alerta de impacto público | 16 |
+| Configurações | Gestor | nome, logo, descrição, contatos gerais, WhatsApp específico de adoção, redes, cores, formas de ajudar; alternâncias de portal/seções; preview, salvar; alerta de impacto público; aparência do portal (B-23): modelo, frase de abertura, capa e enquadramento, com prévia no celular e no computador antes de publicar e aviso quando o portal está desligado ou a foto escolhida deixou de ser pública | 16 |
 | Portal inicial | Público | apresentação, atalhos habilitados, formas de ajudar, contatos; sem dados privados | 16–17 |
 | Vitrine e perfil | Público | cards de foto, nome, espécie, sexo/faixa etária quando conhecidos (Filhote, Jovem, Adulto, Idoso, Não informado); filtros; descrição aprovada; formulário e/ou WhatsApp se ativos | 06, 07, 17 |
 | Formulário público | Público | animal, nome, e-mail/telefone, mensagem opcional, aviso de finalidade, enviar, confirmação genérica; sem login; reenvios preservam UUID por intenção e payload por até 24 horas, sem depender da rede; não persistir PII no cache PWA | 07 |
@@ -131,7 +131,7 @@ SMARTPHONE — DETALHE DO ANIMAL
 +-----------------------+
 ```
 
-Tema configurável com tokens de cor e contraste validado; componentes reutilizáveis (botão, input, select, status, card, tabela/lista, modal, alerta, paginação). Evitar construir editor visual, design system complexo ou telas de campanhas. Definir estados de erro, vazio e carregamento antes de refinamento estético.
+Tema configurável com tokens de cor e contraste validado; componentes reutilizáveis (botão, input, select, status, card, tabela/lista, modal, alerta, paginação). Evitar construir editor visual, design system complexo ou telas de campanhas. A aparência do portal (B-23) oferece só opções predefinidas (modelos Clássico, Foto em destaque e Compacto, frase, foto já pública e enquadramento), sem editor livre, envio de capas, reorganização de seções nem tema escuro; o véu escuro sobre a foto garante o contraste do texto no modelo Foto em destaque. Definir estados de erro, vazio e carregamento antes de refinamento estético.
 
 ## 7. Validação de interface
 

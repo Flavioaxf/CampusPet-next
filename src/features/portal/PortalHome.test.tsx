@@ -1,8 +1,8 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EnabledConfig } from './context';
-import type { ShowcaseRow, SignedPhoto, Transparency } from './api';
+import type { Appearance, ShowcaseRow, SignedPhoto, Transparency } from './api';
 
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 
@@ -11,9 +11,27 @@ const state: {
   rows: ShowcaseRow[];
   photos: Record<string, SignedPhoto[]>;
   transparency: Transparency;
-} = { rows: [], photos: {}, transparency: { from: '', to: '', today: '' } };
+  cover: (SignedPhoto & { publication_id: string; revision: number }) | null | undefined;
+  /** Última renovação do link da capa falhou (o React Query mantém o link anterior em `data`). */
+  coverError: boolean;
+  appearance: Appearance | undefined;
+} = {
+  rows: [],
+  photos: {},
+  transparency: { from: '', to: '', today: '' },
+  cover: undefined,
+  coverError: false,
+  appearance: undefined,
+};
+const refreshConfig = vi.fn();
 
 vi.mock('./api', () => ({
+  DEFAULT_APPEARANCE: { model: 'classic', headline: null, focus_y: 50, cover: { mode: 'default' } },
+  useCoverPhoto: (revision: number | null) =>
+    revision !== null
+      ? { isPending: state.cover === undefined, isError: state.coverError, data: state.cover }
+      : { data: undefined },
+  useRefreshPortalConfig: () => refreshConfig,
   useShowcase: (_filters: unknown, enabled: boolean) =>
     enabled ? { isPending: false, isError: false, data: state.rows } : { isPending: false, isError: false, data: [] },
   useShowcaseCards: () => ({ photos: state.photos, descriptions: {} }),
@@ -46,6 +64,7 @@ function config(sections: Partial<EnabledConfig['sections']>): EnabledConfig {
     contacts: {},
     social_links: [],
     donation_info: null,
+    appearance: state.appearance,
   };
 }
 
@@ -66,6 +85,10 @@ beforeEach(() => {
   state.rows = [];
   state.photos = {};
   state.transparency = { from: '2026-11-01', to: '2026-11-30', today: '2026-12-05' };
+  state.cover = undefined;
+  state.coverError = false;
+  state.appearance = undefined;
+  refreshConfig.mockReset();
 });
 
 describe('PortalHome (modelo Clássico)', () => {
@@ -167,5 +190,135 @@ describe('PortalHome (modelo Clássico)', () => {
     renderHome({ showcase: true, form: true });
     const section = screen.getByRole('region', { name: 'Adotar, passo a passo' });
     expect(within(section).getByText('Na página do animal, preencha o formulário de interesse.')).toBeInTheDocument();
+  });
+  describe('aparência (Fase B)', () => {
+    const photo = (id: string) => ({
+      url: `https://exemplo.test/f/${id}.jpg?token=a`,
+      expires_at: '2099-12-05T12:05:00Z',
+    });
+
+    it('frase de abertura vira o título e o nome da instituição vira o rótulo', () => {
+      state.appearance = {
+        model: 'classic',
+        headline: 'Todo encontro pode virar lar.',
+        focus_y: 50,
+        cover: { mode: 'default' },
+      };
+      renderHome({ showcase: true });
+      expect(screen.getByRole('heading', { level: 1, name: 'Todo encontro pode virar lar.' })).toBeInTheDocument();
+      expect(screen.getByText('Abrigo Fictício')).toBeInTheDocument();
+    });
+
+    it('foto escolhida ainda pública vira a capa, com o enquadramento escolhido', () => {
+      state.rows = [row('p1', 'Luna')];
+      state.photos = { p1: [photo('1')] };
+      state.cover = { ...photo('capa'), publication_id: 'p9', revision: 4 };
+      state.appearance = {
+        model: 'photo',
+        headline: null,
+        focus_y: 20,
+        cover: { mode: 'photo', publication_id: 'p9', public_name: 'Tobias', revision: 4 },
+      };
+      renderHome({ showcase: true });
+      const img = screen.getByRole('img', { name: 'Foto de Tobias' });
+      expect(img).toHaveAttribute('src', state.cover.url);
+      expect(img).toHaveStyle({ objectPosition: '50% 20%' });
+      expect(screen.getByRole('link', { name: /Conhecer Tobias/ })).toHaveAttribute('href', '/adocao/p9');
+    });
+
+    it('escolha que deixou de ser pública na emissão volta à capa padrão', () => {
+      state.rows = [row('p1', 'Luna')];
+      state.photos = { p1: [photo('1')] };
+      state.cover = null;
+      state.appearance = {
+        model: 'classic',
+        headline: null,
+        focus_y: 50,
+        cover: { mode: 'photo', publication_id: 'p9', public_name: 'Tobias', revision: 4 },
+      };
+      renderHome({ showcase: true });
+      expect(screen.getByRole('link', { name: /Procurando um lar/ })).toHaveAttribute('href', '/adocao/p1');
+      expect(screen.queryByText(/Tobias/)).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['de outra publicação', { publication_id: 'p7', revision: 4 }],
+      ['de outra revisão da mesma publicação (foto trocada)', { publication_id: 'p9', revision: 5 }],
+    ])('link %s (escolha trocada entre as leituras) usa a capa padrão', (_label, link) => {
+      state.rows = [row('p1', 'Luna')];
+      state.photos = { p1: [photo('1')] };
+      state.cover = { ...photo('nova'), ...link };
+      state.appearance = {
+        model: 'classic',
+        headline: null,
+        focus_y: 50,
+        cover: { mode: 'photo', publication_id: 'p9', public_name: 'Tobias', revision: 4 },
+      };
+      renderHome({ showcase: true });
+      expect(screen.getByRole('link', { name: /Procurando um lar/ })).toHaveAttribute('href', '/adocao/p1');
+      expect(screen.queryByText(/Tobias/)).not.toBeInTheDocument();
+      expect(document.querySelector(`img[src="${state.cover.url}"]`)).toBeNull();
+    });
+
+    const tobias: Appearance = {
+      model: 'classic',
+      headline: null,
+      focus_y: 50,
+      cover: { mode: 'photo', publication_id: 'p9', public_name: 'Tobias', revision: 4 },
+    };
+
+    it('link de uma aparência mais nova pede nova leitura da configuração', () => {
+      state.rows = [row('p1', 'Luna')];
+      state.photos = { p1: [photo('1')] };
+      state.cover = { ...photo('nova'), publication_id: 'p9', revision: 5 };
+      state.appearance = tobias;
+      renderHome({ showcase: true });
+      expect(refreshConfig).toHaveBeenCalledTimes(1);
+      expect(screen.queryByText(/Tobias/)).not.toBeInTheDocument();
+    });
+
+    it('renovação que falhou não mantém o link anterior: capa padrão', () => {
+      state.rows = [row('p1', 'Luna')];
+      state.photos = { p1: [photo('1')] };
+      state.cover = { ...photo('capa'), publication_id: 'p9', revision: 4 };
+      state.coverError = true;
+      state.appearance = tobias;
+      renderHome({ showcase: true });
+      expect(screen.getByRole('link', { name: /Procurando um lar/ })).toHaveAttribute('href', '/adocao/p1');
+      expect(screen.queryByText(/Tobias/)).not.toBeInTheDocument();
+      expect(refreshConfig).not.toHaveBeenCalled();
+    });
+
+    it('link vencido sai da capa no horário de expiração', async () => {
+      state.rows = [row('p1', 'Luna')];
+      state.photos = { p1: [photo('1')] };
+      state.cover = { ...photo('capa'), expires_at: '2020-01-01T00:00:00Z', publication_id: 'p9', revision: 4 };
+      state.appearance = tobias;
+      renderHome({ showcase: true });
+      await waitFor(() => expect(screen.queryByText(/Tobias/)).not.toBeInTheDocument());
+      expect(screen.getByRole('link', { name: /Procurando um lar/ })).toHaveAttribute('href', '/adocao/p1');
+    });
+
+    it('capa sem foto e modelo Compacto não mostram foto de capa', () => {
+      state.rows = [row('p1', 'Luna')];
+      state.photos = { p1: [photo('1')] };
+      state.appearance = { model: 'classic', headline: null, focus_y: 50, cover: { mode: 'none' } };
+      const { unmount } = renderHome({ showcase: true });
+      expect(screen.queryByRole('link', { name: /Procurando um lar/ })).not.toBeInTheDocument();
+      unmount();
+      state.appearance = { model: 'compact', headline: null, focus_y: 50, cover: { mode: 'default' } };
+      renderHome({ showcase: true });
+      expect(screen.queryByRole('link', { name: /Procurando um lar/ })).not.toBeInTheDocument();
+      expect(screen.getAllByRole('img', { name: 'Foto de Luna' })).toHaveLength(1);
+      const titles = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+      expect(titles[0]).toBe('À procura de um lar');
+    });
+
+    it('Foto em destaque sem foto usa a faixa da marca, sem imagem quebrada', () => {
+      state.appearance = { model: 'photo', headline: null, focus_y: 50, cover: { mode: 'default' } };
+      renderHome({ showcase: true });
+      expect(screen.getByRole('heading', { level: 1, name: 'Abrigo Fictício' })).toBeInTheDocument();
+      expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    });
   });
 });

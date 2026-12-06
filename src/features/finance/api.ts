@@ -70,9 +70,10 @@ export function useUpdateCategory() {
 
 export type EntryFilters = { from?: string; to?: string; kind?: EntryKind | ''; animalId?: string; page: number };
 
-export function useEntries(filters: EntryFilters) {
+export function useEntries(filters: EntryFilters, enabled = true) {
   return useQuery({
     queryKey: keys.entries(filters),
+    enabled,
     placeholderData: keepPreviousData,
     queryFn: async ({ signal }) => {
       const { data, error } = await supabase

@@ -110,45 +110,92 @@ export function FinancePage() {
 // ---- Lançamentos ------------------------------------------------------------------------------
 
 function EntriesSection({ isManager, onFeedback }: { isManager: boolean; onFeedback: (f: Feedback) => void }) {
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  // Gestor: período explícito (início do mês até hoje), o mesmo para a lista e para os totais; início
+  // vazio = todo o histórico até a data final. Voluntário: datas opcionais, só para filtrar a lista.
+  const [from, setFrom] = useState(() => (isManager ? monthStart(institutionToday()) : ''));
+  const [to, setTo] = useState(() => (isManager ? institutionToday() : ''));
   const [kind, setKind] = useState<EntryKind | ''>('');
   const [page, setPage] = useState(0);
   const [reversing, setReversing] = useState<EntryRow | null>(null);
   const [attachmentsOf, setAttachmentsOf] = useState<EntryRow | null>(null);
-  const list = useEntries({ from, to, kind, page });
+  const periodError = isManager ? managerPeriodError(from, to) : undefined;
+  const list = useEntries({ from, to, kind, page }, !periodError);
   useClampPage(page, setPage, list);
+  const today = institutionToday();
+  const isCurrentMonth = from === monthStart(today) && to === today;
+  const isAllHistory = from === '' && to === today;
+
+  function setPeriod(nextFrom: string, nextTo: string) {
+    setFrom(nextFrom);
+    setTo(nextTo);
+    setPage(0);
+  }
 
   return (
     <div className="space-y-4">
-      <Card className="grid gap-4 sm:grid-cols-3">
-        <Field label="De">
-          {(p) => (
-            <Input
-              {...p}
-              type="date"
-              value={from}
-              onChange={(e) => {
-                setFrom(e.target.value);
-                setPage(0);
-              }}
-            />
-          )}
-        </Field>
-        <Field label="Até">
-          {(p) => (
-            <Input
-              {...p}
-              type="date"
-              value={to}
-              onChange={(e) => {
-                setTo(e.target.value);
-                setPage(0);
-              }}
-            />
-          )}
-        </Field>
-        <Field label="Tipo">
+      <Card className="space-y-3">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field
+            label={isManager ? 'Início do período' : 'De'}
+            hint={isManager && !from ? 'Sem data inicial: desde o primeiro registro.' : undefined}
+          >
+            {(p) => (
+              <Input
+                {...p}
+                type="date"
+                value={from}
+                onChange={(e) => {
+                  setFrom(e.target.value);
+                  setPage(0);
+                }}
+              />
+            )}
+          </Field>
+          <Field label={isManager ? 'Fim do período' : 'Até'} required={isManager} error={periodError}>
+            {(p) => (
+              <Input
+                {...p}
+                type="date"
+                value={to}
+                onChange={(e) => {
+                  setTo(e.target.value);
+                  setPage(0);
+                }}
+              />
+            )}
+          </Field>
+        </div>
+        {isManager && (
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Atalhos de período">
+            <Button
+              variant="outline"
+              size="sm"
+              className={PRESSED}
+              aria-pressed={isCurrentMonth}
+              onClick={() => setPeriod(monthStart(today), today)}
+            >
+              Mês atual
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className={PRESSED}
+              aria-pressed={isAllHistory}
+              onClick={() => setPeriod('', today)}
+            >
+              Todo o histórico
+            </Button>
+          </div>
+        )}
+      </Card>
+
+      {isManager && !periodError && <PeriodTotals from={from} to={to} />}
+
+      <div className="max-w-xs">
+        <Field
+          label="Tipo"
+          hint={isManager ? 'Filtra só a lista abaixo; os totais incluem todos os tipos.' : undefined}
+        >
           {(p) => (
             <Select
               {...p}
@@ -167,9 +214,9 @@ function EntriesSection({ isManager, onFeedback }: { isManager: boolean; onFeedb
             </Select>
           )}
         </Field>
-      </Card>
+      </div>
 
-      {list.isPending ? (
+      {periodError ? null : list.isPending ? (
         <Spinner label="Carregando lançamentos…" />
       ) : list.isError ? (
         <Alert tone="error">{toAppError(list.error).message}</Alert>
@@ -177,12 +224,23 @@ function EntriesSection({ isManager, onFeedback }: { isManager: boolean; onFeedb
         <Card>Nenhum lançamento confirmado encontrado.</Card>
       ) : (
         <>
-          <ul className="space-y-3" aria-label="Lançamentos">
+          {/* Enquanto a lista do novo filtro carrega, a anterior fica visível, mas sem ações. */}
+          {list.isPlaceholderData && (
+            <p role="status" className="text-sm text-slate-700">
+              Atualizando a lista para o período e o tipo escolhidos…
+            </p>
+          )}
+          <ul
+            className={cn('space-y-3', list.isPlaceholderData && 'opacity-60')}
+            aria-label="Lançamentos"
+            aria-busy={list.isPlaceholderData || undefined}
+          >
             {list.data.rows.map((row) => (
               <li key={row.id}>
                 <EntryCard
                   row={row}
                   isManager={isManager}
+                  stale={list.isPlaceholderData}
                   onReverse={() => setReversing(row)}
                   onAttachments={() => setAttachmentsOf(row)}
                 />
@@ -219,11 +277,14 @@ function EntriesSection({ isManager, onFeedback }: { isManager: boolean; onFeedb
 function EntryCard({
   row,
   isManager,
+  stale,
   onReverse,
   onAttachments,
 }: {
   row: EntryRow;
   isManager: boolean;
+  /** Linha de um filtro anterior, exibida enquanto o novo carrega: ações desativadas. */
+  stale: boolean;
   onReverse: () => void;
   onAttachments: () => void;
 }) {
@@ -309,12 +370,12 @@ function EntryCard({
       </dl>
       <div className="flex flex-wrap justify-end gap-2">
         {row.attachment_count > 0 && (
-          <Button variant="outline" size="sm" onClick={onAttachments}>
+          <Button variant="outline" size="sm" disabled={stale} onClick={onAttachments}>
             Comprovantes ({row.attachment_count})
           </Button>
         )}
         {isManager && !reversed && (
-          <Button variant="outline" size="sm" onClick={onReverse}>
+          <Button variant="outline" size="sm" disabled={stale} onClick={onReverse}>
             Estornar
           </Button>
         )}
@@ -397,6 +458,65 @@ function ReverseDialog({ entry, onClose, onDone }: { entry: EntryRow; onClose: (
         </div>
       </form>
     </Dialog>
+  );
+}
+
+// ---- Totais do período acima da lista do gestor (RN-12) ----------------------------------------
+
+/** Atalho de período escolhido: destaque visual além do estado anunciado (aria-pressed). */
+const PRESSED = 'aria-pressed:border-brand-700 aria-pressed:bg-slate-100 aria-pressed:text-brand-800';
+
+/** Data usada no resumo quando o início está vazio (todo o histórico); não há lançamento anterior a ela. */
+const HISTORY_START = '0001-01-01';
+
+function managerPeriodError(from: string, to: string) {
+  if (!to) return 'Informe o fim do período.';
+  if (!from) return undefined;
+  if (to < from) return 'O fim não pode ser anterior ao início.';
+  return undefined;
+}
+
+/**
+ * Mesmos totais do Resumo (`finance_summary`), calculados pelo banco para o período inteiro, e não
+ * pela página carregada nem pelo filtro Tipo. Estornos contam na data do estorno; pendências e
+ * doações materiais ficam fora.
+ */
+function PeriodTotals({ from, to }: { from: string; to: string }) {
+  const summary = useSummary(from || HISTORY_START, to, true);
+  const s = summary.data;
+  return (
+    <section aria-labelledby="fin-period-totals" className="space-y-2">
+      <h2 id="fin-period-totals" className="font-semibold">
+        {from
+          ? `Totais de ${formatDate(from)} a ${formatDate(to)}`
+          : `Totais de todo o histórico até ${formatDate(to)}`}
+      </h2>
+      <p className="text-sm text-slate-600">
+        Calculados para todo o período, com estornos pela data do estorno. Pendências e doações materiais não entram.
+      </p>
+      {summary.isPending ? (
+        <Spinner label="Calculando totais…" />
+      ) : summary.isError ? (
+        <Alert tone="error">{toAppError(summary.error).message}</Alert>
+      ) : (
+        s && (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Metric
+              label="Entradas"
+              value={formatBRL(s.income)}
+              hint="Doações em dinheiro, já descontados os estornos."
+            />
+            <Metric label="Despesas líquidas" value={formatBRL(s.expenses)} hint="Já descontados os estornos." />
+            <Metric label="Resultado do período" value={formatBRL(s.result)} />
+            <Metric
+              label={`Saldo das movimentações até ${formatDate(to)}`}
+              value={formatBRL(s.balance_until_to)}
+              hint="Acumulado desde o primeiro registro. Não inclui saldo anterior ao sistema."
+            />
+          </div>
+        )
+      )}
+    </section>
   );
 }
 

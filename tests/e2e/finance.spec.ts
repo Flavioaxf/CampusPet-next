@@ -57,6 +57,14 @@ test.beforeAll(async () => {
   animalId = animal.data as string;
 });
 
+/** Valor em reais exibido no cartão de um total (o rótulo é o texto exato do cartão). */
+async function totalOf(scope: Page | ReturnType<Page['locator']>, label: string) {
+  const text = await scope.getByText(label, { exact: true }).locator('..').innerText();
+  const value = /-?R\$\s?[\d.]+,\d{2}/.exec(text)?.[0]; // \s também cobre o espaço não separável do formato pt-BR.
+  if (!value) throw new Error(`total sem valor: ${label}`);
+  return value;
+}
+
 test('voluntário propõe despesa com comprovante; valor validado no cliente', async ({ page }) => {
   await login(page, volunteer.email, volunteer.password);
   await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Financeiro' }).click();
@@ -315,7 +323,34 @@ test('gestor confere comprovante, aprova, estorna e vê totais sem materiais', a
   await expect(entry.getByText('Estornado')).toBeVisible();
   await expect(entry.getByRole('button', { name: 'Estornar' })).toHaveCount(0);
 
+  // Totais acima da lista: mesmo período e mesmos valores do Resumo, inclusive com o estorno.
+  const totals = page.getByRole('region', { name: /^Totais de/ });
+  await expect(totals.getByText('Pendências e doações materiais não entram.', { exact: false })).toBeVisible();
+  const today = await page.getByLabel('Fim do período').inputValue();
+  const [y, m, d] = today.split('-');
+  const balanceLabel = `Saldo das movimentações até ${d}/${m}/${y}`;
+  // Despesa e estorno no mesmo período se anulam (a despesa estornada continua na lista).
+  await expect(totals.getByText('Despesas líquidas', { exact: true }).locator('..')).toContainText('R$ 0,00');
+  const above = {
+    income: await totalOf(totals, 'Entradas'),
+    expenses: await totalOf(totals, 'Despesas líquidas'),
+    result: await totalOf(totals, 'Resultado do período'),
+    balance: await totalOf(totals, balanceLabel),
+  };
+  // O filtro Tipo muda só a lista.
+  await page.getByLabel('Tipo', { exact: true }).selectOption('monetary_donation');
+  await expect(
+    page.getByRole('list', { name: 'Lançamentos' }).getByText('Consulta veterinária (fictícia)'),
+  ).toHaveCount(0);
+  expect(await totalOf(totals, 'Despesas líquidas')).toBe(above.expenses);
+  expect(await totalOf(totals, 'Entradas')).toBe(above.income);
+  await page.getByLabel('Tipo', { exact: true }).selectOption('');
+
   await page.getByRole('tab', { name: 'Resumo' }).click();
+  expect(await totalOf(page, 'Entradas do período')).toBe(above.income);
+  expect(await totalOf(page, 'Saídas do período')).toBe(above.expenses);
+  expect(await totalOf(page, 'Resultado do período')).toBe(above.result);
+  expect(await totalOf(page, 'Saldo das movimentações registradas')).toBe(above.balance);
   const metric = (label: string) => page.locator('div', { has: page.getByText(label, { exact: true }) }).last();
   await expect(metric('Entradas do período')).toContainText('R$ 50,00');
   // Despesa e estorno no mesmo período se anulam.
@@ -389,6 +424,152 @@ test('gestor: despesa geral por padrão; desmarcar o vínculo descarta o animal 
   await expect(form).toBeVisible();
   await again.press('Escape');
   await expect(form).toHaveCount(0);
+});
+
+/** Valor em centavos de um texto monetário ("R$ 1.234,56", "-R$ 12,50" ou "1234.56"). */
+function cents(value: string): number {
+  const negative = value.trim().startsWith('-');
+  const digits = value.replace(/\D/g, '');
+  return (negative ? -1 : 1) * Number(digits);
+}
+
+test('gestor: mês anterior e estorno no mês seguinte conferem nas abas Lançamentos e Resumo', async ({ page }) => {
+  const { client } = await signedInClient(env, managerEmail(), managerPassword());
+  const today = localSql(`select app_private.institution_today()::text;`);
+  const [y, m] = today.split('-').map(Number) as [number, number];
+  const prevYear = m === 1 ? y - 1 : y;
+  const prevMonth = m === 1 ? 12 : m - 1;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const prevStart = `${prevYear}-${pad(prevMonth)}-01`;
+  const prevEnd = localSql(`select (date '${prevStart}' + interval '1 month' - interval '1 day')::date::text;`);
+  const prevDay = `${prevYear}-${pad(prevMonth)}-10`;
+  const monthStart = `${y}-${pad(m)}-01`;
+  const br = (iso: string) => iso.split('-').reverse().join('/');
+
+  const categoryOf = (name: string) =>
+    localSql(`select id from app_private.financial_categories where name = '${name.replace(/'/g, "''")}';`);
+  const summary = async (from: string, to: string) => {
+    const { data, error } = await client.rpc('finance_summary', { p_from: from, p_to: to });
+    if (error) throw error;
+    const row = data![0]!;
+    return {
+      income: cents(row.income),
+      expenses: cents(row.expenses),
+      result: cents(row.result),
+      balance: cents(row.balance_until_to),
+    };
+  };
+  // Situação antes deste teste (outros testes também lançam): os valores esperados são somados a ela.
+  const basePrev = await summary(prevStart, prevEnd);
+  const baseNow = await summary(monthStart, today);
+
+  const create = async (payload: Record<string, unknown>) => {
+    const { data, error } = await client.rpc('finance_entry_create', {
+      p_payload: payload,
+      p_request_key: crypto.randomUUID(),
+    });
+    if (error) throw error;
+    return data as string;
+  };
+  const tag = `mês anterior ${suffix}`;
+  await create({
+    kind: 'monetary_donation',
+    category_id: categoryOf(categories.donation),
+    effective_on: prevDay,
+    description: `Doação do ${tag} (fictícia)`,
+    amount: '1000.00',
+    method: 'pix',
+  });
+  await create({
+    kind: 'expense',
+    category_id: categoryOf(categories.expense),
+    effective_on: prevDay,
+    description: `Despesa do ${tag} (fictícia)`,
+    amount: '300.00',
+    method: 'pix',
+  });
+  const reversed = await create({
+    kind: 'expense',
+    category_id: categoryOf(categories.expense),
+    effective_on: prevDay,
+    description: `Despesa estornada no mês seguinte ${suffix} (fictícia)`,
+    amount: '200.00',
+    method: 'pix',
+  });
+  const reversal = await client.rpc('finance_entry_reverse', {
+    p_entry_id: reversed,
+    p_effective_on: today,
+    p_reason: 'Cobrança cancelada (fictícia)',
+    p_request_key: crypto.randomUUID(),
+  });
+  if (reversal.error) throw reversal.error;
+
+  // Esperado: no mês anterior, entradas 1.000 e despesas 500 (o estorno ainda não existia).
+  // No mês atual, o estorno de 200 reduz as despesas; o saldo acumulado leva o mês anterior.
+  const expectedPrev = {
+    income: basePrev.income + 100000,
+    expenses: basePrev.expenses + 50000,
+    result: basePrev.result + 50000,
+    balance: basePrev.balance + 50000,
+  };
+  const expectedNow = {
+    income: baseNow.income,
+    expenses: baseNow.expenses - 20000,
+    result: baseNow.result + 20000,
+    balance: baseNow.balance + 70000,
+  };
+  expect(expectedNow.result).not.toBe(expectedNow.balance);
+
+  await login(page, managerEmail(), managerPassword());
+  await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Financeiro' }).click();
+  const totals = page.getByRole('region', { name: /^Totais de/ });
+  const read = async (scope: Page | ReturnType<Page['locator']>, labels: [string, string, string, string]) => ({
+    income: cents(await totalOf(scope, labels[0])),
+    expenses: cents(await totalOf(scope, labels[1])),
+    result: cents(await totalOf(scope, labels[2])),
+    balance: cents(await totalOf(scope, labels[3])),
+  });
+  const above = (to: string) =>
+    read(totals, ['Entradas', 'Despesas líquidas', 'Resultado do período', `Saldo das movimentações até ${br(to)}`]);
+  const resumo = () =>
+    read(page, [
+      'Entradas do período',
+      'Saídas do período',
+      'Resultado do período',
+      'Saldo das movimentações registradas',
+    ]);
+
+  // Lançamentos, mês atual (padrão).
+  await expect(page.getByRole('heading', { name: `Totais de ${br(monthStart)} a ${br(today)}` })).toBeVisible();
+  await expect.poll(above.bind(null, today)).toEqual(expectedNow);
+
+  // Lançamentos, mês anterior: a despesa estornada aparece com a marca de estorno.
+  await page.getByLabel('Início do período').fill(prevStart);
+  await page.getByLabel('Fim do período').fill(prevEnd);
+  await expect(page.getByRole('heading', { name: `Totais de ${br(prevStart)} a ${br(prevEnd)}` })).toBeVisible();
+  await expect.poll(above.bind(null, prevEnd)).toEqual(expectedPrev);
+  const reversedCard = page
+    .getByRole('list', { name: 'Lançamentos' })
+    .getByRole('listitem')
+    .filter({ hasText: `Despesa estornada no mês seguinte ${suffix}` });
+  await expect(reversedCard.getByText('Estornado')).toBeVisible();
+
+  // Todo o histórico: resultado e saldo coincidem.
+  await page.getByRole('button', { name: 'Todo o histórico' }).click();
+  await expect(page.getByLabel('Início do período')).toHaveValue('');
+  await expect(page.getByRole('heading', { name: `Totais de todo o histórico até ${br(today)}` })).toBeVisible();
+  const all = await above(today);
+  expect(all.result).toBe(all.balance);
+  expect(all.balance).toBe(expectedNow.balance);
+  await page.getByRole('button', { name: 'Mês atual' }).click();
+  await expect(page.getByLabel('Início do período')).toHaveValue(monthStart);
+
+  // Resumo: mesmos valores para os dois períodos.
+  await page.getByRole('tab', { name: 'Resumo' }).click();
+  await expect.poll(resumo).toEqual(expectedNow);
+  await page.getByLabel('Início do período').fill(prevStart);
+  await page.getByLabel('Fim do período').fill(prevEnd);
+  await expect.poll(resumo).toEqual(expectedPrev);
 });
 
 // ---- Comprovantes em imagem: cópia sem metadados preparada no navegador ----------------------

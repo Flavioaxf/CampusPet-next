@@ -8,3 +8,6 @@ src/types/database.ts
 supabase/config.jsonc
 docs
 *.md
+# Cópias locais de trabalho (worktrees e instância isolada de testes), fora do Git.
+.claude/worktrees/
+.claude/iso/

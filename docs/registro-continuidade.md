@@ -86,10 +86,10 @@ Documento vivo, atualizado ao fim de cada etapa. Reúne o que precisa chegar aos
 
 Fontes a consolidar ao final da edição, sem produzir os arquivos Word agora:
 
-- **Visão, requisitos, regras, dados, arquitetura, interface, plano e instalação:** `docs/01` a `docs/08` (versão 0.3, com ajustes registrados em `REVISAO-v0.3.md`).
+- **Visão, requisitos, regras, dados, arquitetura, interface, plano e instalação:** `docs/01` a `docs/08` (versão 0.3, com ajustes registrados em `docs/revisoes/REVISAO-v0.3.md`).
 - **Diagnóstico do legado:** `docs/09`.
 - **Relatórios de etapa** (funcionalidades, testes, revisões, decisões; seção didática a partir da E3): `docs/10` (E1), `docs/11` (E2), `docs/12` (E3), `docs/13` (E4), `docs/14` (E5) e seguintes.
-- **Decisões do responsável:** `REVISAO-v0.3.md` (seções de encerramento por etapa).
+- **Decisões do responsável:** `docs/revisoes/REVISAO-v0.3.md` (seções de encerramento por etapa).
 - **Fluxo de colaboração e regras de trabalho:** `CLAUDE.md`, `AGENTS.md`.
 - **Pendências, melhorias e limitações:** este documento.
 - **Código e testes como evidência:** migrações em `supabase/migrations`, testes pgTAP em `supabase/tests`, integração e E2E em `tests/`.

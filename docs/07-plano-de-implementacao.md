@@ -66,6 +66,7 @@ Executar testes unitários (validações/cálculos), SQL/integração (constrain
 - Funcionalidade passa por teste positivo e negativo conforme atores; falhas tratadas sem efeitos parciais. Build, lint e verificação de tipos passam no ambiente documentado.
 - Interface responsiva e estado vazio/erro/carregamento; documentação e configuração de implantação atualizadas.
 - Commit pequeno e verificável no novo repositório; nenhuma alteração nos legados.
+- Seção "Andamento do projeto" do `README.md` atualizada a cada entrega e quando as mudanças entram na `main`, com data e situação de cada etapa. É o único resumo de andamento; não se cria outro arquivo para isso.
 
 ## 7. Instruções para execução pelo Claude Code
 

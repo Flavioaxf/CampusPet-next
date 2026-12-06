@@ -1,7 +1,7 @@
 # Relatório da etapa E1 — Fundação e identidade
 
 Data: 04/12/2026. Responsável pela execução: Claude Code. Revisor independente: Codex (somente leitura).
-Situação: **encerrada em 04/12/2026 por decisão do responsável**, que aprovou todas as pendências da §7 (correções c'/d' aceitas sem novo ciclo do Codex; 05 §3 atualizado; interpretações de §5.2/§5.3 aprovadas; commit local autorizado, sem push) e autorizou a E2. Registro em REVISAO-v0.3.md.
+Situação: **encerrada em 04/12/2026 por decisão do responsável**, que aprovou todas as pendências da §7 (correções c'/d' aceitas sem novo ciclo do Codex; 05 §3 atualizado; interpretações de §5.2/§5.3 aprovadas; commit local autorizado, sem push) e autorizou a E2. Registro em `docs/revisoes/REVISAO-v0.3.md`.
 
 Restrições observadas:
 - nenhum dado real;
@@ -82,7 +82,7 @@ O cache do TanStack Query é limpo, com cancelamento das consultas pendentes, no
 
 ### Documentação atualizada
 
-- Decisões E0 registradas em 04 §4.1, 05 §1, 07 §5, 09 §9 e REVISAO-v0.3.
+- Decisões E0 registradas em 04 §4.1, 05 §1, 07 §5, 09 §9 e `docs/revisoes/REVISAO-v0.3.md`.
 - 08 §2.1: comandos verificados e o requisito do hook.
 - 08 §4: bootstrap verificado.
 - Menções a `config.toml` corrigidas para `config.jsonc` (CLI 3) em 05 e 08.

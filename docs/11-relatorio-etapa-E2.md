@@ -1,7 +1,7 @@
 # Relatório da etapa E2 — Domínio animal e saúde
 
 Data: 04/12/2026. Responsável pela execução: Claude Code. Revisor independente: Codex (somente leitura).
-Situação: **encerrada em 04/12/2026 por decisão do responsável**, que aprovou as decisões da §5 (detalhes em REVISAO-v0.3.md, "Encerramento da E2"), aceitou as correções do ciclo 3 sem nova revisão do Codex, autorizou o commit local (sem push) e a E3.
+Situação: **encerrada em 04/12/2026 por decisão do responsável**, que aprovou as decisões da §5 (detalhes em `docs/revisoes/REVISAO-v0.3.md`, "Encerramento da E2"), aceitou as correções do ciclo 3 sem nova revisão do Codex, autorizou o commit local (sem push) e a E3.
 
 Restrições observadas:
 - nenhum dado real (todos os usuários, animais, imagens e textos de teste são sintéticos);

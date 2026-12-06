@@ -1,7 +1,7 @@
 # Relatório da etapa E3 — Aprovações e adoções
 
 Data: 04/12/2026. Responsável pela execução: Claude Code. Revisor independente: Codex (somente leitura).
-Situação: **encerrada em 04/12/2026 por decisão do responsável**, que aprovou as interpretações da §5 (detalhes em REVISAO-v0.3.md, "Encerramento da E3"), manteve a participação dos voluntários na análise de interesses, aceitou as correções do ciclo 3 sem nova revisão do Codex, autorizou o commit local (sem push) e a E4. Os identificadores LT-xx citados aqui foram reclassificados em `docs/registro-continuidade.md`.
+Situação: **encerrada em 04/12/2026 por decisão do responsável**, que aprovou as interpretações da §5 (detalhes em `docs/revisoes/REVISAO-v0.3.md`, "Encerramento da E3"), manteve a participação dos voluntários na análise de interesses, aceitou as correções do ciclo 3 sem nova revisão do Codex, autorizou o commit local (sem push) e a E4. Os identificadores LT-xx citados aqui foram reclassificados em `docs/registro-continuidade.md`.
 
 Restrições observadas:
 - nenhum dado real (usuários, animais, interessados, adotantes, imagens e textos de teste são sintéticos, com domínios `exemplo.test`);

@@ -128,7 +128,7 @@ Restrições observadas:
   - Cria categorias, lançamentos, doação material e estorno.
 - **`docs/08-guia-instalacao.md` §2.5:** funções novas, variáveis, rate limit, portal desligado por padrão e roteiro da demonstração.
 - **`docs/registro-continuidade.md`:** decisões da E4 aplicadas, A-02/A-03/A-04 resolvidas na E5 (aguardando validação) e itens novos B-19, B-20, C-11, C-12 e C-13.
-- **`REVISAO-v0.3.md`:** registro do encerramento da E4 e da autorização da E5.
+- **`docs/revisoes/REVISAO-v0.3.md`:** registro do encerramento da E4 e da autorização da E5.
 
 ## 2. Arquivos
 
@@ -149,7 +149,7 @@ Restrições observadas:
 - `src/features/animals/labels.ts` (`institutionToday` reexportado), `src/lib/errors.ts` (mensagens) e `src/types/database.ts` (gerado);
 - `supabase/tests/database/01_identity_security.test.sql` (ver §5, item 11);
 - `package.json` (script `demo:seed`) e `.gitignore` (`.demo-credentials.local`);
-- `docs/08-guia-instalacao.md`, `docs/registro-continuidade.md` e `REVISAO-v0.3.md`.
+- `docs/08-guia-instalacao.md`, `docs/registro-continuidade.md` e `docs/revisoes/REVISAO-v0.3.md`.
 
 ## 3. Testes executados
 

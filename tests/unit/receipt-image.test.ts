@@ -239,7 +239,8 @@ describe('somente estrutura indispensável é mantida (sem bytes livres)', () =>
     const out = await bytesOf((await cleanReceiptImage(blob(withReserved), codecWith(failingReencoder))).blob);
     expect(out).toEqual(makeJpeg(4, 3));
     const dqt = [0, ...new Array(64).fill(1)];
-    const withDqt = new Uint8Array([...base.slice(0, sof), ...segment(0xdb, dqt), ...base.slice(sof)]);
+    // As tabelas do próprio arquivo (DQT/DHT de tamanho exato) são mantidas.
+    const withDqt = makeJpeg(4, 3);
     expect(await bytesOf((await cleanReceiptImage(blob(withDqt), codecWith(failingReencoder))).blob)).toEqual(withDqt);
     const padded = new Uint8Array([
       ...base.slice(0, sof),

@@ -84,14 +84,22 @@ describe('lista de comprovantes escolhidos', () => {
   });
 });
 
-/** PNG estrutural mínimo (sem decodificação; CRC não conferido pela limpeza nem pelo servidor). */
+function crc(bytes: number[]): number[] {
+  let c = 0xffffffff;
+  for (const byte of bytes) {
+    c ^= byte;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  }
+  c = (c ^ 0xffffffff) >>> 0;
+  return [c >>> 24, (c >>> 16) & 0xff, (c >>> 8) & 0xff, c & 0xff];
+}
+
+/** PNG estrutural mínimo com CRC (sem decodificação; os pixels não são conferidos aqui). */
 function pngBytes(extra: Array<[string, number[]]> = []): Uint8Array<ArrayBuffer> {
-  const chunk = (type: string, data: number[]) => [
-    ...[0, 0, data.length >> 8, data.length & 0xff],
-    ...[...type].map((c) => c.charCodeAt(0)),
-    ...data,
-    ...[0, 0, 0, 0],
-  ];
+  const chunk = (type: string, data: number[]) => {
+    const typeAndData = [...[...type].map((c) => c.charCodeAt(0)), ...data];
+    return [...[0, 0, data.length >> 8, data.length & 0xff], ...typeAndData, ...crc(typeAndData)];
+  };
   return new Uint8Array([
     ...[0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
     ...chunk('IHDR', [0, 0, 0, 4, 0, 0, 0, 3, 8, 2, 0, 0, 0]),

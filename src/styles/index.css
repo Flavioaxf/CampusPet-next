@@ -11,10 +11,42 @@
   --color-brand-600: #a54024;
   --color-brand-700: #a54024;
   --color-brand-800: #7d2f1a;
+  /* Tom mais fechado da cor secundária (rodapé do portal); acompanha a cor configurada e, por
+     escurecer uma cor já validada (4,5:1), mantém ou aumenta o contraste com o branco. */
+  --color-brand-900: color-mix(in srgb, var(--color-brand-800) 70%, black);
   --color-canvas: #faf8f1;
   --color-wash: #f3e6d8;
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-serif: Georgia, 'Times New Roman', serif;
+
+  /*
+   * Animações discretas do portal (até 400 ms, sem piscar nem paralaxe). Sempre usadas com o
+   * prefixo `motion-safe:`: com preferência por menos movimento, nada se move e o conteúdo já
+   * aparece no estado final.
+   */
+  --animate-fade-up: fade-up 400ms ease-out both;
+  --animate-menu-in: menu-in 200ms ease-out both;
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
 }
 
 @layer base {

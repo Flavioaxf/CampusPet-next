@@ -18,6 +18,7 @@ export function usePortal(): EnabledConfig {
  */
 export const PORTAL_SECTIONS = [
   { id: 'animais', label: 'Adoção', show: (s: EnabledConfig['sections']) => s.showcase },
+  { id: 'como-funciona', label: 'Como funciona', show: (s: EnabledConfig['sections']) => s.showcase },
   { id: 'sobre', label: 'Sobre', show: (s: EnabledConfig['sections']) => s.institution },
   {
     id: 'transparencia',

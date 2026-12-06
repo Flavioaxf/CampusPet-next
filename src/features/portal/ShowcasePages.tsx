@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { ChevronLeft, ChevronRight, ImageOff, MessageCircle } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, ImageOff, MessageCircle } from 'lucide-react';
 import { Link, useParams } from 'react-router';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Alert, Card, Spinner } from '@/components/ui/feedback';
@@ -37,11 +37,14 @@ export function PublicPhoto({
   alt,
   className,
   fit = 'cover',
+  onFailed,
 }: {
   url?: string;
   alt: string;
   className?: string;
   fit?: 'cover' | 'contain';
+  /** Avisa quem usa a foto que ela não carregou (a capa troca pelo bloco ilustrado). */
+  onFailed?: () => void;
 }) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   if (!url || failedUrl === url) {
@@ -58,7 +61,10 @@ export function PublicPhoto({
       alt={alt}
       className={`${fit === 'contain' ? 'bg-wash object-contain' : 'object-cover'} ${className ?? ''}`}
       referrerPolicy="no-referrer"
-      onError={() => setFailedUrl(url)}
+      onError={() => {
+        setFailedUrl(url);
+        onFailed?.();
+      }}
     />
   );
 }
@@ -66,8 +72,8 @@ export function PublicPhoto({
 const ageLabel = (v: string) => AGE_GROUP_LABEL[v] ?? v;
 
 /**
- * Cartão da vitrine: a personalidade (descrição pública) vem antes dos dados; espécie, sexo e faixa
- * etária ficam como informação complementar, sem destaque à idade.
+ * Cartão da vitrine: foto em destaque com espécie e sexo sobre ela, nome e personalidade (descrição
+ * pública) em primeiro plano; a faixa etária fica como informação complementar, sem destaque.
  */
 export function AnimalCard({
   row,
@@ -81,17 +87,52 @@ export function AnimalCard({
   return (
     <Link
       to={`/adocao/${row.publication_id}`}
-      className="flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm hover:border-brand-600"
+      className="group flex h-full flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm hover:border-brand-600 hover:shadow-lg motion-safe:transition motion-safe:duration-300 motion-safe:hover:-translate-y-1"
     >
-      <PublicPhoto url={photo?.url} alt={`Foto de ${row.public_name}`} className="aspect-[4/3] w-full" />
+      <span className="relative block">
+        <PublicPhoto url={photo?.url} alt={`Foto de ${row.public_name}`} className="aspect-[4/3] w-full" />
+        <span className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+          <span className="rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-slate-800">
+            {speciesLabel(row.species)}
+          </span>
+          <span className="rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-slate-800">
+            {sexLabel(row.sex)}
+          </span>
+        </span>
+      </span>
       <span className="flex flex-1 flex-col gap-2 p-5">
         <span className="block font-serif text-2xl text-slate-900">{row.public_name}</span>
         {description && <span className="line-clamp-3 block text-slate-700">{description}</span>}
-        <span className="mt-auto block text-sm text-slate-600">
-          {speciesLabel(row.species)} · {sexLabel(row.sex)} · {ageLabel(row.age_group)}
+        <span className="block text-sm text-slate-600">{ageLabel(row.age_group)}</span>
+        <span className="mt-auto inline-flex items-center gap-1 pt-1 font-semibold text-brand-800">
+          Conhecer {row.public_name}
+          <ArrowRight
+            className="size-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-1"
+            aria-hidden="true"
+          />
         </span>
       </span>
     </Link>
+  );
+}
+
+/** Esqueleto dos cartões durante o carregamento (pulsa só sem preferência por menos movimento). */
+export function CardSkeletons({ count = 3, label = 'Carregando animais…' }: { count?: number; label?: string }) {
+  return (
+    <div role="status" aria-label={label}>
+      <ul aria-hidden="true" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {Array.from({ length: count }, (_, i) => (
+          <li key={i} className="overflow-hidden rounded-3xl border border-slate-200 bg-white">
+            <div className="aspect-[4/3] bg-wash motion-safe:animate-pulse" />
+            <div className="space-y-3 p-5">
+              <div className="h-6 w-1/2 rounded bg-slate-200 motion-safe:animate-pulse" />
+              <div className="h-4 w-full rounded bg-slate-100 motion-safe:animate-pulse" />
+              <div className="h-4 w-3/4 rounded bg-slate-100 motion-safe:animate-pulse" />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -164,7 +205,7 @@ export function ShowcasePage() {
       </Card>
 
       {list.isPending ? (
-        <Spinner />
+        <CardSkeletons count={6} />
       ) : list.isError ? (
         <Alert tone="error">{toAppError(list.error).message}</Alert>
       ) : rows.length === 0 ? (
@@ -173,7 +214,7 @@ export function ShowcasePage() {
         </Card>
       ) : (
         <>
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {rows.map((r) => (
               <li key={r.publication_id}>
                 <AnimalCard

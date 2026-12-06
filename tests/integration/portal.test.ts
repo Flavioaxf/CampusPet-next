@@ -544,6 +544,10 @@ describe('transparência (RF-18, T08 parcial)', () => {
   it('usa o mesmo cálculo do resumo interno, sem pendências nem estimativas; desligada some na origem', async () => {
     const cat = await manager.rpc('finance_category_create', { p_kind: 'donation', p_name: 'Doações E5' });
     const exp = await manager.rpc('finance_category_create', { p_kind: 'expense', p_name: 'Despesas E5' });
+    // Outros arquivos (finance.test.ts) podem ter lançado no mesmo ano, conforme a ordem de execução:
+    // compara-se o acréscimo deste teste ao resumo anterior, em centavos.
+    const cents = (v: unknown) => BigInt(String(v).replace('.', ''));
+    const before = (await manager.rpc('finance_summary', { p_from: '2026-01-01', p_to: today })).data![0]!;
     const entry = (payload: Record<string, unknown>) =>
       manager.rpc('finance_entry_create', { p_payload: payload, p_request_key: key() });
     expect(
@@ -612,7 +616,11 @@ describe('transparência (RF-18, T08 parcial)', () => {
       balance_until_to: s.balance_until_to,
       material_in_period: s.material_in_period,
     });
-    expect(t.financial).toMatchObject({ income: '500.00', expenses: '150.00', result: '350.00' });
+    expect({
+      income: cents(t.financial.income) - cents(before.income),
+      expenses: cents(t.financial.expenses) - cents(before.expenses),
+      result: cents(t.financial.result) - cents(before.result),
+    }).toEqual({ income: 50000n, expenses: 15000n, result: 35000n });
     expect(t.indicators).toBeUndefined();
     expect(JSON.stringify(pub.data)).not.toMatch(/fictícia|exemplo\.test|200\.00|70\.00/);
 

@@ -18,6 +18,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - name: Verificar que o início do Supabase no CI não exibe chaves
+        run: bash scripts/ci/test-supabase-start-masked.sh
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
@@ -37,7 +39,10 @@ jobs:
           cache: npm
       - run: npm ci
       # Stack local efêmero do runner; nenhum ambiente remoto é acessado.
-      - run: npx supabase start -x imgproxy,vector,logflare
+      # O script omite a tabela de chaves de `supabase start` e mascara (::add-mask::) os valores sensíveis
+      # antes de qualquer etapa seguinte, inclusive quando o início ou um teste falha.
+      - name: Iniciar Supabase local sem exibir chaves
+        run: bash scripts/ci/supabase-start-masked.sh -x imgproxy,vector,logflare
       - name: Configuração local do cliente (somente URL e chave publicável)
         run: |
           eval "$(npx supabase status -o env | grep -E '^(API_URL|PUBLISHABLE_KEY)=')"

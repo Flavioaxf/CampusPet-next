@@ -1,0 +1,2 @@
+# Scripts de shell executados no runner Linux do CI precisam de LF.
+*.sh text eol=lf

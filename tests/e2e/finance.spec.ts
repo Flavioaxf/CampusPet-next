@@ -98,7 +98,7 @@ test('cancelar o seletor de arquivos mantém o formulário, os campos e os anexo
     }
   });
   await login(page, volunteer.email, volunteer.password);
-  await page.getByRole('link', { name: 'Financeiro' }).click();
+  await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Financeiro' }).click();
   await page.getByRole('button', { name: 'Novo lançamento' }).click();
   const dialog = page.getByRole('dialog', { name: 'Novo lançamento' });
   await dialog.getByLabel('Categoria').selectOption({ label: categories.expense });
@@ -177,7 +177,7 @@ test('inclusão em andamento bloqueia o envio e decide sobre a lista atual', asy
   }));
 
   await login(page, volunteer.email, volunteer.password);
-  await page.getByRole('link', { name: 'Financeiro' }).click();
+  await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Financeiro' }).click();
   await page.getByRole('button', { name: 'Novo lançamento' }).click();
   const dialog = page.getByRole('dialog', { name: 'Novo lançamento' });
   await dialog.getByLabel('Categoria').selectOption({ label: categories.expense });
@@ -235,7 +235,7 @@ test('escolhas sobrepostas do mesmo arquivo incluem uma cópia só', async ({ pa
   await utimes(notaB, sameTime, sameTime);
 
   await login(page, volunteer.email, volunteer.password);
-  await page.getByRole('link', { name: 'Financeiro' }).click();
+  await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Financeiro' }).click();
   await page.getByRole('button', { name: 'Novo lançamento' }).click();
   const dialog = page.getByRole('dialog', { name: 'Novo lançamento' });
   const files = dialog.getByLabel('Comprovantes', { exact: true });
@@ -434,7 +434,7 @@ test('voluntário: JPEG com orientação e GPS e PNG com textos são enviados co
   // PNG indexado (a paleta é indispensável) com texto fictício.
   const indexed = Buffer.from(makeIndexedPng(6, 4, [['tEXt', new TextEncoder().encode('Author\0pessoa ficticia')]]));
 
-  await page.getByRole('link', { name: 'Financeiro' }).click();
+  await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Financeiro' }).click();
   await page.getByRole('button', { name: 'Novo lançamento' }).click();
   const dialog = page.getByRole('dialog', { name: 'Novo lançamento' });
   await dialog.getByLabel('Categoria').selectOption({ label: categories.expense });
@@ -478,7 +478,7 @@ test('falha na preparação: formulário preservado, nada enviado e lançamento 
 }) => {
   const uploaded = await trackUploads(page);
   await login(page, volunteer.email, volunteer.password);
-  await page.getByRole('link', { name: 'Financeiro' }).click();
+  await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Financeiro' }).click();
   await page.getByRole('button', { name: 'Novo lançamento' }).click();
   const dialog = page.getByRole('dialog', { name: 'Novo lançamento' });
   await dialog.getByLabel('Categoria').selectOption({ label: categories.expense });
@@ -526,7 +526,7 @@ test('gestor: cópia limpa e nova tentativa após falha não duplica anexo nem l
       await route.continue();
     }
   });
-  await page.getByRole('link', { name: 'Financeiro' }).click();
+  await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Financeiro' }).click();
   await page.getByRole('button', { name: 'Novo lançamento' }).click();
   const dialog = page.getByRole('dialog', { name: 'Novo lançamento' });
   await dialog.getByLabel('Categoria').selectOption({ label: categories.expense });

@@ -72,7 +72,7 @@ test('gestor configura identidade e seções públicas', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Configurações' })).toBeVisible();
   await page.getByLabel('Nome da instituição').fill(institution);
   await page.getByLabel('Cor principal', { exact: true }).fill('#ffff00');
-  await page.getByRole('button', { name: 'Salvar configurações' }).click();
+  await page.getByRole('button', { name: 'Salvar configurações gerais' }).click();
   await expect(page.getByText('Contraste insuficiente com o branco', { exact: false })).toBeVisible();
   await page.getByLabel('Cor principal', { exact: true }).fill('#1d4ed8');
 
@@ -90,8 +90,8 @@ test('gestor configura identidade e seções públicas', async ({ page }) => {
   await expect(
     page.getByText('Ao salvar, o que visitantes podem ver muda imediatamente.', { exact: false }),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Salvar configurações' }).click();
-  await expect(page.getByText('Configurações salvas.')).toBeVisible();
+  await page.getByRole('button', { name: 'Salvar configurações gerais' }).click();
+  await expect(page.getByText(/Configurações gerais salvas: \d+ alterações/)).toBeVisible();
   // Identidade aplicada ao painel.
   await expect(page.getByRole('complementary').getByText(institution)).toBeVisible();
   // Carregamento completo do portal com a sessão da equipe aberta (a leitura da sessão salva limpa o
@@ -155,8 +155,13 @@ test('equipe recebe a solicitação; portal desligado retira as seções públic
     .getByRole('link', { name: 'Configurações' })
     .click();
   await page.getByRole('checkbox', { name: 'Portal público' }).uncheck();
-  await page.getByRole('button', { name: 'Salvar configurações' }).click();
-  await expect(page.getByText('Configurações salvas.')).toBeVisible();
+  await page.getByRole('button', { name: 'Salvar configurações gerais' }).click();
+  // Desligar o portal inteiro pede confirmação antes de gravar.
+  const confirm = page.getByRole('dialog', { name: 'Desligar o portal público?' });
+  await expect(confirm.getByText('visitantes perdem o acesso', { exact: false })).toBeVisible();
+  await expect(confirm.getByText('A equipe continua acessando o painel', { exact: false })).toBeVisible();
+  await confirm.getByRole('button', { name: 'Desligar o portal e salvar' }).click();
+  await expect(page.getByText('O portal público foi desligado.', { exact: false })).toBeVisible();
 
   const visitor = await browser.newPage();
   await visitor.goto('/');

@@ -127,14 +127,15 @@ test.afterAll(async () => {
   });
 });
 
-test('gestor escolhe a aparência, confere a prévia e publica sem ligar o portal', async ({ page, browser }) => {
+test('gestor escolhe a aparência, confere a prévia e salva sem ligar o portal', async ({ page, browser }) => {
   await login(page);
   await page
     .getByRole('navigation', { name: 'Navegação principal' })
     .getByRole('link', { name: 'Configurações' })
     .click();
-  await expect(page.getByRole('heading', { name: 'Aparência do portal' })).toBeVisible();
-  const card = page;
+  await page.getByRole('tab', { name: 'Modelo e capa' }).click();
+  await expect(page.getByRole('heading', { name: 'Modelo e frase de abertura' })).toBeVisible();
+  const card = page.getByRole('tabpanel', { name: 'Modelo e capa' });
   await expect(card.getByText('O portal está desligado.', { exact: false })).toBeVisible();
 
   await card.getByRole('radio', { name: /Foto em destaque/ }).check();
@@ -142,13 +143,16 @@ test('gestor escolhe a aparência, confere a prévia e publica sem ligar o porta
   await card.getByRole('radio', { name: /Escolher uma foto/ }).check();
   // Radio visualmente oculto: a pessoa clica na miniatura, dentro do rótulo.
   const second = card.getByRole('radio', { name: `Foto 2 de 2 de ${animalName}` });
-  await card.locator('label', { has: second }).click();
+  // `has` procura dentro do rótulo: o seletor interno não pode partir do painel.
+  await card.locator('label', { has: page.getByRole('radio', { name: `Foto 2 de 2 de ${animalName}` }) }).click();
   await expect(second).toBeChecked();
   await card.getByLabel('Enquadramento vertical').fill('30');
   // Prévia montada com o que está na tela, antes de publicar.
   await expect(card.getByRole('figure').filter({ hasText: 'Computador' }).getByText(headline)).toBeAttached();
-  await card.getByRole('button', { name: 'Publicar aparência' }).click();
-  await expect(card.getByText('Aparência publicada.')).toBeVisible();
+  await card.getByRole('button', { name: 'Salvar modelo e capa' }).click();
+  await expect(
+    card.getByText('Modelo e capa salvos (4 alterações). O portal continua desligado para visitantes.'),
+  ).toBeVisible();
 
   const visitor = await browser.newPage();
   await visitor.goto('/');
@@ -188,6 +192,7 @@ test('nova publicação do animal faz a capa voltar à padrão até nova escolha
     .getByRole('navigation', { name: 'Navegação principal' })
     .getByRole('link', { name: 'Configurações' })
     .click();
+  await page.getByRole('tab', { name: 'Modelo e capa' }).click();
   await expect(page.getByText('A foto de capa escolhida deixou de estar pública', { exact: false })).toBeVisible();
   await expect(page.getByRole('radio', { name: /Capa padrão/ })).toBeChecked();
 });

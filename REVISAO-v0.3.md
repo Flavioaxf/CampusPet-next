@@ -57,6 +57,8 @@ Implementação autorizada pelo responsável após a Fase A (modelo Clássico). 
 
 Decisões do responsável (06/12/2026), para a validação local: tabela própria para a aparência, frase de até 60 caracteres e preparo da capa com o portal desligado aprovados; correções do terceiro ciclo do Codex aceitas **sem nova revisão independente**. Numeração: proposta como B-21 e renumerada para B-23, porque B-21 e B-22 já identificam outras correções em `fix/validacao-imagens-servidor`. A exposição do identificador interno do animal no caminho dos links de fotos públicas fica registrada como C-14, para avaliação na E7.
 
+Configurações em duas abas (06/12/2026, pedido do responsável, sem mudança no banco, nas permissões ou nas regras de publicação): "Configurações gerais" e "Modelo e capa", cada uma com o próprio botão de salvar, barra de alterações não salvas, marca de pendência por aba, confirmação ao desligar o portal e mensagens específicas após a confirmação do servidor. Codex: três ciclos. O responsável aceitou as correções do terceiro ciclo e o ajuste das abas no celular **sem nova revisão independente**. A bateria completa no Supabase isolado (pgTAP, integração e E2E) foi executada antes desse último ajuste visual; depois dele, foram repetidos os testes unitários e os E2E das abas e da aparência.
+
 | Ponto | Tratamento | Documentos |
 |---|---|---|
 | Limite da personalização | Opções predefinidas na aparência do portal; estrutura, tipografia, componentes e ordem das seções continuam padronizados. | 01 §6.7/§10, 06 §4/§6 |

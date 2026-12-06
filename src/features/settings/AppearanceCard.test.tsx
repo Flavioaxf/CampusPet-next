@@ -83,9 +83,22 @@ describe('AppearanceCard (B-23)', () => {
     expect(screen.getByText(/deixou de estar pública/)).toBeInTheDocument();
   });
 
-  it('republicação com o painel aberto exige nova escolha antes de publicar', async () => {
+  it('sem alterações na tela, republicação volta à capa padrão com aviso', () => {
     const view = renderCard();
-    // A lista é relida e traz a mesma foto numa versão nova da publicação.
+    state.candidates = [candidate(2)];
+    view.rerender(
+      <MemoryRouter>
+        <AppearanceCard settings={settings} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('radio', { name: /Capa padrão/ })).toBeChecked();
+    expect(screen.getByText(/deixou de estar pública/)).toBeInTheDocument();
+  });
+
+  it('republicação com alterações em andamento exige nova escolha antes de salvar', async () => {
+    const view = renderCard();
+    // Há uma alteração em andamento quando a lista é relida com a foto numa versão nova da publicação.
+    fireEvent.change(screen.getByLabelText(/Frase de abertura/), { target: { value: 'Frase fictícia' } });
     state.candidates = [candidate(2)];
     view.rerender(
       <MemoryRouter>
@@ -94,14 +107,14 @@ describe('AppearanceCard (B-23)', () => {
     );
     const radio = screen.getByRole('radio', { name: 'Foto 1 de 1 de Luna' });
     expect(radio).not.toBeChecked();
-    fireEvent.click(screen.getByRole('button', { name: 'Publicar aparência' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar modelo e capa' }));
     expect(mutateAsync).not.toHaveBeenCalled();
     expect(screen.getAllByText(/A publicação da foto escolhida mudou/).length).toBeGreaterThan(0);
 
     fireEvent.click(radio);
     expect(radio).toBeChecked();
-    fireEvent.click(screen.getByRole('button', { name: 'Publicar aparência' }));
-    await screen.findByText('Aparência publicada.');
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar modelo e capa' }));
+    await screen.findByText('Modelo e capa salvos (2 alterações).');
     expect(mutateAsync).toHaveBeenCalledWith({
       version: 2,
       appearance: expect.objectContaining({ cover_mode: 'photo', cover_publication_version: 2 }),

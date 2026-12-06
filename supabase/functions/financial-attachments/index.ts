@@ -11,7 +11,7 @@
 // - Compensação igual à das fotos: só recusa conhecida do registro remove o objeto enviado.
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 import { shouldRemoveAfterRegisterError } from '../_shared/compensation.ts';
-import { inspectImage } from '../_shared/image.ts';
+import { validateImage } from '../_shared/image.ts';
 import { inspectPdf, MAX_PDF_BYTES } from '../_shared/pdf.ts';
 import { parseAllowedOrigins } from '../_shared/origins.ts';
 
@@ -77,7 +77,7 @@ async function readLimited(req: Request, limit: number): Promise<Uint8Array | 't
 
 type Checked = { ok: true; mime: string; ext: string } | { ok: false; error: string; status: number };
 
-function checkFile(bytes: Uint8Array): Checked {
+async function checkFile(bytes: Uint8Array): Promise<Checked> {
   if (bytes.length > MAX_ATTACHMENT_BYTES) return { ok: false, error: 'attachment_too_large', status: 413 };
   if (bytes.length >= 5 && new TextDecoder('latin1').decode(bytes.subarray(0, 5)) === '%PDF-') {
     const pdf = inspectPdf(bytes, MAX_ATTACHMENT_BYTES);
@@ -85,7 +85,8 @@ function checkFile(bytes: Uint8Array): Checked {
       ? { ok: true, mime: 'application/pdf', ext: 'pdf' }
       : { ok: false, error: `attachment_${pdf.error}`, status: pdf.error === 'too_large' ? 413 : 400 };
   }
-  const image = inspectImage(bytes, MAX_ATTACHMENT_BYTES);
+  // Contêiner e dados da imagem (sem bytes livres), antes de armazenar qualquer coisa.
+  const image = await validateImage(bytes, MAX_ATTACHMENT_BYTES);
   return image.ok
     ? { ok: true, mime: image.info.mime, ext: image.info.ext }
     : { ok: false, error: `attachment_${image.error}`, status: image.error === 'too_large' ? 413 : 400 };
@@ -165,7 +166,7 @@ Deno.serve(async (req) => {
   if (!(file instanceof File)) return reply(origin, 400, { error: 'invalid_request' });
   if (file.size > MAX_ATTACHMENT_BYTES) return reply(origin, 413, { error: 'attachment_too_large' });
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const check = checkFile(bytes);
+  const check = await checkFile(bytes);
   if (!check.ok) return reply(origin, check.status, { error: check.error });
 
   const path = `${crypto.randomUUID()}.${check.ext}`;

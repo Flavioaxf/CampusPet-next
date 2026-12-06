@@ -10,7 +10,7 @@
 //   para a limpeza de órfãos, pois o registro pode ter sido efetivado. Órfãos nunca são servidos (a leitura exige registro).
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 import { shouldRemoveAfterRegisterError } from '../_shared/compensation.ts';
-import { inspectImage, MAX_IMAGE_BYTES } from '../_shared/image.ts';
+import { MAX_IMAGE_BYTES, validateImage } from '../_shared/image.ts';
 import { parseAllowedOrigins } from '../_shared/origins.ts';
 
 const BUCKET = 'animal-photos';
@@ -120,7 +120,8 @@ Deno.serve(async (req) => {
 
   if (file.size > MAX_IMAGE_BYTES) return reply(origin, 413, { error: 'photo_too_large' });
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const check = inspectImage(bytes);
+  // Contêiner e dados da imagem (sem bytes livres), antes de armazenar qualquer coisa.
+  const check = await validateImage(bytes);
   if (!check.ok) {
     return reply(origin, check.error === 'too_large' ? 413 : 400, {
       error: check.error === 'too_large' ? 'photo_too_large' : `photo_${check.error}`,

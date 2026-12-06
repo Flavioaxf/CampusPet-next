@@ -202,8 +202,26 @@ export type Database = {
               "age_group": string,"coat": string,"description": string,"form_available": boolean,"photo_count": number,"public_name": string,"publication_id": string,"sex": string,"species": string,"whatsapp_number": string
             }[]
                            },
+"portal_appearance_get":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "cover_mode": string,"cover_photo_id": string,"cover_publication_id": string,"cover_publication_version": number,"cover_valid": boolean,"focus_y": number,"headline": string,"model": string,"updated_at": string,"updated_by_name": string,"version": number
+            }[]
+                           },
+"portal_appearance_update":
+{ Args: { "p_appearance": Json,"p_expected_version": number }; Returns: number
+                           },
 "portal_config":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"portal_cover_candidates":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "photo_id": string,"public_name": string,"publication_id": string,"publication_version": number,"sort_order": number
+            }[]
+                           },
+"portal_cover_path":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "appearance_version": number,"object_path": string,"publication_id": string,"revision": string
+            }[]
                            },
 "portal_interest_receive":
 { Args: { "p_contact_name": string,"p_email": string,"p_message": string,"p_notice_version": string,"p_phone": string,"p_publication_id": string,"p_request_key": string }; Returns: Json

@@ -1,13 +1,52 @@
 @import 'tailwindcss';
 
-/* Tokens neutros (marca padrão). A identidade institucional configurável chega na E5. */
+/*
+ * Tema claro (escolhido antes da E6): fundo creme, destaque terracota e títulos do portal em serifa.
+ * As cores configuradas pela instituição (E5) substituem os tons brand-* em tempo de execução
+ * (`applyBrandTheme`); todos os pares abaixo têm contraste de pelo menos 4,5:1.
+ */
 @theme {
-  --color-brand-50: #eef7f3;
-  --color-brand-100: #d5ebe1;
-  --color-brand-600: #1f6f52;
-  --color-brand-700: #185a42;
-  --color-brand-800: #134734;
+  --color-brand-50: #faf1ea;
+  --color-brand-100: #f3e6d8;
+  --color-brand-600: #a54024;
+  --color-brand-700: #a54024;
+  --color-brand-800: #7d2f1a;
+  /* Tom mais fechado da cor secundária (rodapé do portal); acompanha a cor configurada e, por
+     escurecer uma cor já validada (4,5:1), mantém ou aumenta o contraste com o branco. */
+  --color-brand-900: color-mix(in srgb, var(--color-brand-800) 70%, black);
+  --color-canvas: #faf8f1;
+  --color-wash: #f3e6d8;
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-serif: Georgia, 'Times New Roman', serif;
+
+  /*
+   * Animações discretas do portal (até 400 ms, sem piscar nem paralaxe). Sempre usadas com o
+   * prefixo `motion-safe:`: com preferência por menos movimento, nada se move e o conteúdo já
+   * aparece no estado final.
+   */
+  --animate-fade-up: fade-up 400ms ease-out both;
+  --animate-menu-in: menu-in 200ms ease-out both;
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
 }
 
 @layer base {
@@ -15,9 +54,17 @@
     color-scheme: light;
   }
   body {
-    @apply bg-slate-50 text-slate-900 antialiased;
+    @apply bg-canvas text-slate-900 antialiased;
   }
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-brand-600;
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
   }
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Alert, Badge, Card, Spinner } from '@/components/ui/feedback';
 import { Field, Input, Select } from '@/components/ui/form';
@@ -13,7 +13,8 @@ import {
   ADOPTION_STATUS_LABEL,
   REQUEST_STATUS_LABEL,
   requestTransitions,
-  TRANSITION_ACTION_LABEL,
+  transitionActionLabel,
+  transitionConsequence,
   transitionNeedsReason,
 } from './labels';
 
@@ -58,7 +59,18 @@ export function AdoptionsPage() {
   );
 }
 
-export function RequestsView({ animalId }: { animalId?: string }) {
+/**
+ * Pedidos de interesse. No pedido aprovado, a ação principal é registrar a adoção com aquela pessoa
+ * (gestor) ou enviá-la para aprovação (voluntário): na ficha do animal, `onAdopt` abre o formulário
+ * já vinculado ao pedido; fora dela, o botão leva à ficha com o pedido escolhido.
+ */
+export function RequestsView({
+  animalId,
+  onAdopt,
+}: {
+  animalId?: string;
+  onAdopt?: (row: AdoptionRequestRow) => void;
+}) {
   const { data: profile } = useProfile();
   const isManager = profile?.role === 'manager';
   const [status, setStatus] = useState(animalId ? '' : 'received');
@@ -131,10 +143,29 @@ export function RequestsView({ animalId }: { animalId?: string }) {
                   </p>
                   {row.message && <p className="whitespace-pre-wrap text-sm">{row.message}</p>}
                   {row.decision_reason && <p className="text-sm text-slate-600">Motivo: {row.decision_reason}</p>}
+                  {row.status === 'approved' && (
+                    <p className="text-sm text-slate-700">
+                      Pedido aprovado. O animal continua na vitrine até a adoção ser registrada.
+                    </p>
+                  )}
                   <div className="flex flex-wrap gap-2">
+                    {row.status === 'approved' &&
+                      (onAdopt ? (
+                        <Button size="sm" onClick={() => onAdopt(row)}>
+                          {adoptLabel(isManager)}
+                        </Button>
+                      ) : (
+                        <Link
+                          to={`/app/animais/${row.animal_id}`}
+                          state={{ tab: 'situacao', adoptRequestId: row.id }}
+                          className={buttonVariants({ size: 'sm' })}
+                        >
+                          {adoptLabel(isManager)}
+                        </Link>
+                      ))}
                     {requestTransitions(row.status, isManager).map((to) => (
                       <Button key={to} size="sm" variant="outline" onClick={() => setIntent({ row, to })}>
-                        {TRANSITION_ACTION_LABEL[to]}
+                        {transitionActionLabel(row.status, to)}
                       </Button>
                     ))}
                   </div>
@@ -156,6 +187,9 @@ export function RequestsView({ animalId }: { animalId?: string }) {
   );
 }
 
+const adoptLabel = (isManager: boolean) =>
+  isManager ? 'Registrar adoção com esta pessoa' : 'Enviar adoção para aprovação';
+
 function TransitionDialog({
   intent,
   onClose,
@@ -173,8 +207,8 @@ function TransitionDialog({
   return (
     <Dialog
       open
-      title={TRANSITION_ACTION_LABEL[to] ?? 'Alterar solicitação'}
-      description={`Solicitação de ${row.contact_name ?? 'contato removido'}: ${REQUEST_STATUS_LABEL[row.status]} → ${REQUEST_STATUS_LABEL[to]}.`}
+      title={transitionActionLabel(row.status, to)}
+      description={`Pedido de ${row.contact_name ?? 'contato removido'}: ${REQUEST_STATUS_LABEL[row.status]} → ${REQUEST_STATUS_LABEL[to]}. ${transitionConsequence(row.status, to)}`}
       onClose={onClose}
     >
       <form

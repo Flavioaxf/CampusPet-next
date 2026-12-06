@@ -25,9 +25,18 @@ export function createQueryClient(onSessionInvalid: SessionInvalidHandler) {
   });
 }
 
-/** Cancela consultas pendentes e remove todo o cache (logout, troca de usuário, sessão inválida). */
+/**
+ * Cancela consultas pendentes e remove todo o cache (logout, troca de usuário, sessão inválida).
+ * A remoção é síncrona: esperar o cancelamento antes de limpar deixava uma brecha em que a tela
+ * seguinte (ex.: o painel logo após o login) iniciava uma consulta que em seguida era apagada,
+ * e a tela ficava em "Carregando…" para sempre.
+ */
 export async function resetQueryCache(client: QueryClient) {
-  await client.cancelQueries();
+  const cancelled = client
+    .getQueryCache()
+    .getAll()
+    .map((query) => query.cancel({ revert: true }));
   client.getMutationCache().clear();
   client.clear();
+  await Promise.all(cancelled);
 }

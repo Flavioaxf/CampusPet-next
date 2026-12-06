@@ -44,16 +44,16 @@ test.beforeAll(async () => {
 
 test('gestor cadastra, edita, registra e corrige saúde, envia foto e consulta auditoria', async ({ page }) => {
   await loginAndWait(page, managerEmail(), managerPassword());
-  await page.getByRole('link', { name: 'Animais' }).click();
+  await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Animais' }).click();
   await page.getByRole('link', { name: 'Cadastrar animal' }).click();
 
   // Validação: nome obrigatório.
-  await page.getByRole('button', { name: 'Cadastrar' }).click();
+  await page.getByRole('button', { name: 'Cadastrar', exact: true }).click();
   await expect(page.getByLabel('Nome ou identificação provisória')).toHaveAttribute('aria-invalid', 'true');
 
   await page.getByLabel('Nome ou identificação provisória').fill(animalName);
   await page.getByLabel('Espécie').selectOption('cat');
-  await page.getByRole('button', { name: 'Cadastrar' }).click();
+  await page.getByRole('button', { name: 'Cadastrar', exact: true }).click();
   await expect(page.getByText('Animal cadastrado.')).toBeVisible();
   await expect(page.getByRole('heading', { name: animalName })).toBeVisible();
   await expect(page.getByText('Indisponível para adoção')).toBeVisible();
@@ -106,7 +106,7 @@ test('gestor cadastra, edita, registra e corrige saúde, envia foto e consulta a
   await expect(img).toHaveAttribute('src', /^blob:/);
 
   // Auditoria do gestor filtrada por tipo.
-  await page.getByRole('link', { name: 'Auditoria' }).click();
+  await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Auditoria' }).click();
   await page.getByLabel('Tipo de registro').selectOption('health_event');
   await page.getByRole('button', { name: 'Filtrar' }).click();
   await expect(page.getByText('Evento de saúde corrigido')).toBeVisible();
@@ -115,8 +115,10 @@ test('gestor cadastra, edita, registra e corrige saúde, envia foto e consulta a
 
 test('voluntário consulta e registra, mas não arquiva nem acessa auditoria', async ({ page }) => {
   await loginAndWait(page, volunteer.email, volunteer.password);
-  await expect(page.getByRole('link', { name: 'Auditoria' })).toHaveCount(0);
-  await page.getByRole('link', { name: 'Animais' }).click();
+  await expect(
+    page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Auditoria' }),
+  ).toHaveCount(0);
+  await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Animais' }).click();
   await page.getByLabel('Nome ou identificação').fill(animalName);
   await page.getByRole('button', { name: 'Filtrar' }).click();
   await page.getByRole('link', { name: new RegExp(animalName) }).click();
@@ -155,7 +157,7 @@ test('edição aberta não sobrescreve alteração concorrente', async ({ browse
   await second.clock.install();
   for (const p of [first, second]) {
     await loginAndWait(p, managerEmail(), managerPassword());
-    await p.getByRole('link', { name: 'Animais' }).click();
+    await p.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Animais' }).click();
     await p.getByRole('link', { name: new RegExp(animalName) }).click();
     await p.getByRole('button', { name: 'Editar dados' }).click();
   }
@@ -184,7 +186,7 @@ test('diálogo de arquivamento não se inverte após arquivamento concorrente', 
   await second.clock.install();
   for (const p of [first, second]) {
     await loginAndWait(p, managerEmail(), managerPassword());
-    await p.getByRole('link', { name: 'Animais' }).click();
+    await p.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Animais' }).click();
     await p.getByRole('link', { name: new RegExp(animalName) }).click();
   }
   await second.getByRole('button', { name: 'Arquivar' }).click();
@@ -220,7 +222,7 @@ test('diálogo de arquivamento aberto recusa versão superada por edição conco
   await second.clock.install();
   for (const p of [first, second]) {
     await loginAndWait(p, managerEmail(), managerPassword());
-    await p.getByRole('link', { name: 'Animais' }).click();
+    await p.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Animais' }).click();
     await p.getByRole('link', { name: new RegExp(animalName) }).click();
   }
   await second.getByRole('button', { name: 'Arquivar' }).click();
@@ -245,7 +247,7 @@ test('diálogo de arquivamento aberto recusa versão superada por edição conco
 
 test('gestor arquiva com motivo; registro fica somente leitura', async ({ page }) => {
   await loginAndWait(page, managerEmail(), managerPassword());
-  await page.getByRole('link', { name: 'Animais' }).click();
+  await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Animais' }).click();
   await page.getByRole('link', { name: new RegExp(animalName) }).click();
   await page.getByRole('button', { name: 'Arquivar' }).click();
   const dialog = page.getByRole('dialog');

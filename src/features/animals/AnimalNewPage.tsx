@@ -26,12 +26,16 @@ export function AnimalNewPage() {
         <AnimalForm
           defaultValues={EMPTY_ANIMAL}
           submitLabel="Cadastrar"
+          secondaryLabel="Cadastrar e adicionar fotos"
           onCancel={() => navigate('/app/animais')}
-          onSubmit={async (values) => {
+          onSubmit={async (values, withPhotos) => {
             setError(null);
             try {
               const id = await create.mutateAsync(values);
-              navigate(`/app/animais/${id}`, { replace: true, state: { created: true } });
+              navigate(`/app/animais/${id}`, {
+                replace: true,
+                state: { created: true, tab: withPhotos ? 'fotos' : undefined },
+              });
             } catch (err) {
               setError(toAppError(err).message);
             }

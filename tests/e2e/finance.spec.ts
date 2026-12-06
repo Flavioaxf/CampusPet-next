@@ -54,7 +54,7 @@ test.beforeAll(async () => {
 
 test('voluntário propõe despesa com comprovante; valor validado no cliente', async ({ page }) => {
   await login(page, volunteer.email, volunteer.password);
-  await page.getByRole('link', { name: 'Financeiro' }).click();
+  await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Financeiro' }).click();
   await expect(page.getByRole('heading', { name: 'Financeiro' })).toBeVisible();
   // Voluntário não vê totais nem categorias.
   await expect(page.getByRole('tab', { name: 'Resumo' })).toHaveCount(0);
@@ -260,7 +260,7 @@ test('escolhas sobrepostas do mesmo arquivo incluem uma cópia só', async ({ pa
 
 test('gestor confere comprovante, aprova, estorna e vê totais sem materiais', async ({ page }) => {
   await login(page, managerEmail(), managerPassword());
-  await page.getByRole('link', { name: 'Pendências' }).click();
+  await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Pendências' }).click();
   const item = page.getByRole('listitem').filter({ hasText: `Enviada por ${volunteerName}` });
   await item.getByRole('button', { name: 'Ver detalhes' }).click();
   const dialog = page.getByRole('dialog', { name: 'Detalhe da pendência' });
@@ -272,7 +272,7 @@ test('gestor confere comprovante, aprova, estorna e vê totais sem materiais', a
   await dialog.getByRole('button', { name: 'Aprovar' }).click();
   await expect(page.getByText('Pendência aprovada e efetivada.')).toBeVisible();
 
-  await page.getByRole('link', { name: 'Financeiro' }).click();
+  await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Financeiro' }).click();
   const entry = page.getByRole('listitem').filter({ hasText: 'Consulta veterinária (fictícia)' });
   await expect(entry.getByText('R$ 1.234,56')).toBeVisible();
   await expect(entry.getByText(`Registrado por ${volunteerName}, confirmado por`, { exact: false })).toBeVisible();

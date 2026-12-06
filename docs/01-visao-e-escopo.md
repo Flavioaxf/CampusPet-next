@@ -113,8 +113,9 @@ As seções e os canais de interesse serão configuráveis. O portal não exibir
 - Configurar nome, logotipo, cores, descrição e contatos da instituição sem modificar o código-fonte.
 - Habilitar ou desabilitar o portal e as funcionalidades públicas previstas, respeitando suas dependências.
 - Aplicar a identidade institucional às interfaces e à experiência de instalação da PWA, dentro dos limites de suporte de cada navegador e plataforma.
+- Escolher a aparência do portal público entre opções predefinidas (B-23): modelo da capa, frase de abertura, foto de capa entre as já públicas na vitrine e enquadramento vertical, com prévia no celular e no computador antes de publicar.
 
-A personalização não será um construtor de sites ou de temas livres. A estrutura, a tipografia e os componentes serão padronizados; a escolha de cores deverá preservar legibilidade e contraste.
+A personalização não será um construtor de sites ou de temas livres. A estrutura, a tipografia, os componentes e a ordem das seções serão padronizados; a escolha de cores deverá preservar legibilidade e contraste. A aparência do portal se limita às opções predefinidas: não há editor livre, envio de capas próprias, reorganização de seções nem tema escuro.
 
 ## 7. Fora do escopo inicial
 
@@ -174,7 +175,7 @@ O objetivo é entregar um MVP demonstrável com os fluxos essenciais integrados.
 - [ ] O portal exibe somente os animais e informações autorizados; a solicitação de interesse pode ser recebida pelo formulário, e a adoção efetivada retira o animal da vitrine.
 - [ ] Dados privados e funcionalidades públicas desativadas não podem ser acessados anonimamente pela API ou pelo armazenamento.
 - [ ] Dashboard e relatórios refletem os registros efetivos e permitem as consultas mínimas previstas.
-- [ ] Nome, logotipo, cores, contatos e seções públicas podem ser configurados pelo gestor.
+- [ ] Nome, logotipo, cores, contatos, seções públicas e aparência do portal (opções predefinidas) podem ser configurados pelo gestor.
 - [ ] A aplicação funciona em tamanhos de tela distintos e pode ser instalada como PWA em ao menos um ambiente compatível documentado.
 
 O cumprimento integral dependerá da implementação, dos testes e da infraestrutura disponível. O marco de 20/12/2026 é uma meta de entrega, não uma garantia de prontidão para produção. Uma implantação com dados reais deverá passar por validação de segurança, privacidade e operação, além de verificação de direitos de distribuição.

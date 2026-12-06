@@ -1,19 +1,22 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
-import { Alert, Card } from '@/components/ui/feedback';
+import { Alert, Card, Spinner } from '@/components/ui/feedback';
 import { Field, Input, Select, Textarea } from '@/components/ui/form';
 import {
   useAdoptionRequests,
+  useApprovedRequest,
   useConfirmAdoption,
   useConfirmDeath,
   useIntentKey,
   useLiftSuspension,
   usePublication,
   useSubmitApproval,
+  type AdoptionRequestRow,
 } from '@/features/approvals/api';
 import { AdoptionsView, RequestsView } from '@/features/approvals/AdoptionsPage';
 import { toAppError } from '@/lib/errors';
+import { useFirstValue } from '@/lib/use-first-value';
 import type { AnimalDetail } from './api';
 import { institutionToday } from './labels';
 
@@ -23,8 +26,22 @@ type Feedback = { tone: 'success' | 'error'; text: string } | null;
  * Situação do animal: óbito e adoção (RF-05, RF-08), suspensão preventiva (RN-06), interesses e
  * adoções. Gestor efetiva diretamente; voluntário envia proposta à central de pendências.
  */
-export function SituationTab({ animal, isManager }: { animal: AnimalDetail; isManager: boolean }) {
-  const [form, setForm] = useState<'none' | 'death' | 'adoption' | 'lift'>('none');
+export function SituationTab({
+  animal,
+  isManager,
+  adoptRequestId,
+}: {
+  animal: AnimalDetail;
+  isManager: boolean;
+  /** Pedido aprovado escolhido na página de adoções: abre o registro já vinculado a ele. */
+  adoptRequestId?: string;
+}) {
+  const [form, setForm] = useState<'none' | 'death' | 'adoption' | 'lift'>(adoptRequestId ? 'adoption' : 'none');
+  // Pedido escolhido para a adoção: a linha inteira quando vem da lista desta ficha; só o id quando a
+  // ficha foi aberta a partir de outra tela.
+  const [chosen, setChosen] = useState<{ row?: AdoptionRequestRow; id?: string } | null>(
+    adoptRequestId ? { id: adoptRequestId } : null,
+  );
   const [feedback, setFeedback] = useState<Feedback>(null);
   const pub = usePublication(animal.id);
   const active = animal.care_status === 'in_care' && animal.archived_at === null;
@@ -54,7 +71,13 @@ export function SituationTab({ animal, isManager }: { animal: AnimalDetail; isMa
               : 'Sua proposta vai para a central de pendências; nada é efetivado antes da decisão do gestor.'}
           </p>
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => setForm('adoption')}>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setChosen(null);
+                setForm('adoption');
+              }}
+            >
               {isManager ? 'Registrar adoção' : 'Propor adoção'}
             </Button>
             <Button variant="outline" onClick={() => setForm('death')}>
@@ -72,14 +95,33 @@ export function SituationTab({ animal, isManager }: { animal: AnimalDetail; isMa
       {form === 'death' && (
         <DeathForm animalId={animal.id} isManager={isManager} onCancel={() => setForm('none')} onDone={done} />
       )}
-      {form === 'adoption' && (
-        <AdoptionForm animalId={animal.id} isManager={isManager} onCancel={() => setForm('none')} onDone={done} />
+      {form === 'adoption' && active && (
+        <AdoptionForm
+          key={chosen?.row?.id ?? chosen?.id ?? 'livre'}
+          animalId={animal.id}
+          isManager={isManager}
+          chosen={chosen}
+          onUnlink={() => setChosen(null)}
+          onCancel={() => setForm('none')}
+          onDone={done}
+        />
       )}
       {form === 'lift' && <LiftForm animal={animal} onCancel={() => setForm('none')} onDone={done} />}
 
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Solicitações de interesse</h2>
-        <RequestsView animalId={animal.id} />
+        <RequestsView
+          animalId={animal.id}
+          onAdopt={
+            active
+              ? (row: AdoptionRequestRow) => {
+                  setChosen({ row });
+                  setForm('adoption');
+                  window.scrollTo({ top: 0 });
+                }
+              : undefined
+          }
+        />
       </section>
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Adoções</h2>
@@ -131,6 +173,11 @@ function DeathForm({ animalId, isManager, onCancel, onDone }: FormProps) {
         }}
       >
         <h3 className="font-semibold">{isManager ? 'Registrar óbito' : 'Comunicar óbito'}</h3>
+        <p className="text-sm text-slate-700">
+          {isManager
+            ? 'O óbito é uma situação final: ao confirmar, o animal sai da vitrine e os pedidos de interesse abertos são encerrados. Não é o mesmo que arquivar o registro.'
+            : 'O gestor decide. Ao enviar, a exposição pública fica suspensa até a decisão. Não é o mesmo que arquivar o registro.'}
+        </p>
         <Field label="Data do óbito" hint="Não pode ser futura.">
           {(p) => (
             <Input
@@ -172,13 +219,91 @@ function DeathForm({ animalId, isManager, onCancel, onDone }: FormProps) {
   );
 }
 
-function AdoptionForm({ animalId, isManager, onCancel, onDone }: FormProps) {
-  const approved = useAdoptionRequests({ status: 'approved', animalId, page: 0 });
+type Origin = '' | 'external' | { id: string; version: number; label: string };
+
+const requestOrigin = (r: AdoptionRequestRow): Origin => ({
+  id: r.id,
+  version: r.version,
+  label: `Solicitação aprovada de ${r.contact_name ?? 'contato removido'}`,
+});
+
+function AdoptionForm({
+  chosen,
+  onUnlink,
+  ...props
+}: FormProps & { chosen: { row?: AdoptionRequestRow; id?: string } | null; onUnlink: () => void }) {
+  const approved = useAdoptionRequests({ status: 'approved', animalId: props.animalId, page: 0 });
+  // Com só o id, o pedido é procurado em todas as páginas; nunca se abre sem vínculo em silêncio.
+  const lookup = useApprovedRequest(props.animalId, chosen?.row ? undefined : chosen?.id);
+  // Fixado na primeira resolução: invalidações depois de um envio (com ou sem erro) não desmontam o
+  // formulário; o servidor recusa por versão se o pedido tiver mudado, e o erro aparece nos campos.
+  const resolved = useFirstValue(lookup.data);
+  // Só a resolução inicial bloqueia: depois de aberto, o formulário (e o que já foi digitado) não é
+  // desmontado por reconsultas.
+  if (chosen && !chosen.row && !resolved && lookup.data === undefined) {
+    if (lookup.isError) {
+      return (
+        <LookupProblem
+          text="Não foi possível confirmar o pedido escolhido."
+          onRetry={() => void lookup.refetch()}
+          {...props}
+        />
+      );
+    }
+    return <Spinner label="Carregando pedido…" />;
+  }
+  if (chosen && !chosen.row && !resolved && lookup.data === null) {
+    return (
+      <LookupProblem
+        text="Não encontramos este pedido entre os aprovados. Ele pode ter mudado de situação; tente de novo ou confira as solicitações abaixo."
+        onRetry={() => void lookup.refetch()}
+        onUnlink={onUnlink}
+        {...props}
+      />
+    );
+  }
+  // O pedido escolhido é fixado (id e versão observada) ao abrir o formulário.
+  const initial = chosen?.row ?? resolved;
+  return <AdoptionFormFields {...props} approved={approved} initial={initial} />;
+}
+
+function LookupProblem({
+  text,
+  onRetry,
+  onUnlink,
+  onCancel,
+}: Pick<FormProps, 'onCancel'> & { text: string; onRetry: () => void; onUnlink?: () => void }) {
+  return (
+    <Card className="space-y-3">
+      <Alert tone="error">{text}</Alert>
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button variant="outline" onClick={onCancel}>
+          Cancelar
+        </Button>
+        {onUnlink && (
+          <Button variant="outline" onClick={onUnlink}>
+            Escolher a origem
+          </Button>
+        )}
+        <Button onClick={onRetry}>Tentar novamente</Button>
+      </div>
+    </Card>
+  );
+}
+
+function AdoptionFormFields({
+  animalId,
+  isManager,
+  onCancel,
+  onDone,
+  approved,
+  initial,
+}: FormProps & { approved: ReturnType<typeof useAdoptionRequests>; initial?: AdoptionRequestRow }) {
   // Origem escolhida explicitamente; a solicitação é fixada (id e versão observada) no momento da
   // escolha, sem ser resolvida de novo na lista em cache ao enviar (04 §4.1).
-  const [origin, setOrigin] = useState<'' | 'external' | { id: string; version: number; label: string }>('');
-  const [name, setName] = useState('');
-  const [contact, setContact] = useState('');
+  const [origin, setOrigin] = useState<Origin>(initial ? requestOrigin(initial) : '');
+  const [name, setName] = useState(initial?.contact_name ?? '');
+  const [contact, setContact] = useState(initial?.email ?? initial?.phone ?? '');
   const [effectiveOn, setEffectiveOn] = useState(institutionToday());
   const [error, setError] = useState<string | null>(null);
   const confirm = useConfirmAdoption(animalId);
@@ -245,8 +370,7 @@ function AdoptionForm({ animalId, isManager, onCancel, onDone }: FormProps) {
                 }
                 const r = requests.find((x) => x.id === value);
                 if (!r) return;
-                const label = `Solicitação aprovada de ${r.contact_name ?? 'contato removido'}`;
-                setOrigin({ id: r.id, version: r.version, label });
+                setOrigin(requestOrigin(r));
                 setName(r.contact_name ?? '');
                 setContact(r.email ?? r.phone ?? '');
               }}
@@ -284,6 +408,11 @@ function AdoptionForm({ animalId, isManager, onCancel, onDone }: FormProps) {
             )}
           </Field>
         </div>
+        <Alert>
+          {isManager
+            ? 'Ao confirmar, o animal sai da vitrine, os demais pedidos em aberto são encerrados e a adoção não pode ser desfeita por esta tela.'
+            : 'O gestor precisa aprovar. Até lá, o animal continua na vitrine e nada é efetivado.'}
+        </Alert>
         {error && <Alert tone="error">{error}</Alert>}
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="outline" onClick={onCancel}>

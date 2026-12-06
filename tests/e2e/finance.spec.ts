@@ -1,11 +1,17 @@
+import { mkdir, utimes, writeFile } from 'node:fs/promises';
+import { dirname } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import {
+  adminClient,
   createAuthUser,
   readLocalEnv,
   signedInClient,
   syntheticEmail,
   syntheticPassword,
 } from '../support/local-supabase';
+import { inspectImage } from '../../supabase/functions/_shared/image';
+import { makeIndexedPng, makeJpeg, makePng } from '../support/images';
+import { localSql } from '../support/local-sql';
 import { makePdfText } from '../support/pdf';
 
 const env = readLocalEnv();
@@ -74,6 +80,184 @@ test('voluntário propõe despesa com comprovante; valor validado no cliente', a
   await expect(page.getByText('Nenhum lançamento confirmado encontrado.')).toBeVisible();
 });
 
+// Regressão: fechar o seletor de arquivos sem escolher fechava o formulário inteiro. O diálogo
+// nativo do sistema não é automatizável; simula-se o evento que o navegador dispara ao cancelá-lo
+// (`cancel` no campo de arquivo, com propagação, conforme a especificação HTML). A conferência com
+// o seletor real do Windows/Edge fica no roteiro manual.
+test('cancelar o seletor de arquivos mantém o formulário, os campos e os anexos', async ({ page }, testInfo) => {
+  // Arquivos em disco: como no seletor real, o mesmo arquivo mantém nome, tamanho e data.
+  const fileA = testInfo.outputPath('recibo-a.pdf');
+  const fileB = testInfo.outputPath('recibo-b.pdf');
+  await mkdir(dirname(fileA), { recursive: true });
+  await writeFile(fileA, receipt);
+  await writeFile(fileB, Buffer.from(makePdfText('/Lang(pt-BR)')));
+  const uploads: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && request.url().includes('/functions/v1/financial-attachments')) {
+      uploads.push(request.url());
+    }
+  });
+  await login(page, volunteer.email, volunteer.password);
+  await page.getByRole('link', { name: 'Financeiro' }).click();
+  await page.getByRole('button', { name: 'Novo lançamento' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Novo lançamento' });
+  await dialog.getByLabel('Categoria').selectOption({ label: categories.expense });
+  await dialog.getByLabel('Descrição').fill('Rascunho que não pode se perder (fictício)');
+  await dialog.getByLabel('Valor (R$)').fill('80,00');
+  const files = dialog.getByLabel('Comprovantes', { exact: true });
+  const cancelPicker = () =>
+    files.evaluate((input) => input.dispatchEvent(new Event('cancel', { bubbles: true, cancelable: true })));
+  const chosen = dialog.getByRole('list', { name: 'Comprovantes escolhidos' });
+
+  // 1. Cancelar sem seleção prévia.
+  await cancelPicker();
+  await expect(dialog).toBeVisible();
+  await expect(files).toBeFocused();
+  await expect(dialog.getByLabel('Descrição')).toHaveValue('Rascunho que não pode se perder (fictício)');
+
+  // 2. Cancelar com anexo anterior: o anexo continua na lista.
+  await files.setInputFiles(fileA);
+  await expect(chosen.getByRole('listitem')).toHaveCount(1);
+  await cancelPicker();
+  await expect(dialog).toBeVisible();
+  await expect(chosen.getByText('recibo-a.pdf', { exact: false })).toBeVisible();
+  await expect(dialog.getByLabel('Valor (R$)')).toHaveValue('80,00');
+
+  // 3. Escolher de novo o mesmo arquivo não duplica; outro arquivo é acrescentado.
+  await files.setInputFiles(fileA);
+  await expect(dialog.getByText('Já estava na lista: recibo-a.pdf.')).toBeVisible();
+  await files.setInputFiles(fileB);
+  await expect(chosen.getByRole('listitem')).toHaveCount(2);
+
+  // 4. Remoção explícita de um anexo, com o foco de volta ao campo.
+  await dialog.getByRole('button', { name: 'Remover recibo-a.pdf' }).click();
+  await expect(chosen.getByRole('listitem')).toHaveCount(1);
+  await expect(chosen.getByText('recibo-b.pdf', { exact: false })).toBeVisible();
+  await expect(files).toBeFocused();
+
+  // 5. Esc no formulário continua sendo o cancelamento intencional; nada foi enviado.
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  expect(uploads).toEqual([]);
+});
+
+// Regressão: enquanto a escolha está em comparação (leitura assíncrona do conteúdo), o lançamento
+// não pode ser enviado sem o novo comprovante; e a inclusão decide sobre a lista atual mesmo se um
+// item for removido nesse intervalo. A leitura do conteúdo é suspensa sob comando do teste.
+test('inclusão em andamento bloqueia o envio e decide sobre a lista atual', async ({ page }, testInfo) => {
+  await page.addInitScript(`(() => {
+    const read = Blob.prototype.arrayBuffer;
+    window.__holdReads = false;
+    window.__held = [];
+    Blob.prototype.arrayBuffer = function () {
+      if (!window.__holdReads) return read.call(this);
+      return new Promise((resolve) => window.__held.push(() => resolve(read.call(this))));
+    };
+  })()`);
+  const uploads: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && request.url().includes('/functions/v1/financial-attachments')) {
+      uploads.push(request.url());
+    }
+  });
+  // Dois comprovantes diferentes com o mesmo nome, tamanho e data, em pastas distintas.
+  const notaA = testInfo.outputPath('pasta-a', 'nota.pdf');
+  const notaB = testInfo.outputPath('pasta-b', 'nota.pdf');
+  await mkdir(dirname(notaA), { recursive: true });
+  await mkdir(dirname(notaB), { recursive: true });
+  await writeFile(notaA, Buffer.from(makePdfText('/Lang(aa)')));
+  await writeFile(notaB, Buffer.from(makePdfText('/Lang(bb)')));
+  const sameTime = new Date('2026-12-01T10:00:00Z');
+  await utimes(notaA, sameTime, sameTime);
+  await utimes(notaB, sameTime, sameTime);
+  const others = [1, 2, 3, 4].map((n) => ({
+    name: `outro-${n}.pdf`,
+    mimeType: 'application/pdf',
+    buffer: Buffer.from(makePdfText(`/Lang(o${n})`)),
+  }));
+
+  await login(page, volunteer.email, volunteer.password);
+  await page.getByRole('link', { name: 'Financeiro' }).click();
+  await page.getByRole('button', { name: 'Novo lançamento' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Novo lançamento' });
+  await dialog.getByLabel('Categoria').selectOption({ label: categories.expense });
+  await dialog.getByLabel('Descrição').fill('Despesa com cinco notas (fictícia)');
+  await dialog.getByLabel('Valor (R$)').fill('10,00');
+  await dialog.getByLabel('Forma de pagamento').selectOption('pix');
+  const files = dialog.getByLabel('Comprovantes', { exact: true });
+  const chosen = dialog.getByRole('list', { name: 'Comprovantes escolhidos' });
+  await files.setInputFiles(notaA);
+  await expect(chosen.getByRole('listitem')).toHaveCount(1);
+  await files.setInputFiles(others);
+  await expect(chosen.getByRole('listitem')).toHaveCount(5);
+  await expect(dialog.getByText('Preparando cópia sem metadados…')).toHaveCount(0);
+
+  // Lista cheia; a nova nota tem os mesmos atributos da primeira e entra em comparação.
+  await page.evaluate('window.__holdReads = true');
+  await files.setInputFiles(notaB);
+  await expect(dialog.getByText('Incluindo comprovantes escolhidos…')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Enviar para aprovação' }).click();
+  await expect(dialog.getByText('Aguarde a inclusão dos comprovantes escolhidos', { exact: false })).toBeVisible();
+  // Um item sai durante a comparação: a vaga aberta recebe a nova nota.
+  await dialog.getByRole('button', { name: 'Remover outro-1.pdf' }).click();
+  await expect(chosen.getByRole('listitem')).toHaveCount(4);
+  await page.evaluate('window.__holdReads = false; window.__held.splice(0).forEach((release) => release())');
+
+  await expect(dialog.getByText('Incluindo comprovantes escolhidos…')).toHaveCount(0);
+  await expect(chosen.getByRole('listitem')).toHaveCount(5);
+  await expect(chosen.getByText('nota.pdf', { exact: false })).toHaveCount(2);
+  await expect(dialog.getByText('Limite de', { exact: false })).toHaveCount(0);
+  await expect(dialog.getByText('Preparando cópia sem metadados…')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  expect(uploads).toEqual([]);
+});
+
+test('escolhas sobrepostas do mesmo arquivo incluem uma cópia só', async ({ page }, testInfo) => {
+  await page.addInitScript(`(() => {
+    const read = Blob.prototype.arrayBuffer;
+    window.__holdReads = false;
+    window.__held = [];
+    Blob.prototype.arrayBuffer = function () {
+      if (!window.__holdReads) return read.call(this);
+      return new Promise((resolve) => window.__held.push(() => resolve(read.call(this))));
+    };
+  })()`);
+  // Mesmos nome, tamanho e data: a segunda nota exige comparar o conteúdo, que fica suspenso.
+  const notaA = testInfo.outputPath('pasta-a', 'nota.pdf');
+  const notaB = testInfo.outputPath('pasta-b', 'nota.pdf');
+  await mkdir(dirname(notaA), { recursive: true });
+  await mkdir(dirname(notaB), { recursive: true });
+  await writeFile(notaA, Buffer.from(makePdfText('/Lang(aa)')));
+  await writeFile(notaB, Buffer.from(makePdfText('/Lang(bb)')));
+  const sameTime = new Date('2026-12-01T10:00:00Z');
+  await utimes(notaA, sameTime, sameTime);
+  await utimes(notaB, sameTime, sameTime);
+
+  await login(page, volunteer.email, volunteer.password);
+  await page.getByRole('link', { name: 'Financeiro' }).click();
+  await page.getByRole('button', { name: 'Novo lançamento' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Novo lançamento' });
+  const files = dialog.getByLabel('Comprovantes', { exact: true });
+  const chosen = dialog.getByRole('list', { name: 'Comprovantes escolhidos' });
+  await files.setInputFiles(notaA);
+  await expect(chosen.getByRole('listitem')).toHaveCount(1);
+  await expect(dialog.getByText('Preparando cópia sem metadados…')).toHaveCount(0);
+
+  await page.evaluate('window.__holdReads = true');
+  await files.setInputFiles(notaB);
+  await expect(dialog.getByText('Incluindo comprovantes escolhidos…')).toBeVisible();
+  // A mesma nota escolhida de novo antes de a primeira inclusão terminar.
+  await files.setInputFiles(notaB);
+  await page.evaluate('window.__holdReads = false; window.__held.splice(0).forEach((release) => release())');
+
+  await expect(dialog.getByText('Incluindo comprovantes escolhidos…')).toHaveCount(0);
+  await expect(chosen.getByRole('listitem')).toHaveCount(2);
+  await expect(dialog.getByText('Já estava na lista: nota.pdf.')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+});
+
 test('gestor confere comprovante, aprova, estorna e vê totais sem materiais', async ({ page }) => {
   await login(page, managerEmail(), managerPassword());
   await page.getByRole('link', { name: 'Pendências' }).click();
@@ -132,4 +316,243 @@ test('gestor confere comprovante, aprova, estorna e vê totais sem materiais', a
   // Despesa e estorno no mesmo período se anulam.
   await expect(metric('Saídas do período')).toContainText('R$ 0,00');
   await expect(page.getByText('valor estimado R$ 300,00 (informativo)', { exact: false })).toBeVisible();
+});
+
+// ---- Comprovantes em imagem: cópia sem metadados preparada no navegador ----------------------
+
+/** Bloco EXIF fictício (big-endian): aparelho, orientação e GPS. */
+function exifSegment(orientation: number): Buffer {
+  const tiff = Buffer.alloc(84);
+  tiff.write('MM', 0, 'latin1');
+  tiff.writeUInt16BE(42, 2);
+  tiff.writeUInt32BE(8, 4);
+  tiff.writeUInt16BE(3, 8);
+  const entry = (at: number, tag: number, type: number, count: number, value: number) => {
+    tiff.writeUInt16BE(tag, at);
+    tiff.writeUInt16BE(type, at + 2);
+    tiff.writeUInt32BE(count, at + 4);
+    tiff.writeUInt32BE(value, at + 8);
+  };
+  entry(10, 0x010f, 2, 15, 50); // Make
+  entry(22, 0x0112, 3, 1, orientation << 16); // Orientation (SHORT nos 2 primeiros bytes)
+  entry(34, 0x8825, 4, 1, 66); // GPSInfo
+  tiff.write('CameraFicticia\0', 50, 'latin1');
+  tiff.writeUInt16BE(1, 66);
+  entry(68, 0x0001, 2, 2, 0x53000000); // GPSLatitudeRef = "S"
+  const payload = Buffer.concat([Buffer.from('Exif\0\0', 'latin1'), tiff]);
+  const header = Buffer.from([0xff, 0xe1, 0, 0]);
+  header.writeUInt16BE(payload.length + 2, 2);
+  return Buffer.concat([header, payload]);
+}
+
+/** Foto JPEG real (decodificável) gerada pelo navegador: metade esquerda vermelha, direita azul. */
+async function realJpeg(page: Page): Promise<Buffer> {
+  // Código executado no navegador (texto: a configuração dos testes não inclui tipos do DOM).
+  const base64 = await page.evaluate<string>(`(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 40;
+    canvas.height = 20;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ff0000';
+    ctx.fillRect(0, 0, 20, 20);
+    ctx.fillStyle = '#0000ff';
+    ctx.fillRect(20, 0, 20, 20);
+    return canvas.toDataURL('image/jpeg', 0.95).split(',')[1];
+  })()`);
+  return Buffer.from(base64, 'base64');
+}
+
+/** Cor do pixel central da borda superior da imagem enviada, decodificada pelo navegador. */
+async function topCenterColor(page: Page, bytes: Buffer, mime: string) {
+  return page.evaluate<string>(`(async () => {
+    const blob = await (await fetch('data:${mime};base64,${bytes.toString('base64')}')).blob();
+    const bitmap = await createImageBitmap(blob);
+    const canvas = document.createElement('canvas');
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(bitmap, 0, 0);
+    const [r, g, b] = ctx.getImageData(Math.floor(bitmap.width / 2), 1, 1, 1).data;
+    return r > 150 && b < 100 ? 'vermelho' : b > 150 && r < 100 ? 'azul' : 'outro(' + r + ',' + g + ',' + b + ')';
+  })()`);
+}
+
+/**
+ * Registra, dentro da página, cada arquivo que a aplicação entrega ao `fetch` da função de
+ * comprovantes e o identificador devolvido (o Playwright não expõe corpos montados com Blob).
+ */
+async function trackUploads(page: Page) {
+  await page.addInitScript(`(() => {
+    const sent = (window.__sentReceipts = []);
+    const original = window.fetch.bind(window);
+    window.fetch = async (input, init) => {
+      const url = typeof input === 'string' ? input : input.url;
+      const body = init && init.body;
+      if (url.includes('/functions/v1/financial-attachments') && body instanceof FormData) {
+        const file = body.get('file');
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        let bin = '';
+        for (const b of bytes) bin += String.fromCharCode(b);
+        const item = { b64: btoa(bin), id: '' };
+        sent.push(item);
+        const response = await original(input, init);
+        response.clone().json().then((j) => { item.id = j.attachment_id || ''; }, () => {});
+        return response;
+      }
+      return original(input, init);
+    };
+  })()`);
+  return async () => {
+    const raw = await page.evaluate<Array<{ b64: string; id: string }>>('window.__sentReceipts');
+    return raw.map((item) => ({ bytes: Buffer.from(item.b64, 'base64'), id: item.id }));
+  };
+}
+
+async function storedCopy(attachmentId: string): Promise<Buffer> {
+  const path = localSql(`select object_path from app_private.financial_attachments where id = '${attachmentId}';`);
+  const { data, error } = await adminClient(env).storage.from('financial-attachments').download(path);
+  if (error || !data) throw new Error('cópia armazenada indisponível');
+  return Buffer.from(await data.arrayBuffer());
+}
+
+test('voluntário: JPEG com orientação e GPS e PNG com textos são enviados como cópia limpa; PDF sem alteração', async ({
+  page,
+}) => {
+  const uploaded = await trackUploads(page);
+  await login(page, volunteer.email, volunteer.password);
+  const original = await realJpeg(page);
+  // EXIF logo após o SOI: orientação 6 (girar 90° no sentido horário) e GPS fictício.
+  const jpeg = Buffer.concat([original.subarray(0, 2), exifSegment(6), original.subarray(2)]);
+  const png = Buffer.from(
+    makePng(6, 4, [
+      ['tEXt', new TextEncoder().encode('Comment\0local ficticio')],
+      ['tIME', new Uint8Array([7, 234, 12, 5, 10, 0, 0])],
+      // Paleta opcional em PNG de cor verdadeira: não altera os pixels e é descartada.
+      ['PLTE', new TextEncoder().encode('paleta ficticia!!!')],
+    ]),
+  );
+  // PNG indexado (a paleta é indispensável) com texto fictício.
+  const indexed = Buffer.from(makeIndexedPng(6, 4, [['tEXt', new TextEncoder().encode('Author\0pessoa ficticia')]]));
+
+  await page.getByRole('link', { name: 'Financeiro' }).click();
+  await page.getByRole('button', { name: 'Novo lançamento' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Novo lançamento' });
+  await dialog.getByLabel('Categoria').selectOption({ label: categories.expense });
+  await dialog.getByLabel('Descrição').fill('Compra com nota fotografada (fictícia)');
+  await dialog.getByLabel('Valor (R$)').fill('45,90');
+  await dialog.getByLabel('Forma de pagamento').selectOption('pix');
+  await expect(dialog.getByText('o que aparece na própria imagem continua visível', { exact: false })).toBeVisible();
+  await dialog.getByLabel('Comprovantes', { exact: true }).setInputFiles([
+    { name: 'nota.jpg', mimeType: 'image/jpeg', buffer: jpeg },
+    { name: 'print.png', mimeType: 'image/png', buffer: png },
+    { name: 'recibo.pdf', mimeType: 'application/pdf', buffer: receipt },
+    { name: 'indexado.png', mimeType: 'image/png', buffer: indexed },
+  ]);
+  const chosen = dialog.getByRole('list', { name: 'Comprovantes escolhidos' });
+  await expect(chosen.getByText('Cópia sem metadados pronta para envio.')).toHaveCount(3);
+  await expect(chosen.getByText('Pronto para envio, sem alteração.')).toHaveCount(1);
+  await dialog.getByRole('button', { name: 'Enviar para aprovação' }).click();
+  await expect(page.getByText('Lançamento enviado para aprovação do gestor.')).toBeVisible();
+
+  const sent = await uploaded();
+  expect(sent).toHaveLength(4);
+  const [sentJpeg, sentPng, sentPdf, sentIndexed] = sent.map((s) => s.bytes);
+  // JPEG: sem EXIF/GPS/aparelho, já na orientação correta (40×20 girada para 20×40), tamanho integral.
+  expect(inspectImage(sentJpeg!, 10 * 1024 * 1024)).toMatchObject({ ok: true, info: { width: 20, height: 40 } });
+  expect(sentJpeg!.includes('CameraFicticia')).toBe(false);
+  expect(sentJpeg!.includes('Exif')).toBe(false);
+  expect(await topCenterColor(page, sentJpeg!, 'image/jpeg')).toBe('vermelho');
+  // PNG: sem textos nem data, dados da imagem intactos.
+  expect(sentPng!.equals(Buffer.from(makePng(6, 4)))).toBe(true);
+  // PDF: exatamente o arquivo escolhido.
+  expect(sentPdf!.equals(receipt)).toBe(true);
+  // PNG indexado: paleta preservada, texto removido, e o navegador decodifica a cópia.
+  expect(sentIndexed!.equals(Buffer.from(makeIndexedPng(6, 4)))).toBe(true);
+  expect(await topCenterColor(page, sentIndexed!, 'image/png')).toBe('vermelho');
+  // A cópia armazenada (bucket privado) é a que foi enviada.
+  for (const item of sent) expect((await storedCopy(item.id)).equals(item.bytes)).toBe(true);
+});
+
+test('falha na preparação: formulário preservado, nada enviado e lançamento não confirmado sem o anexo', async ({
+  page,
+}) => {
+  const uploaded = await trackUploads(page);
+  await login(page, volunteer.email, volunteer.password);
+  await page.getByRole('link', { name: 'Financeiro' }).click();
+  await page.getByRole('button', { name: 'Novo lançamento' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Novo lançamento' });
+  await dialog.getByLabel('Categoria').selectOption({ label: categories.expense });
+  await dialog.getByLabel('Descrição').fill('Nota com arquivo danificado (fictícia)');
+  await dialog.getByLabel('Valor (R$)').fill('12,00');
+  await dialog.getByLabel('Forma de pagamento').selectOption('pix');
+  const files = dialog.getByLabel('Comprovantes', { exact: true });
+  await files.setInputFiles([
+    { name: 'cortada.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(makeJpeg(4, 3, true)).subarray(0, 30) },
+    { name: 'enorme.png', mimeType: 'image/png', buffer: Buffer.from(makePng(9000, 1)) },
+    // Estrutura aceita pelo servidor, mas pixels corrompidos: o navegador não consegue lê-la.
+    {
+      name: 'ilegivel.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(makePng(4, 3, [['IDAT', new TextEncoder().encode('dados corrompidos')]])),
+    },
+  ]);
+  const chosen = dialog.getByRole('list', { name: 'Comprovantes escolhidos' });
+  await expect(chosen.getByText('Nada foi enviado.', { exact: false })).toHaveCount(3);
+  await expect(chosen.getByText('grande demais', { exact: false })).toBeVisible();
+  await expect(chosen.getByText('Não foi possível ler esta imagem.', { exact: false })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Enviar para aprovação' }).click();
+  await expect(dialog.getByText('Há comprovante com problema.', { exact: false })).toBeVisible();
+  await expect(dialog.getByLabel('Descrição')).toHaveValue('Nota com arquivo danificado (fictícia)');
+  // Nova tentativa de preparo mantém a recusa; o original nunca é enviado.
+  await dialog.getByRole('button', { name: 'Tentar preparar cortada.jpg de novo' }).click();
+  await expect(chosen.getByText('Nada foi enviado.', { exact: false })).toHaveCount(3);
+  expect(await uploaded()).toHaveLength(0);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+});
+
+test('gestor: cópia limpa e nova tentativa após falha não duplica anexo nem lançamento', async ({ page }) => {
+  const uploaded = await trackUploads(page);
+  await login(page, managerEmail(), managerPassword());
+  const png = Buffer.from(makePng(5, 5, [['tEXt', new TextEncoder().encode('Author\0pessoa ficticia')]]));
+  const description = `Nota do gestor ${suffix} (fictícia)`;
+  // A primeira gravação do lançamento falha na rede; a segunda passa.
+  let blocked = false;
+  await page.route('**/rest/v1/rpc/finance_entry_create', async (route) => {
+    if (!blocked) {
+      blocked = true;
+      await route.abort('failed');
+    } else {
+      await route.continue();
+    }
+  });
+  await page.getByRole('link', { name: 'Financeiro' }).click();
+  await page.getByRole('button', { name: 'Novo lançamento' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Novo lançamento' });
+  await dialog.getByLabel('Categoria').selectOption({ label: categories.expense });
+  await dialog.getByLabel('Descrição').fill(description);
+  await dialog.getByLabel('Valor (R$)').fill('33,30');
+  await dialog.getByLabel('Forma de pagamento').selectOption('cash');
+  await dialog.getByLabel('Comprovantes', { exact: true }).setInputFiles({
+    name: 'nota.png',
+    mimeType: 'image/png',
+    buffer: png,
+  });
+  await expect(dialog.getByText('Cópia sem metadados pronta para envio.')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Confirmar lançamento' }).click();
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  await expect(dialog.getByLabel('Descrição')).toHaveValue(description);
+  await dialog.getByRole('button', { name: 'Confirmar lançamento' }).click();
+  await expect(page.getByText('Lançamento confirmado.')).toBeVisible();
+
+  const sent = await uploaded();
+  expect(sent).toHaveLength(1);
+  expect(sent[0]!.bytes.equals(Buffer.from(makePng(5, 5)))).toBe(true);
+  const counts = localSql(
+    `select count(distinct e.id) || ',' || count(a.id) from app_private.financial_entries e
+       left join app_private.financial_attachments a on a.entry_id = e.id
+      where e.description = '${description}';`,
+  );
+  expect(counts).toBe('1,1');
+  expect((await storedCopy(sent[0]!.id)).equals(sent[0]!.bytes)).toBe(true);
 });

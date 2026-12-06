@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Alert } from '@/components/ui/feedback';
@@ -8,6 +8,16 @@ import { institutionToday } from '@/features/animals/labels';
 import { toAppError } from '@/lib/errors';
 import { parseMoneyInput, parseQuantityInput } from '@/lib/money';
 import { uploadAttachment, useCategories, useCreateEntry } from './api';
+import {
+  addPicked,
+  createPicked,
+  findEquals,
+  formatFileSize,
+  prepareUpload,
+  removePicked,
+  updatePicked,
+  type PickedFile,
+} from './attachments';
 import { contentHash, intentKeyFor, settleIntent, uploadOnce } from './intents';
 import {
   ATTACHMENT_ACCEPT,
@@ -46,7 +56,16 @@ export function EntryDialog({
   const [donor, setDonor] = useState('');
   const [animalSearch, setAnimalSearch] = useState('');
   const [animalId, setAnimalId] = useState('');
-  const [files, setFiles] = useState<File[]>([]);
+  // Lista de comprovantes: o estado exibe; a referência guarda a versão mais recente para as
+  // operações assíncronas (inclusão e preparação), que decidem sempre sobre a lista atual.
+  const [picked, setPickedState] = useState<PickedFile[]>([]);
+  const pickedRef = useRef<PickedFile[]>([]);
+  // Escolhas ainda em comparação: enquanto houver, o lançamento não pode ser enviado. As inclusões
+  // seguem em fila, cada uma comparada com a lista deixada pela anterior.
+  const [adding, setAdding] = useState(0);
+  const addQueue = useRef<Promise<void>>(Promise.resolve());
+  const [pickNote, setPickNote] = useState<string | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -54,6 +73,61 @@ export function EntryDialog({
   const animals = useAnimals({ search: animalSearch, species: '', careStatus: '', archived: 'all', page: 0 });
   const create = useCreateEntry(isManager);
   const monetary = kind !== 'material_donation';
+  const files = picked.map((item) => item.file);
+
+  function setPicked(next: PickedFile[]) {
+    pickedRef.current = next;
+    setPickedState(next);
+  }
+
+  // Fechar o seletor sem escolher (botão Cancelar ou Esc no diálogo do sistema) devolve o foco ao
+  // campo de comprovantes; a lista já escolhida e o restante do formulário ficam como estavam.
+  useEffect(() => {
+    const input = fileInput.current;
+    if (!input) return;
+    const refocus = () => input.focus();
+    input.addEventListener('cancel', refocus);
+    return () => input.removeEventListener('cancel', refocus);
+  }, []);
+
+  function addFiles(incoming: File[]) {
+    setAdding((n) => n + 1);
+    // Uma falha inesperada não pode travar as escolhas seguintes.
+    addQueue.current = addQueue.current.then(() => includeFiles(incoming)).catch(() => undefined);
+  }
+
+  async function includeFiles(incoming: File[]) {
+    try {
+      const candidates = incoming.map(createPicked);
+      const equals = await findEquals(pickedRef.current, incoming);
+      // Uma única decisão sobre a lista atual vale para a inclusão, o aviso e a preparação.
+      const result = addPicked(pickedRef.current, candidates, MAX_ATTACHMENTS, equals);
+      setPicked(result.next);
+      const notes: string[] = [];
+      if (result.duplicates.length) notes.push(`Já estava na lista: ${result.duplicates.join(', ')}.`);
+      if (result.overLimit)
+        notes.push(`Limite de ${MAX_ATTACHMENTS} comprovantes: ${result.overLimit} não incluído(s).`);
+      setPickNote(notes.length ? notes.join(' ') : null);
+      setErrors((e) => ({ ...e, files: undefined }));
+      for (const item of result.next.filter((entry) => candidates.includes(entry))) prepare(item);
+    } finally {
+      setAdding((n) => n - 1);
+    }
+  }
+
+  // Cópia para envio preparada no navegador (imagens sem metadados); o original não é alterado.
+  function prepare(item: PickedFile) {
+    setPicked(updatePicked(pickedRef.current, item.id, { status: 'preparing', error: null }));
+    void prepareUpload(item.file).then((prepared) => {
+      setPicked(updatePicked(pickedRef.current, item.id, prepared));
+    });
+  }
+
+  function removeFile(item: PickedFile) {
+    setPicked(removePicked(pickedRef.current, item.id));
+    setPickNote(`${item.file.name} removido.`);
+    fileInput.current?.focus();
+  }
 
   function validate(): { payload: Record<string, unknown> } | null {
     const e: Errors = {};
@@ -88,6 +162,13 @@ export function EntryDialog({
     if (kind === 'expense' && animalId) payload.animal_id = animalId;
     if (files.length > MAX_ATTACHMENTS) e.files = `Anexe no máximo ${MAX_ATTACHMENTS} comprovantes.`;
     if (files.some((f) => f.size > MAX_ATTACHMENT_BYTES)) e.files = 'Cada comprovante pode ter até 10 MB.';
+    if (adding > 0) e.files = 'Aguarde a inclusão dos comprovantes escolhidos e tente de novo.';
+    // Nunca envia o original de uma imagem nem confirma sem o anexo escolhido.
+    if (picked.some((item) => item.status === 'preparing')) {
+      e.files = 'Aguarde a preparação dos comprovantes e tente de novo.';
+    } else if (picked.some((item) => item.status === 'failed')) {
+      e.files = 'Há comprovante com problema. Tente prepará-lo de novo ou remova-o antes de enviar.';
+    }
     setErrors(e);
     return Object.keys(e).length ? null : { payload };
   }
@@ -100,14 +181,19 @@ export function EntryDialog({
     try {
       // Comprovante reconhecido pelo conteúdo (SHA-256): o mesmo arquivo não é reenviado numa
       // retomada, e arquivos diferentes com os mesmos metadados nunca se confundem.
-      const hashes = await Promise.all(files.map((file) => contentHash(file)));
+      const uploads = picked.map((item) => item.upload).filter((blob): blob is Blob => blob !== null);
+      if (uploads.length !== picked.length) {
+        setErrors({ files: 'Aguarde a preparação dos comprovantes e tente de novo.' });
+        return;
+      }
+      const hashes = await Promise.all(uploads.map((blob) => contentHash(blob)));
       if (new Set(hashes).size !== hashes.length) {
         setErrors({ files: 'O mesmo arquivo foi selecionado mais de uma vez.' });
         return;
       }
       const ids: string[] = [];
-      for (const [index, file] of files.entries()) {
-        ids.push(await uploadOnce(hashes[index]!, () => uploadAttachment(file)));
+      for (const [index, blob] of uploads.entries()) {
+        ids.push(await uploadOnce(hashes[index]!, () => uploadAttachment(blob)));
       }
       const payload = { ...checked.payload, attachment_ids: ids };
       await create.mutateAsync({ payload, key: intentKeyFor(payload) });
@@ -285,19 +371,82 @@ export function EntryDialog({
         <Field
           label="Comprovantes"
           error={errors.files}
-          hint={`JPEG, PNG ou PDF, até 10 MB cada, no máximo ${MAX_ATTACHMENTS}.`}
+          hint={`JPEG, PNG ou PDF, até 10 MB cada, no máximo ${MAX_ATTACHMENTS}. Cada escolha acrescenta arquivos à lista. Imagens são enviadas como cópia sem localização, dados do aparelho, comentários e miniaturas; o que aparece na própria imagem continua visível. PDFs seguem sem alteração.`}
         >
           {(p) => (
             <Input
               {...p}
+              ref={fileInput}
               type="file"
               multiple
               accept={ATTACHMENT_ACCEPT}
               className="py-2"
-              onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
+              disabled={busy}
+              onChange={(e) => {
+                const chosen = Array.from(e.currentTarget.files ?? []);
+                // Limpa o campo: a lista fica no estado do formulário, e o mesmo arquivo pode ser
+                // escolhido de novo (o navegador não dispara `change` para a mesma seleção).
+                e.currentTarget.value = '';
+                if (chosen.length) addFiles(chosen);
+              }}
             />
           )}
         </Field>
+        {adding > 0 && (
+          <p className="text-sm text-slate-700" role="status">
+            Incluindo comprovantes escolhidos…
+          </p>
+        )}
+        {pickNote && (
+          <p className="text-sm text-slate-700" role="status">
+            {pickNote}
+          </p>
+        )}
+        {picked.length > 0 && (
+          <ul className="space-y-2" aria-label="Comprovantes escolhidos">
+            {picked.map((item) => (
+              <li
+                key={item.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-slate-50 p-2 text-sm"
+              >
+                <span className="min-w-0 break-all">
+                  {item.file.name} · {formatFileSize(item.file.size)}
+                  <span className={`block ${item.status === 'failed' ? 'text-red-700' : 'text-slate-600'}`}>
+                    {item.status === 'preparing'
+                      ? 'Preparando cópia sem metadados…'
+                      : item.status === 'failed'
+                        ? `${item.error ?? 'Não foi possível preparar o arquivo.'} Nada foi enviado. Tente de novo ou remova e escolha outro arquivo.`
+                        : item.cleaned
+                          ? 'Cópia sem metadados pronta para envio.'
+                          : 'Pronto para envio, sem alteração.'}
+                  </span>
+                </span>
+                <span className="flex gap-2">
+                  {item.status === 'failed' && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={busy}
+                      aria-label={`Tentar preparar ${item.file.name} de novo`}
+                      onClick={() => prepare(item)}
+                    >
+                      Tentar de novo
+                    </Button>
+                  )}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={busy}
+                    aria-label={`Remover ${item.file.name}`}
+                    onClick={() => removeFile(item)}
+                  >
+                    Remover
+                  </Button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
 
         {failure && <Alert tone="error">{failure}</Alert>}
         <div className="flex flex-wrap justify-end gap-2">

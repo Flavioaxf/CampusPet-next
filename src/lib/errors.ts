@@ -108,7 +108,8 @@ const MESSAGES: Record<string, string> = {
   attachment_empty: 'O arquivo do comprovante está vazio.',
   attachment_unsupported_type: 'Envie o comprovante em JPEG, PNG ou PDF.',
   attachment_malformed: 'O arquivo do comprovante está corrompido ou incompleto.',
-  attachment_metadata_present: 'A imagem contém metadados (como localização). Remova-os e envie novamente.',
+  attachment_metadata_present:
+    'A imagem ainda contém metadados e foi recusada. Remova o comprovante e escolha-o de novo para o sistema preparar uma cópia limpa.',
   attachment_bad_dimensions: 'As dimensões da imagem não são aceitas.',
   attachment_active_content: 'O PDF contém conteúdo ativo, anexos ou cifragem e não é aceito.',
   entry_not_found: 'Lançamento não encontrado.',

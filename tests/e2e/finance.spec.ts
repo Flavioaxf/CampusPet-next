@@ -21,6 +21,8 @@ const volunteer = { email: syntheticEmail('vol.e4.e2e'), password: syntheticPass
 const volunteerName = 'Voluntária Financeiro E2E';
 const suffix = Date.now().toString(36);
 const categories = { expense: `Veterinário E2E ${suffix}`, donation: `Campanhas E2E ${suffix}` };
+const animalName = `Bidu E2E ${suffix}`;
+let animalId = '';
 
 const receipt = Buffer.from(makePdfText());
 
@@ -50,6 +52,9 @@ test.beforeAll(async () => {
     const created = await client.rpc('finance_category_create', { p_kind: kind, p_name: name });
     if (created.error) throw created.error;
   }
+  const animal = await client.rpc('animal_create', { p_name: animalName, p_species: 'dog' });
+  if (animal.error) throw animal.error;
+  animalId = animal.data as string;
 });
 
 test('voluntário propõe despesa com comprovante; valor validado no cliente', async ({ page }) => {
@@ -316,6 +321,74 @@ test('gestor confere comprovante, aprova, estorna e vê totais sem materiais', a
   // Despesa e estorno no mesmo período se anulam.
   await expect(metric('Saídas do período')).toContainText('R$ 0,00');
   await expect(page.getByText('valor estimado R$ 300,00 (informativo)', { exact: false })).toBeVisible();
+});
+
+test('gestor: despesa geral por padrão; desmarcar o vínculo descarta o animal escolhido', async ({ page }) => {
+  await login(page, managerEmail(), managerPassword());
+  await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Financeiro' }).click();
+  const general = `Despesa geral ${suffix} (fictícia)`;
+  const linked = `Despesa do Bidu ${suffix} (fictícia)`;
+
+  async function fill(description: string) {
+    await page.getByRole('button', { name: 'Novo lançamento' }).click();
+    const form = page.getByRole('dialog', { name: 'Novo lançamento' });
+    await form.getByLabel('Categoria').selectOption({ label: categories.expense });
+    await form.getByLabel('Descrição').fill(description);
+    await form.getByLabel('Valor (R$)').fill('21,00');
+    await form.getByLabel('Forma de pagamento').selectOption('pix');
+    return form;
+  }
+
+  // 1. Escolhe um animal, desmarca e confirma: a despesa fica sem vínculo.
+  let form = await fill(general);
+  const link = form.getByRole('checkbox', { name: 'Vincular a um animal' });
+  await expect(link).not.toBeChecked();
+  await expect(form.getByRole('combobox', { name: /^Animal/ })).toHaveCount(0);
+  await link.check();
+  const search = form.getByRole('combobox', { name: /^Animal/ });
+  await search.fill('Bidu E2E');
+  await form.getByRole('option', { name: new RegExp(animalName) }).click();
+  await expect(form.getByText(`Despesa vinculada a ${animalName}.`)).toBeVisible();
+  await link.uncheck();
+  await expect(search).toHaveCount(0);
+  await form.getByRole('button', { name: 'Confirmar lançamento' }).click();
+  await expect(page.getByText('Lançamento confirmado.')).toBeVisible();
+  expect(
+    localSql(
+      `select coalesce(animal_id::text, 'sem vínculo') from app_private.financial_entries where description = '${general}';`,
+    ),
+  ).toBe('sem vínculo');
+
+  // 2. Vínculo escolhido pelo teclado: aparece no lançamento e na base.
+  form = await fill(linked);
+  await form.getByRole('checkbox', { name: 'Vincular a um animal' }).check();
+  const box = form.getByRole('combobox', { name: /^Animal/ });
+  await box.fill('Bidu E2E');
+  await expect(form.getByRole('option', { name: new RegExp(animalName) })).toBeVisible();
+  await box.press('ArrowDown');
+  await box.press('Enter');
+  await expect(box).toHaveValue(animalName);
+  await expect(form).toBeVisible();
+  await form.getByRole('button', { name: 'Confirmar lançamento' }).click();
+  await expect(page.getByText('Lançamento confirmado.')).toBeVisible();
+  const card = page.getByRole('listitem').filter({ hasText: linked });
+  await expect(card.getByRole('link', { name: animalName })).toBeVisible();
+  expect(localSql(`select animal_id from app_private.financial_entries where description = '${linked}';`)).toBe(
+    animalId,
+  );
+  await expect(page.getByRole('listitem').filter({ hasText: general }).getByText('Animal:')).toHaveCount(0);
+
+  // 3. No diálogo modal nativo: o primeiro Esc fecha só a lista; o segundo fecha o formulário.
+  form = await fill(`Rascunho ${suffix} (fictício)`);
+  await form.getByRole('checkbox', { name: 'Vincular a um animal' }).check();
+  const again = form.getByRole('combobox', { name: /^Animal/ });
+  await again.fill('Bidu E2E');
+  await expect(again).toHaveAttribute('aria-expanded', 'true');
+  await again.press('Escape');
+  await expect(again).toHaveAttribute('aria-expanded', 'false');
+  await expect(form).toBeVisible();
+  await again.press('Escape');
+  await expect(form).toHaveCount(0);
 });
 
 // ---- Comprovantes em imagem: cópia sem metadados preparada no navegador ----------------------

@@ -3,10 +3,10 @@ import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Alert } from '@/components/ui/feedback';
 import { Field, Input, Select, Textarea } from '@/components/ui/form';
-import { useAnimals } from '@/features/animals/api';
 import { institutionToday } from '@/features/animals/labels';
 import { toAppError } from '@/lib/errors';
 import { parseMoneyInput, parseQuantityInput } from '@/lib/money';
+import { AnimalLinkField, type LinkedAnimal } from './AnimalLinkField';
 import { uploadAttachment, useCategories, useCreateEntry } from './api';
 import {
   addPicked,
@@ -54,8 +54,9 @@ export function EntryDialog({
   const [unit, setUnit] = useState('');
   const [estimated, setEstimated] = useState('');
   const [donor, setDonor] = useState('');
-  const [animalSearch, setAnimalSearch] = useState('');
-  const [animalId, setAnimalId] = useState('');
+  // Despesa geral por padrão; o vínculo só vale enquanto "Vincular a um animal" estiver marcado.
+  const [linkAnimal, setLinkAnimal] = useState(false);
+  const [animal, setAnimal] = useState<LinkedAnimal | null>(null);
   // Lista de comprovantes: o estado exibe; a referência guarda a versão mais recente para as
   // operações assíncronas (inclusão e preparação), que decidem sempre sobre a lista atual.
   const [picked, setPickedState] = useState<PickedFile[]>([]);
@@ -70,7 +71,6 @@ export function EntryDialog({
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const categories = useCategories(categoryKindOf(kind));
-  const animals = useAnimals({ search: animalSearch, species: '', careStatus: '', archived: 'all', page: 0 });
   const create = useCreateEntry(isManager);
   const monetary = kind !== 'material_donation';
   const files = picked.map((item) => item.file);
@@ -159,7 +159,10 @@ export function EntryDialog({
       }
     }
     if (kind !== 'expense' && donor.trim()) payload.donor_name = donor.trim();
-    if (kind === 'expense' && animalId) payload.animal_id = animalId;
+    if (kind === 'expense' && linkAnimal) {
+      if (animal) payload.animal_id = animal.id;
+      else e.animal = 'Escolha o animal na lista ou desmarque "Vincular a um animal".';
+    }
     if (files.length > MAX_ATTACHMENTS) e.files = `Anexe no máximo ${MAX_ATTACHMENTS} comprovantes.`;
     if (files.some((f) => f.size > MAX_ATTACHMENT_BYTES)) e.files = 'Cada comprovante pode ter até 10 MB.';
     if (adding > 0) e.files = 'Aguarde a inclusão dos comprovantes escolhidos e tente de novo.';
@@ -237,6 +240,9 @@ export function EntryDialog({
               onChange={(e) => {
                 setKind(e.target.value as EntryKind);
                 setCategoryId('');
+                // Só despesa tem vínculo com animal; trocar o tipo volta à despesa geral.
+                setLinkAnimal(false);
+                setAnimal(null);
               }}
             >
               {Object.entries(ENTRY_KIND_LABEL).map(([value, label]) => (
@@ -348,25 +354,20 @@ export function EntryDialog({
           </Field>
         )}
         {kind === 'expense' && (
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium text-slate-800">Animal vinculado (opcional)</legend>
-            <Field label="Buscar animal">
-              {(p) => <Input {...p} value={animalSearch} onChange={(e) => setAnimalSearch(e.target.value)} />}
-            </Field>
-            <Field label="Animal">
-              {(p) => (
-                <Select {...p} value={animalId} onChange={(e) => setAnimalId(e.target.value)}>
-                  <option value="">Nenhum (despesa geral)</option>
-                  {(animals.data?.rows ?? []).map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name}
-                      {a.archived ? ' (arquivado)' : ''}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </Field>
-          </fieldset>
+          <AnimalLinkField
+            linked={linkAnimal}
+            animal={animal}
+            disabled={busy}
+            error={errors.animal}
+            onLinkedChange={(next) => {
+              setLinkAnimal(next);
+              setErrors((e) => ({ ...e, animal: undefined }));
+            }}
+            onAnimalChange={(next) => {
+              setAnimal(next);
+              if (next) setErrors((e) => ({ ...e, animal: undefined }));
+            }}
+          />
         )}
         <Field
           label="Comprovantes"

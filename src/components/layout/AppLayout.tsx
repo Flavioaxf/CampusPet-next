@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   ClipboardCheck,
+  FileSpreadsheet,
   HandCoins,
   HeartHandshake,
   LayoutDashboard,
@@ -29,6 +30,7 @@ const NAV: NavItem[] = [
   { to: '/app/adocoes', label: 'Adoções', icon: HeartHandshake },
   { to: '/app/financeiro', label: 'Financeiro', icon: HandCoins },
   { to: '/app/pendencias', label: 'Pendências', icon: ClipboardCheck },
+  { to: '/app/relatorios', label: 'Relatórios', icon: FileSpreadsheet, roles: ['manager'] },
   { to: '/app/equipe', label: 'Equipe', icon: Users, roles: ['manager'] },
   { to: '/app/auditoria', label: 'Auditoria', icon: ScrollText, roles: ['manager'] },
   { to: '/app/configuracoes', label: 'Configurações', icon: Settings, roles: ['manager'] },

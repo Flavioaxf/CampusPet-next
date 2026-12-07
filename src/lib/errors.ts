@@ -148,6 +148,7 @@ const MESSAGES: Record<string, string> = {
   invalid_phone: 'Telefone inválido: use de 8 a 15 dígitos, com DDD.',
   invalid_message: 'Mensagem: use no máximo 1000 caracteres.',
   invalid_notice_version: 'O aviso de privacidade foi atualizado. Recarregue a página.',
+  report_too_large: 'O resultado passou de 1.000 linhas. Reduza o período ou use os filtros.',
 };
 
 export class AppError extends Error {

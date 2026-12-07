@@ -265,6 +265,31 @@ export type Database = {
 "publication_set":
 { Args: { "p_animal_id": string,"p_expected_version": number,"p_payload": Json,"p_request_key": string }; Returns: string
                            },
+"report_adoptions":
+{ Args: { "p_from": string,"p_species"?: string,"p_status"?: string,"p_to": string }; Returns: {
+              "adoption_id": string,"animal_id": string,"animal_name": string,"closed_on": string,"effective_on": string,"origin": string,"species": string,"status": string
+            }[]
+                           },
+"report_animal_expenses":
+{ Args: { "p_from": string,"p_species"?: string,"p_to": string }; Returns: {
+              "animal_id": string,"animal_name": string,"entries": number,"gross": string,"net": string,"reversed": string,"species": string
+            }[]
+                           },
+"report_animals":
+{ Args: { "p_include_archived"?: boolean,"p_species"?: string }; Returns: {
+              "adopted": number,"archived": number,"available": number,"deceased": number,"in_care": number,"species": string,"total": number
+            }[]
+                           },
+"report_finance_categories":
+{ Args: { "p_from": string,"p_kind"?: string,"p_to": string }; Returns: {
+              "category_id": string,"category_name": string,"entries": number,"gross": string,"kind": string,"net": string,"reversed": string
+            }[]
+                           },
+"report_material_donations":
+{ Args: { "p_from": string,"p_to": string }; Returns: {
+              "category_name": string,"description": string,"effective_on": string,"entry_id": string,"estimated_value": string,"quantity": string,"reversed_on": string,"unit": string
+            }[]
+                           },
 "team_list":
 { Args: Record<PropertyKey, never>; Returns: {
               "active": boolean,"created_at": string,"display_name": string,"email": string,"id": string,"invite_pending": boolean,"role": string,"version": number

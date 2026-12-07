@@ -35,7 +35,7 @@ Esta seção é o único resumo de andamento do projeto e é atualizada a cada e
 O [índice da documentação](docs/README.md) reúne visão e escopo, requisitos, regras de negócio, modelagem, arquitetura e segurança, interface, plano de implementação, relatórios das etapas e o histórico das revisões.
 
 - **Instalação e operação:** [guia de instalação](docs/08-guia-instalacao.md). Requer Git, Node.js, Supabase CLI e Docker para o ambiente local.
-- **Contribuição:** [guia de contribuição](CONTRIBUTING.md), com o fluxo de tarefas, branches, commits e revisões.
+- **Contribuição:** [guia de contribuição](.github/CONTRIBUTING.md), com o fluxo de tarefas, branches, commits e revisões.
 
 ## Uso e licença
 

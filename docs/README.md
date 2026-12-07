@@ -5,7 +5,7 @@
 ## Para começar
 
 - [Guia de instalação e operação](08-guia-instalacao.md)
-- [Guia de contribuição](../CONTRIBUTING.md)
+- [Guia de contribuição](../.github/CONTRIBUTING.md)
 
 ## Documentos de referência (v0.3)
 

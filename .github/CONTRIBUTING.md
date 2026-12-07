@@ -76,7 +76,7 @@ Commits anteriores à adoção do padrão permanecem como estão; o histórico n
 
 ## 5. Testar sem apagar dados de outra pessoa
 
-Execute os testes documentados no [guia de instalação](docs/08-guia-instalacao.md). Os testes de banco, integração e ponta a ponta apagam e recriam o banco local. Se houver uma demonstração ou dados de teste manual que precisem ser preservados, rode esses testes em uma instância isolada do Supabase, com projeto, portas e armazenamento próprios. Registre os testes que não puderam ser executados.
+Execute os testes documentados no [guia de instalação](../docs/08-guia-instalacao.md). Os testes de banco, integração e ponta a ponta apagam e recriam o banco local. Se houver uma demonstração ou dados de teste manual que precisem ser preservados, rode esses testes em uma instância isolada do Supabase, com projeto, portas e armazenamento próprios. Registre os testes que não puderam ser executados.
 
 ## 6. Revisar antes de integrar
 
@@ -84,7 +84,7 @@ Compare a branch com a `develop` (`git diff develop...HEAD`) e confira o comport
 
 ### Revisão pelo Codex (prática da equipe atual)
 
-Na equipe atual, o Claude Code implementa e executa os testes, e o Codex atua como revisor independente, somente leitura, conforme o [`CLAUDE.md`](CLAUDE.md) e o [`AGENTS.md`](AGENTS.md):
+Na equipe atual, o Claude Code implementa e executa os testes, e o Codex atua como revisor independente, somente leitura, conforme o [`.claude/CLAUDE.md`](../.claude/CLAUDE.md) e o [`AGENTS.md`](../AGENTS.md):
 
 1. Com os testes executados, a mudança é enviada ao Codex para revisão, delimitando a tarefa e os arquivos alterados.
 2. Cada apontamento é analisado contra a documentação do projeto: os pertinentes são corrigidos e testados de novo; os descartados são registrados com o motivo; os que ampliam escopo ou reabrem decisões confirmadas ficam como divergência para o responsável.

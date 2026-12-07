@@ -32,7 +32,7 @@ Proposta de stack: React + TypeScript + Vite, Supabase JS, roteamento e bibliote
 ```text
 CampusPet-next/
   README.md
-  CLAUDE.md
+  .claude/CLAUDE.md     # diretrizes do Claude Code
   .env.example
   .gitignore
   docs/                 # sete documentos + guia de implantação

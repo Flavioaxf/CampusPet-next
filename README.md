@@ -4,7 +4,7 @@
 
 O CampusPet nasceu para apoiar o cuidado de animais em campi universitários, a partir de um projeto de extensão da UERN. Daí veio o nome, que continuamos usando enquanto definimos a identidade da nova versão.
 
-A versão anterior, o [CampusPet-mobile](https://github.com/Flavioaxf/CampusPet-mobile) (o acesso pode ser restrito), foi o ponto de partida. Ela reunia três aplicativos separados, para o público, a gestão e os voluntários, ligados ao Firebase, com as permissões verificadas no próprio aplicativo. Ao ampliar a proposta para ONGs, abrigos e outras instituições, percebemos que cada equipe precisaria ter a própria instalação, usar a sua identidade visual e escolher o que divulgar ao público.
+A versão anterior, o [CampusPet-mobile](https://github.com/Flavioaxf/CampusPet-mobile) (versão arquivada), foi o ponto de partida. Ela reunia três aplicativos separados, para o público, a gestão e os voluntários, ligados ao Firebase, com as permissões verificadas no próprio aplicativo. Ao ampliar a proposta para ONGs, abrigos e outras instituições, percebemos que cada equipe precisaria ter a própria instalação, usar a sua identidade visual e escolher o que divulgar ao público.
 
 Por isso, redesenhamos a arquitetura. A nova versão é uma única aplicação web responsiva e instalável (PWA) que separa o portal público do painel da equipe e concentra no banco de dados (Supabase/PostgreSQL) as regras de acesso e aprovação. Assim, por exemplo, um abrigo pode divulgar um animal para adoção sem publicar o endereço onde ele está acolhido. O [diagnóstico da versão anterior](docs/09-diagnostico-do-legado.md) registra o que foi avaliado e reaproveitado.
 

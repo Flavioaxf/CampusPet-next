@@ -106,6 +106,16 @@ export type Database = {
               "action": string,"actor_id": string,"actor_name": string,"changes": Json,"entity_id": string,"entity_type": string,"id": string,"occurred_at": string,"outcome": string,"reason": string,"total_count": number
             }[]
                            },
+"dashboard_attention_animals":
+{ Args: { "p_after"?: string,"p_limit"?: number,"p_reason"?: string }; Returns: {
+              "animal_id": string,"name": string,"reason": string,"total_count": number
+            }[]
+                           },
+"dashboard_overview":
+{ Args: { "p_from": string,"p_to": string }; Returns: {
+              "adoptions_closed_in_period": number,"adoptions_in_period": number,"animals_available": number,"animals_critical": number,"animals_in_care": number,"animals_in_care_cats": number,"animals_in_care_dogs": number,"animals_published": number,"animals_suspended": number,"approvals_adoption": number,"approvals_death": number,"approvals_financial": number,"approvals_publication": number,"intakes_in_period": number,"period_from": string,"period_to": string,"requests_approved": number,"requests_in_period": number,"requests_in_review": number,"requests_received": number,"showcase_enabled": boolean
+            }[]
+                           },
 "finance_animal_costs":
 { Args: { "p_animal_id": string }; Returns: {
               "entries": number,"expenses": string,"net": string,"reversed": string

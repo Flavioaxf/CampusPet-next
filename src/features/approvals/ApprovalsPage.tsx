@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Alert, Badge, Card, Spinner } from '@/components/ui/feedback';
@@ -39,8 +39,11 @@ type Feedback = { tone: 'success' | 'error'; text: string } | null;
 export function ApprovalsPage() {
   const { data: profile } = useProfile();
   const isManager = profile?.role === 'manager';
+  // Atalhos do painel abrem a lista já filtrada por tipo (ex.: ?tipo=death).
+  const [params] = useSearchParams();
+  const linkedType = params.get('tipo');
   const [status, setStatus] = useState('pending');
-  const [operationType, setOperationType] = useState('');
+  const [operationType, setOperationType] = useState(linkedType && linkedType in OPERATION_LABEL ? linkedType : '');
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<Feedback>(null);

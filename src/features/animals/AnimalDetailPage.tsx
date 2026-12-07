@@ -70,10 +70,11 @@ export function AnimalDetailPage() {
   const animal = useAnimal(id);
   const { data: profile } = useProfile();
   // Aba inicial pedida pela navegação: Fotos depois de "Cadastrar e adicionar fotos"; Situação e
-  // adoção a partir de um pedido aprovado (com o pedido já escolhido).
+  // adoção a partir de um pedido aprovado (com o pedido já escolhido) ou de uma suspensão a revisar
+  // no painel; Saúde a partir de um alerta de condição grave no painel.
   const navState = location.state as { tab?: TabId; adoptRequestId?: string } | null;
   const [tab, setTab] = useState<TabId>(
-    navState?.tab === 'fotos' || navState?.tab === 'situacao' ? navState.tab : 'dados',
+    navState?.tab === 'fotos' || navState?.tab === 'situacao' || navState?.tab === 'saude' ? navState.tab : 'dados',
   );
   // Rascunho e versão capturados juntos ao abrir a edição: uma atualização da consulta em segundo
   // plano não pode fazer valores antigos serem enviados com a versão nova.

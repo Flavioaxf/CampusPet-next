@@ -61,7 +61,7 @@ test('gestor convida voluntário, que ativa o acesso com perfil restrito', async
   await volunteerPage.goto(link);
   await expect(volunteerPage.getByRole('heading', { name: 'Ativar acesso' })).toBeVisible();
   await setPassword(volunteerPage, volunteerPassword);
-  await expect(volunteerPage.getByText('Perfil: Voluntário')).toBeVisible();
+  await expect(volunteerPage.getByRole('banner').getByText('Voluntário', { exact: true })).toBeVisible();
   await expect(
     volunteerPage.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Equipe' }),
   ).toHaveCount(0);
@@ -72,7 +72,7 @@ test('gestor convida voluntário, que ativa o acesso com perfil restrito', async
 
 test('logout encerra a sessão e não reexibe dados internos', async ({ page }) => {
   await login(page, volunteerEmail, volunteerPassword);
-  await expect(page.getByText('Perfil: Voluntário')).toBeVisible();
+  await expect(page.getByRole('banner').getByText('Voluntário', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Sair' }).click();
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByText('Você saiu da sua conta.')).toBeVisible();
@@ -85,7 +85,7 @@ test('logout encerra a sessão e não reexibe dados internos', async ({ page }) 
 test('desativação durante o uso encerra a sessão aberta do voluntário', async ({ browser }) => {
   const volunteerPage = await (await browser.newContext()).newPage();
   await loginAndWait(volunteerPage, volunteerEmail, volunteerPassword);
-  await expect(volunteerPage.getByText('Perfil: Voluntário')).toBeVisible();
+  await expect(volunteerPage.getByRole('banner').getByText('Voluntário', { exact: true })).toBeVisible();
 
   const managerPage = await (await browser.newContext()).newPage();
   await loginAndWait(managerPage, managerEmail(), managerPassword());
@@ -115,7 +115,7 @@ test('recuperação de senha não revela contas e redefine a senha pelo link', a
   await page.goto(link);
   await expect(page.getByRole('heading', { name: 'Redefinir senha' })).toBeVisible();
   await setPassword(page, syntheticPassword());
-  await expect(page.getByText('Perfil: Voluntário')).toBeVisible();
+  await expect(page.getByRole('banner').getByText('Voluntário', { exact: true })).toBeVisible();
 });
 
 test('link ausente ou expirado não libera troca de senha da sessão já aberta', async ({ page }) => {

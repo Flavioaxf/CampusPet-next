@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Alert, Badge, Card, Spinner } from '@/components/ui/feedback';
@@ -22,6 +22,10 @@ type Feedback = { tone: 'success' | 'error'; text: string } | null;
 
 /** Solicitações de interesse (RF-07, RN-08) e adoções efetivadas (RF-08). */
 export function AdoptionsPage() {
+  // Atalhos do painel abrem a lista já filtrada (ex.: ?status=received).
+  const [params] = useSearchParams();
+  const linked = params.get('status');
+  const initialStatus = linked && linked in REQUEST_STATUS_LABEL ? linked : undefined;
   const [view, setView] = useState<'requests' | 'adoptions'>('requests');
   return (
     <div className="space-y-6">
@@ -54,7 +58,9 @@ export function AdoptionsPage() {
           </button>
         ))}
       </div>
-      <div role="tabpanel">{view === 'requests' ? <RequestsView /> : <AdoptionsView />}</div>
+      <div role="tabpanel">
+        {view === 'requests' ? <RequestsView initialStatus={initialStatus} /> : <AdoptionsView />}
+      </div>
     </div>
   );
 }
@@ -67,13 +73,15 @@ export function AdoptionsPage() {
 export function RequestsView({
   animalId,
   onAdopt,
+  initialStatus,
 }: {
   animalId?: string;
   onAdopt?: (row: AdoptionRequestRow) => void;
+  initialStatus?: string;
 }) {
   const { data: profile } = useProfile();
   const isManager = profile?.role === 'manager';
-  const [status, setStatus] = useState(animalId ? '' : 'received');
+  const [status, setStatus] = useState(initialStatus ?? (animalId ? '' : 'received'));
   const [page, setPage] = useState(0);
   const [intent, setIntent] = useState<{ row: AdoptionRequestRow; to: string } | null>(null);
   const [feedback, setFeedback] = useState<Feedback>(null);

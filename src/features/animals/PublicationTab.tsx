@@ -178,6 +178,7 @@ function PublicationForm({
                 payload,
                 key,
                 expectedVersion: initial.version,
+                renewKey: intent.renew,
               });
               intent.reset();
               onDone('Proposta enviada para aprovação do gestor.');

@@ -163,7 +163,7 @@ function DeathForm({ animalId, isManager, onCancel, onDone }: FormProps) {
               intent.reset();
               onDone('Óbito registrado. O animal foi retirado da exposição e os interesses abertos foram encerrados.');
             } else {
-              await submit.mutateAsync({ type: 'death', animalId, payload, key });
+              await submit.mutateAsync({ type: 'death', animalId, payload, key, renewKey: intent.renew });
               intent.reset();
               onDone('Comunicação enviada. A exposição pública foi suspensa até a decisão do gestor.');
             }
@@ -347,6 +347,7 @@ function AdoptionFormFields({
                 payload,
                 key,
                 expectedVersion: request?.version ?? null,
+                renewKey: intent.renew,
               });
               intent.reset();
               onDone('Proposta de adoção enviada para aprovação do gestor.');

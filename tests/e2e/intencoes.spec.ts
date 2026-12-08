@@ -11,7 +11,8 @@ import { localSql } from '../support/local-sql';
 // B-18 (04 §4.1): nos diálogos de óbito, adoção e publicação a chave de idempotência pertence à
 // intenção, não ao componente. Caso principal: o servidor recebe o primeiro envio, a confirmação se
 // perde, a pessoa fecha o formulário, volta, preenche o mesmo conteúdo e tenta de novo. Deve existir
-// uma única proposta. Depois que a proposta é encerrada, uma nova proposta legítima é aceita.
+// uma única proposta. Depois que a proposta é encerrada, uma nova proposta legítima é aceita, inclusive
+// quando a chave guardada era a do envio incerto (a proposta original foi encerrada sem reenvio).
 // Dados fictícios criados pelo próprio teste.
 
 const env = readLocalEnv();
@@ -23,8 +24,9 @@ const animals = {
   death: `Óbito B-18 ${suffix}`,
   adoption: `Adoção B-18 ${suffix}`,
   publication: `Vitrine B-18 ${suffix}`,
+  deathClosed: `Óbito encerrado B-18 ${suffix}`,
 };
-const ids: Record<keyof typeof animals, string> = { death: '', adoption: '', publication: '' };
+const ids: Record<keyof typeof animals, string> = { death: '', adoption: '', publication: '', deathClosed: '' };
 
 test.describe.configure({ mode: 'serial' });
 
@@ -103,12 +105,12 @@ async function openTab(page: Page, animalId: string, tab: string) {
   await page.getByRole('tab', { name: tab }).click();
 }
 
-async function fillDeath(page: Page) {
-  await openTab(page, ids.death, 'Situação e adoção');
+const fillDeath = (key: keyof typeof animals) => async (page: Page) => {
+  await openTab(page, ids[key], 'Situação e adoção');
   await page.getByRole('button', { name: 'Comunicar óbito' }).click();
   await page.getByLabel('Data desconhecida').check();
   await page.getByLabel('Causa (se conhecida)').fill('Causa fictícia B-18');
-}
+};
 
 async function fillAdoption(page: Page) {
   await openTab(page, ids.adoption, 'Situação e adoção');
@@ -125,17 +127,19 @@ async function fillPublication(page: Page) {
   await page.getByLabel('Descrição pública').fill('Gata calma, texto fictício para o teste B-18.');
 }
 
-// Publicação: a central já mostra a proposta recebida e não oferece outra até a decisão; o reenvio
-// pelo mesmo conteúdo, se a tela ainda o permitisse, usaria a mesma chave (teste unitário do hook).
+// retry: depois da confirmação perdida, a pessoa fecha, sai pelo menu, volta e reenvia o mesmo conteúdo.
+// Sem retry: ela não reenvia; vê a proposta na central e a cancela. Nos dois casos, toda a navegação é
+// pela própria aplicação, na mesma aba (recarregar a página é o caso C-10). Na publicação, a ficha
+// mostra a proposta recebida e não oferece outra até a decisão.
 const cases = [
-  { name: 'óbito', key: 'death', type: 'death', fill: fillDeath, done: 'Comunicação enviada.', reopen: true },
+  { name: 'óbito', key: 'death', type: 'death', fill: fillDeath('death'), done: 'Comunicação enviada.', retry: true },
   {
     name: 'adoção',
     key: 'adoption',
     type: 'adoption',
     fill: fillAdoption,
     done: 'Proposta de adoção enviada',
-    reopen: true,
+    retry: true,
   },
   {
     name: 'publicação',
@@ -143,12 +147,20 @@ const cases = [
     type: 'publication',
     fill: fillPublication,
     done: 'Proposta enviada para aprovação do gestor.',
-    reopen: false,
+    retry: false,
+  },
+  {
+    name: 'óbito sem reenvio',
+    key: 'deathClosed',
+    type: 'death',
+    fill: fillDeath('deathClosed'),
+    done: 'Comunicação enviada.',
+    retry: false,
   },
 ] as const;
 
 for (const c of cases) {
-  test(`${c.name}: confirmação perdida, fechar, voltar e reenviar gera uma única proposta; depois, nova proposta legítima`, async ({
+  test(`${c.name}: confirmação perdida não duplica a proposta; depois de encerrada, novo envio na mesma aba cria outra`, async ({
     page,
   }) => {
     await login(page);
@@ -162,30 +174,29 @@ for (const c of cases) {
     await expect(page.getByText(c.done, { exact: false })).toHaveCount(0);
     expect(proposals(animalId, c.type)).toBe('pending');
 
-    // A pessoa fecha o formulário (o componente é desmontado), sai da ficha pelo menu, volta e tenta
-    // de novo com o mesmo conteúdo.
+    // A pessoa fecha o formulário (o componente é desmontado) e sai da ficha pelo menu.
     await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Enviar para aprovação' })).toHaveCount(0);
-    if (c.reopen) {
-      await page
-        .getByRole('navigation', { name: 'Navegação principal' })
-        .getByRole('link', { name: 'Pendências' })
-        .click();
-      await expect(page.getByRole('heading', { name: 'Pendências' })).toBeVisible();
+    await page
+      .getByRole('navigation', { name: 'Navegação principal' })
+      .getByRole('link', { name: 'Pendências' })
+      .click();
+    await expect(page.getByRole('heading', { name: 'Pendências' })).toBeVisible();
+    if (c.retry) {
+      // Volta e reenvia o mesmo conteúdo: o servidor devolve a proposta original.
       await c.fill(page);
       await page.getByRole('button', { name: 'Enviar para aprovação' }).click();
       await expect(page.getByText(c.done, { exact: false })).toBeVisible();
       expect(submitCalls()).toBe(2);
-    } else {
-      await page.reload();
-      await page.getByRole('tab', { name: 'Publicação' }).click();
+    } else if (c.key === 'publication') {
+      await openTab(page, animalId, 'Publicação');
       await expect(page.getByText('Há uma proposta de publicação aguardando decisão')).toBeVisible();
       await expect(page.getByRole('button', { name: 'Propor publicação' })).toHaveCount(0);
     }
-    // O reenvio devolveu o resultado original: continua existindo uma única proposta.
     expect(proposals(animalId, c.type)).toBe('pending');
 
-    // Encerrada a proposta, o mesmo conteúdo é uma intenção nova, aceita como nova proposta.
+    // A proposta é encerrada na central; o mesmo conteúdo, enviado de novo na mesma aba, é uma
+    // intenção nova e cria outra proposta (sem retry, a chave guardada era a do envio incerto).
     await cancelProposal(page, animals[c.key]);
     await c.fill(page);
     await page.getByRole('button', { name: 'Enviar para aprovação' }).click();

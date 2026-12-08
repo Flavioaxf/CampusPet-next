@@ -35,6 +35,17 @@ describe('useIntentKey: a chave pertence à intenção, não ao diálogo (B-18)'
     expect(renderHook(() => useIntentKey('adoption:proposal:animal-1')).result.current.keyFor(payload)).not.toBe(key);
   });
 
+  it('renew: proposta original já encerrada, o mesmo conteúdo recebe chave nova e a guarda', () => {
+    const first = renderHook(() => useIntentKey('publication:proposal:animal-1'));
+    const stale = first.result.current.keyFor(payload);
+    const fresh = first.result.current.renew();
+    expect(fresh).not.toBe(stale);
+    first.unmount();
+    // Se a resposta do novo envio também se perder, a retomada reutiliza a chave nova.
+    const again = renderHook(() => useIntentKey('publication:proposal:animal-1'));
+    expect(again.result.current.keyFor(payload)).toBe(fresh);
+  });
+
   it('troca de usuário descarta as intenções incertas da sessão anterior', () => {
     const { result } = renderHook(() => useIntentKey('publication:proposal:animal-1'));
     const key = result.current.keyFor(payload);

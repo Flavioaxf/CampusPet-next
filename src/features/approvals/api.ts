@@ -46,7 +46,12 @@ export function useIntentKey(scope: string) {
     settleIntentKey(scope, last.current);
     last.current = undefined;
   }, [scope]);
-  return { keyFor, reset };
+  /** A intenção anterior já tem resultado conhecido (encerrado): o mesmo conteúdo ganha chave nova. */
+  const renew = useCallback(() => {
+    settleIntentKey(scope, last.current);
+    return intentKeyFor(scope, last.current);
+  }, [scope]);
+  return { keyFor, reset, renew };
 }
 
 /** Tudo o que uma decisão pode mudar: animais, publicação, interesses, adoções e pendências. */
@@ -121,16 +126,27 @@ export function useSubmitApproval() {
       key: string;
       /** Versão observada ao preencher: snapshot de publicação ou solicitação vinculada. */
       expectedVersion?: number | null;
+      /** Encerra a intenção atual e devolve uma chave nova para o mesmo conteúdo (`useIntentKey().renew`). */
+      renewKey: () => string;
     }) => {
-      const { data, error } = await supabase.rpc('approval_submit', {
-        p_operation_type: v.type,
-        p_animal_id: v.animalId,
-        p_payload: v.payload as Json,
-        p_request_key: v.key,
-        p_expected_version: (v.expectedVersion ?? undefined) as number,
-      });
+      const send = async (key: string) => {
+        const { data, error } = await supabase.rpc('approval_submit', {
+          p_operation_type: v.type,
+          p_animal_id: v.animalId,
+          p_payload: v.payload as Json,
+          p_request_key: key,
+          p_expected_version: (v.expectedVersion ?? undefined) as number,
+        });
+        if (error) throw toAppError(error);
+        return data;
+      };
+      const id = await send(v.key);
+      // Uma chave de envio incerto devolve a proposta original. Se ela já foi encerrada (cancelada,
+      // rejeitada ou aprovada) desde então, este envio explícito é uma intenção nova: chave nova (B-18).
+      const { data: current, error } = await supabase.rpc('approval_get', { p_approval_id: id });
       if (error) throw toAppError(error);
-      return data;
+      if (current?.[0]?.status === 'pending') return id;
+      return send(v.renewKey());
     },
     onSettled: () => invalidateDomain(queryClient),
   });

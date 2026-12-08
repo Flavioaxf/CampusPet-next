@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef } from 'react';
 import { AppError, toAppError } from '@/lib/errors';
+import { intentKeyFor, settleIntentKey } from '@/lib/intent-keys';
 import { supabase } from '@/lib/supabase';
 import type { Database, Json } from '@/types/database';
 
@@ -27,20 +28,24 @@ const keys = {
 /**
  * Chave de idempotência por intenção (04 §4.1): a mesma chave é reutilizada enquanto o conteúdo
  * enviado não muda (reenvio após falha de rede não duplica); conteúdo diferente gera nova chave.
- * `reset` após sucesso para que uma nova intenção idêntica não seja confundida com reenvio.
+ * A chave fica no repositório comum da aba (src/lib/intent-keys.ts), não no componente: fechar o
+ * diálogo e voltar com o mesmo conteúdo reutiliza a chave do envio incerto (B-18).
+ * `reset` após a resposta para que uma nova intenção idêntica não seja confundida com reenvio.
+ * `scope` separa operações e alvos (ex.: `death:direct:<animal>`).
  */
-export function useIntentKey() {
-  const ref = useRef<{ key: string; signature: string } | null>(null);
-  const keyFor = useCallback((payload: unknown) => {
-    const signature = JSON.stringify(payload);
-    if (!ref.current || ref.current.signature !== signature) {
-      ref.current = { key: crypto.randomUUID(), signature };
-    }
-    return ref.current.key;
-  }, []);
+export function useIntentKey(scope: string) {
+  const last = useRef<unknown>(undefined);
+  const keyFor = useCallback(
+    (payload: unknown) => {
+      last.current = payload;
+      return intentKeyFor(scope, payload);
+    },
+    [scope],
+  );
   const reset = useCallback(() => {
-    ref.current = null;
-  }, []);
+    settleIntentKey(scope, last.current);
+    last.current = undefined;
+  }, [scope]);
   return { keyFor, reset };
 }
 

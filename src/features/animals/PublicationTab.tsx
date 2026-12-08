@@ -144,7 +144,7 @@ function PublicationForm({
   const photos = useAnimalPhotos(animalId);
   const set = useSetPublication(animalId);
   const submit = useSubmitApproval();
-  const intent = useIntentKey();
+  const intent = useIntentKey(`publication:${isManager ? 'direct' : 'proposal'}:${animalId}`);
   const busy = set.isPending || submit.isPending;
   const update = (patch: Partial<Draft>) => setD((prev) => ({ ...prev, ...patch }));
 

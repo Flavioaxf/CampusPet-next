@@ -141,7 +141,7 @@ function DeathForm({ animalId, isManager, onCancel, onDone }: FormProps) {
   const [error, setError] = useState<string | null>(null);
   const confirm = useConfirmDeath(animalId);
   const submit = useSubmitApproval();
-  const intent = useIntentKey();
+  const intent = useIntentKey(`death:${isManager ? 'direct' : 'proposal'}:${animalId}`);
 
   return (
     <Card>
@@ -308,7 +308,7 @@ function AdoptionFormFields({
   const [error, setError] = useState<string | null>(null);
   const confirm = useConfirmAdoption(animalId);
   const submit = useSubmitApproval();
-  const intent = useIntentKey();
+  const intent = useIntentKey(`adoption:${isManager ? 'direct' : 'proposal'}:${animalId}`);
   const requests = approved.data?.rows ?? [];
 
   return (

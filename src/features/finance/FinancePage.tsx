@@ -386,7 +386,7 @@ function EntryCard({
 
 function ReverseDialog({ entry, onClose, onDone }: { entry: EntryRow; onClose: () => void; onDone: () => void }) {
   const reverse = useReverseEntry();
-  const intent = useIntentKey();
+  const intent = useIntentKey('finance.reverse');
   const today = institutionToday();
   const [effectiveOn, setEffectiveOn] = useState(today);
   const [reason, setReason] = useState('');

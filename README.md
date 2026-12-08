@@ -1,6 +1,44 @@
-# CampusPet
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-escuro.png">
+    <img src="docs/assets/banner-claro.png" alt="CampusPet: logo de um cão envolvendo um gato que dorme, ao lado do nome e da frase «Gestão de abrigos e adoção responsável, em uma aplicação web aberta e instalável»" width="800">
+  </picture>
+</p>
 
-> **Nome provisório.** Este repositório reúne o desenvolvimento da versão atual do CampusPet.
+<p align="center">
+  <b>Para ONGs, abrigos e projetos de proteção animal</b> organizarem o cuidado dos animais, as adoções e as contas,<br>
+  com um portal público próprio para divulgar quem espera por um lar.
+</p>
+
+<p align="center">
+  <a href="#o-que-o-campuspet-faz">O que faz</a> ·
+  <a href="#andamento-do-projeto">Andamento</a> ·
+  <a href="docs/README.md">Documentação</a> ·
+  <a href="docs/08-guia-instalacao.md">Instalação</a>
+</p>
+
+> **Em desenvolvimento.** Ainda não há versão pronta para uso institucional, e o nome CampusPet é provisório.
+
+## O que o CampusPet faz
+
+Cada instituição tem a própria instalação, com seu nome, logotipo e cores, e decide o que mostrar ao público. Abaixo está o escopo da primeira versão; o que já está pronto aparece no [andamento do projeto](#andamento-do-projeto).
+
+| 🏠 Painel da equipe | 🐾 Voluntários | 🌐 Portal público |
+|---|---|---|
+| Visão geral com animais em acompanhamento, adoções, finanças e pendências. | Registram o dia a dia (saúde, pesagens, despesas) pelo celular. | Vitrine de animais para adoção, com filtros e perfil de cada um. |
+| Aprova o que é crítico, como adoções, óbitos e lançamentos. | O que precisa de decisão vai para o gestor aprovar. | Formulário de interesse sem criar conta, ou contato pelo WhatsApp. |
+| Relatórios por período com exportação CSV. | Acesso só ao que o perfil permite. | Transparência financeira, quando a instituição quiser publicar. |
+
+**Feito para proteger quem é cuidado e quem cuida**
+
+- **Privacidade:** endereço de acolhimento, dados de adotantes e comprovantes ficam restritos à equipe autorizada. Um animal pode ser divulgado sem revelar onde está.
+- **Histórico que não se apaga:** toda decisão fica registrada com autor e data. Correções viram estornos e cancelamentos justificados, não exclusões.
+- **Regras no servidor:** as permissões são verificadas no banco de dados, não só na tela.
+- **Em qualquer aparelho:** uma única aplicação web que pode ser instalada no celular ou no computador.
+
+**Tecnologias:** React, TypeScript, Vite e Tailwind CSS no front-end, Supabase (PostgreSQL) no back-end e PWA para a instalação.
+
+## De onde veio
 
 O CampusPet nasceu para apoiar o cuidado de animais em campi universitários, a partir de um projeto de extensão da UERN. Daí veio o nome, que continuamos usando enquanto definimos a identidade da nova versão.
 

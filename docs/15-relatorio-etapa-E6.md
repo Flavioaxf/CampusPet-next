@@ -247,7 +247,7 @@ Data: 07/12/2026. Branch local `feat/e6-pwa`, criada a partir de `88fa69b`. Situ
 - **Manifest (`public/manifest.webmanifest`).**
   - Conteúdo: nome "CampusPet", `start_url` `/app`, `scope` `/`, `display: standalone`, cores da marca padrão, ícones PNG 192 e 512 e ícone *maskable*.
   - Cache: sempre revalidado (`Cache-Control: no-cache, must-revalidate`) e fora do precache.
-  - Os ícones são genéricos, gerados por `scripts/pwa/gerar-icones.mjs` sem dependências.
+  - Os ícones usam a logo neutra (cão envolvendo gato, `docs/assets/logo.svg`) e são gerados por `scripts/pwa/gerar-icones.mjs` sem dependências.
 - **Service worker (`src/pwa/sw.ts`, gerado no build como `/sw.js` por `vite.pwa.ts`).**
   - **O que guarda no aparelho:** só o shell `index.html` (sem dados), os JS/CSS com hash e os ícones genéricos.
   - **Conferência:** cada arquivo é baixado sem o cache HTTP e conferido pelo SHA-256 gravado no mesmo build. Se a publicação mudar no meio da instalação, nada é gravado e o navegador tenta de novo. Uma falha não apaga nenhum cache.
@@ -314,7 +314,7 @@ Data: 07/12/2026. Branch local `feat/e6-pwa`, criada a partir de `88fa69b`. Situ
 
 ## P3.3 Limitações conhecidas
 
-- **Marca neutra no app instalado:** nome "CampusPet" e pata genérica, também com o portal ativo. Adiado para a implantação por decisão do responsável (P3.4).
+- **Marca neutra no app instalado:** nome "CampusPet" e logo neutra, também com o portal ativo. Adiado para a implantação por decisão do responsável (P3.4).
 - **Detecção de conexão:** o aviso usa os eventos do navegador. Num Wi-Fi conectado mas sem internet, o navegador pode continuar "online"; nesse caso o aviso não aparece, mas as operações falham com a mensagem de conexão.
 - **Tela nova aberta sem rede:** mostra o motivo (acesso conferido no servidor) sob o aviso e carrega sozinha quando a rede volta. Não há botão "Tentar novamente" próprio além do retorno automático.
 - **Sessão no aparelho:** a sessão continua até a pessoa sair da conta; não há saída automática por inatividade, que os documentos não pedem. A proteção vem do bloqueio do próprio celular, do token de 15 minutos, da desativação com efeito imediato no servidor e de nenhum dado ficar guardado no aparelho. O responsável concordou em não implementar; se a instituição quiser, o limite de inatividade pode ser configurado no Supabase Auth na implantação.

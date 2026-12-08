@@ -147,7 +147,7 @@ Na E6, o build e a prévia foram executados com `npx vite build --outDir <pasta>
 
 - **Só no build de produção.** `npm run build` gera `dist/sw.js`, com a lista exata dos arquivos estáticos do build. `npm run dev` não registra o service worker. Para conferir a PWA no computador: `npm run build` e depois `npm run preview` (`http://127.0.0.1:4173`).
 - **O que fica no aparelho:** `index.html` (o shell, sem dados), JS/CSS com hash e os ícones genéricos de `public/icons/`. Nada mais. API, Auth, Storage, Edge Functions, fotos, comprovantes, links assinados e o manifest vão sempre à rede. Navegação sem rede abre o shell com o aviso "Sem conexão". Uma nova versão só assume quando a pessoa toca em "Atualizar".
-- **Ícones:** gerados por `npm run pwa:icons` (`scripts/pwa/gerar-icones.mjs`, sem dependências). O manifest (`public/manifest.webmanifest`) usa a marca neutra "CampusPet".
+- **Ícones:** gerados por `npm run pwa:icons` (`scripts/pwa/gerar-icones.mjs`, sem dependências) a partir da logo em `docs/assets/logo.svg`. O manifest (`public/manifest.webmanifest`) usa a marca neutra "CampusPet".
 - **Cabeçalhos que a hospedagem precisa repetir** (o Vite já aplica em dev e na prévia; `vite.pwa.ts`):
 
   | Caminho | `Cache-Control` |

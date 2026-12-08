@@ -1,6 +1,7 @@
 import { execSync } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { assertResetAllowed, readResetTarget, type ResetTarget } from './reset-guard';
 
 export type LocalEnv = {
   apiUrl: string;
@@ -29,8 +30,16 @@ export function readLocalEnv(): LocalEnv {
   return { apiUrl, publishableKey, serviceKey, mailpitUrl };
 }
 
-export function resetLocalDatabase() {
-  execSync('npx supabase db reset --local', { stdio: ['ignore', 'ignore', 'inherit'] });
+/**
+ * Zera o banco local para os testes, só depois de a proteção confirmar que o destino é o Supabase
+ * isolado (ou o runner descartável do CI). Ver `reset-guard.ts`.
+ */
+export function resetLocalDatabase(
+  target: ResetTarget = readResetTarget(),
+  run: (command: string) => void = (command) => execSync(command, { stdio: ['ignore', 'ignore', 'inherit'] }),
+) {
+  assertResetAllowed(target);
+  run('npx supabase db reset --local');
 }
 
 const noPersist = { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false };

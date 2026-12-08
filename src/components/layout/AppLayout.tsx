@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   ClipboardCheck,
+  Download,
   FileSpreadsheet,
   HandCoins,
   HeartHandshake,
@@ -20,6 +21,7 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { ROLE_LABEL, useProfile, type Role } from '@/features/auth/profile';
 import { useInstitutionIdentity, useLogoUrl } from '@/features/settings/api';
 import { cn } from '@/lib/utils';
+import { isStandalone, promptInstall, usePwaState } from '@/pwa/pwa-state';
 
 type NavItem = { to: string; label: string; icon: typeof Users; roles?: Role[]; end?: boolean };
 
@@ -61,6 +63,7 @@ export function AppLayout() {
   // O fuso institucional precisa estar aplicado antes de qualquer tela inicializar datas (RN-12).
   const identity = useInstitutionIdentity();
   const [menuOpen, setMenuOpen] = useState(false);
+  const { installPrompt } = usePwaState();
   // A Visão geral usa a largura disponível (duas colunas); as demais telas mantêm a leitura estreita.
   const wide = useMatch('/app') !== null;
   const items = NAV.filter((item) => !item.roles || (profile && item.roles.includes(profile.role)));
@@ -87,6 +90,20 @@ export function AppLayout() {
           </li>
         ))}
       </ul>
+      {/* Só quando o navegador oferece a instalação (06 UC-06), sem simular suporte universal. */}
+      {installPrompt && !isStandalone() && (
+        <button
+          type="button"
+          onClick={() => {
+            setMenuOpen(false);
+            void promptInstall();
+          }}
+          className="mt-4 flex min-h-11 w-full items-center gap-3 rounded-md border border-slate-200 px-3 text-sm font-medium text-slate-700 hover:bg-slate-100"
+        >
+          <Download className="size-4" aria-hidden="true" />
+          Instalar aplicativo
+        </button>
+      )}
     </nav>
   );
 

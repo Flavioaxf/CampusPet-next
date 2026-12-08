@@ -235,3 +235,108 @@ O E2E e a integração não foram reexecutados após a correção do ciclo 2, qu
    - As regras de limpeza ao sair da conta ou trocar de usuário continuam valendo: `resetQueryCache` remove todo o cache, e os relatórios usam `gcTime` 0. Nada foi alterado nesse ponto.
    - **Pendência da PWA:** o aviso geral de conexão (05 §8, "Offline mostra indisponibilidade"; 07 T11) fica para a PWA.
 2. **Cartões:** o ajuste visual feito após o terceiro ciclo foi aceito explicitamente, sem nova revisão independente do Codex.
+
+---
+
+# Parte 3: PWA (RNF-06; 05 §8; 06 UC-06; 07 T11)
+
+Data: 07/12/2026. Branch local `feat/e6-pwa`, criada a partir de `88fa69b`. Situação: **aguardando avaliação do responsável.** Nada foi commitado. Restrições mantidas: dados fictícios, Supabase isolado (API 55321), conferência da demonstração antes e depois de cada bateria (intacta) e nenhum acesso remoto.
+
+## P3.1 O que foi implementado
+
+- **Manifest (`public/manifest.webmanifest`).**
+  - Conteúdo: nome "CampusPet", `start_url` `/app`, `scope` `/`, `display: standalone`, cores da marca padrão, ícones PNG 192 e 512 e ícone *maskable*.
+  - Cache: sempre revalidado (`Cache-Control: no-cache, must-revalidate`) e fora do precache.
+  - Os ícones são genéricos, gerados por `scripts/pwa/gerar-icones.mjs` sem dependências.
+- **Service worker (`src/pwa/sw.ts`, gerado no build como `/sw.js` por `vite.pwa.ts`).**
+  - **O que guarda no aparelho:** só o shell `index.html` (sem dados), os JS/CSS com hash e os ícones genéricos.
+  - **Conferência:** cada arquivo é baixado sem o cache HTTP e conferido pelo SHA-256 gravado no mesmo build. Se a publicação mudar no meio da instalação, nada é gravado e o navegador tenta de novo. Uma falha não apaga nenhum cache.
+  - **O que não passa pelo service worker:** consultas, relatórios, fotos, comprovantes, links temporários, Auth, Edge Functions e o manifest. Ele não responde a esses pedidos, que vão sempre à rede.
+  - **Navegação sem rede:** abre o shell guardado.
+  - **Atualização:** só quando a pessoa toca em "Atualizar". Com duas abas, a que não pediu continua na versão antiga até o toque, que a recarrega.
+- **Aviso "Sem conexão".**
+  - Faixa fixa no topo de todas as telas (painel, portal e login). Ela aparece enquanto o aparelho está sem rede e some sozinha quando a conexão volta.
+  - Usa o mesmo estado que pausa as consultas. Ao abrir o app sem rede, o estado inicial já vem do navegador.
+- **Instalação.**
+  - Item "Instalar aplicativo" no menu do painel, só quando o navegador oferece a instalação (Chrome/Edge). No iPhone, a instalação é manual (Compartilhar → Adicionar à Tela de Início).
+  - O Chromium não reporta nenhum erro de instalabilidade.
+- **Operações dependem do servidor.**
+  - As mutações usam `networkMode: 'always'`. Sem rede, a operação é tentada na hora e falha com a mensagem "Sem conexão com o servidor. A operação não foi confirmada…". Ela nunca fica pausada para ser enviada depois: não há fila local.
+  - A falha de rede tem código transitório, então as chaves de intenção (financeiro e formulário público) são preservadas para um reenvio sem duplicidade.
+- **Decisão dos relatórios preservada (P2.5).**
+  - Sem conexão, o relatório já carregado continua legível e exportável.
+  - Fechar a tela descarta o resultado (`gcTime` 0), e sair da conta limpa todo o cache em memória e a sessão.
+  - Nada disso vai para o armazenamento persistente.
+- **Cabeçalhos:** os servidores de desenvolvimento e de prévia do Vite já aplicam a política de cache. A hospedagem precisa repetir os mesmos cabeçalhos, documentados em 08 §2.7.
+
+## P3.2 Testes executados (Supabase isolado)
+
+| Verificação | Resultado |
+|---|---|
+| Tipos, lint, prettier | ok (0 erros) |
+| Unidade | 295/295 (33 arquivos; novos: rotas e precache conferido do service worker, cabeçalhos, erro de rede, aviso de conexão, operação sem fila) |
+| pgTAP | 315/315 |
+| Integração | 107/107 |
+| E2E (servidor de desenvolvimento) | 44/44 |
+| E2E da PWA (build de produção + prévia) | 6/6 |
+| Demonstração, antes e depois | intacta: 39 animais, 17 contas, 23 objetos, 23 lançamentos |
+
+**Os 6 casos do E2E da PWA:**
+- manifest, ícones e cabeçalhos;
+- depois de navegar pelo painel com dados, o cache guarda só arquivos estáticos;
+- sem conexão: o aviso aparece, o relatório carregado continua legível e o CSV é exportado; o aviso some ao reconectar;
+- aberto sem conexão: shell sem dados e com o aviso; a tela carrega sozinha quando a rede volta;
+- cadastro sem conexão: aparece como não confirmado e nada é gravado depois de reconectar;
+- sair da conta: sem sessão no armazenamento, cache só com arquivos estáticos, e voltar pelo histórico não mostra o relatório.
+
+**Verificações por script no navegador:**
+- **Instalabilidade:** o Chromium não reporta nenhum erro e lê o manifest sem erros.
+- **Atualização com duas abas:**
+  - o aviso aparece nas duas abas;
+  - a aba que atualiza muda de versão e o cache antigo é apagado;
+  - a outra aba continua na versão antiga até o toque, que a recarrega na nova.
+- **Hashes:** os do `sw.js` conferem com todos os arquivos gerados.
+- **Rollback interrompido** (A ativa, B em espera, A republicada sem o shell):
+  - o cache de A ficou idêntico e a abertura sem rede mostrou o shell com o aviso;
+  - o navegador não expõe uma confirmação direta de que a reinstalação de A foi tentada e falhou; B seguiu em espera, o que é coerente com a falha.
+- **Celular (393 e 360 px):** o aviso "Sem conexão" não cria rolagem lateral e some ao reconectar.
+
+**Ordem das execuções:** a correção do ciclo 2 do Codex (remoção da limpeza de cache na falha) foi feita durante a bateria.
+- Ela foi conferida por tipos e lint logo depois, pelo E2E da PWA (o build dele foi gerado depois da correção) e pelo script de rollback.
+- A unidade, o pgTAP, a integração e o E2E de desenvolvimento rodaram antes da correção, que altera só `src/pwa/sw.ts`, arquivo que eles não usam.
+
+**Teste num celular real (responsável, 08/12/2026, Samsung A54, Chrome, prévia do build em `http://192.168.1.3:5175` no Wi-Fi, Supabase isolado com dados fictícios):**
+- **Instalação:** sem a sinalização de teste do Chrome, o navegador recusou ("Não é possível instalar o app") por ser http, como previsto. Com a sinalização, instalou; o ícone "CampusPet" apareceu na tela inicial.
+- **Abrir pelo ícone, desligar e religar a conexão:** passos 1–5 do roteiro concluídos. Aberto sem rede, o app mostrou o aviso "Sem conexão" e nenhum dado; ao religar, o aviso sumiu e a tela carregou sozinha.
+- **Observação do responsável:** aberto sem rede, a tela ficava em "Verificando acesso…" sem fim. Ajuste descrito abaixo, a pedido dele.
+
+**Ajuste após o teste no celular (sem revisão independente):** quando não há conexão e a verificação da sessão ou do perfil no servidor ainda não terminou, `RequireAuth` mostra "Sem conexão. O acesso é conferido no servidor, por isso nenhum dado aparece agora. A tela abre sozinha quando a conexão voltar." no lugar do carregamento. Nada é liberado sem a confirmação do servidor; sem sessão local, a ida para o login não muda; com o perfil já confirmado, a tela aberta continua disponível. Testes: 5 casos novos em `src/features/auth/RequireAuth.test.tsx` e o caso "aberto sem conexão" do E2E da PWA passou a exigir a mensagem e a ausência de "Verificando acesso…". Execuções depois do ajuste: tipos e lint ok, unidade 300/300 (34 arquivos), E2E da PWA 6/6, demonstração intacta antes e depois. pgTAP, integração e E2E de desenvolvimento não foram repetidos: o ajuste é só de apresentação no cliente e não toca banco nem consultas. A nova mensagem ainda não foi vista no celular.
+
+## P3.3 Limitações conhecidas
+
+- **Marca neutra no app instalado:** nome "CampusPet" e pata genérica, também com o portal ativo. Adiado para a implantação por decisão do responsável (P3.4).
+- **Detecção de conexão:** o aviso usa os eventos do navegador. Num Wi-Fi conectado mas sem internet, o navegador pode continuar "online"; nesse caso o aviso não aparece, mas as operações falham com a mensagem de conexão.
+- **Tela nova aberta sem rede:** mostra o motivo (acesso conferido no servidor) sob o aviso e carrega sozinha quando a rede volta. Não há botão "Tentar novamente" próprio além do retorno automático.
+- **Sessão no aparelho:** a sessão continua até a pessoa sair da conta; não há saída automática por inatividade, que os documentos não pedem. A proteção vem do bloqueio do próprio celular, do token de 15 minutos, da desativação com efeito imediato no servidor e de nenhum dado ficar guardado no aparelho. O responsável concordou em não implementar; se a instituição quiser, o limite de inatividade pode ser configurado no Supabase Auth na implantação.
+- **Instalação exige HTTPS:** no celular pela rede local (http), só com a sinalização de teste do Chrome descrita no passo a passo.
+- **Tamanho do bundle:** um único arquivo de cerca de 1 MB (B-10). A divisão de código não foi feita nesta etapa.
+
+## P3.4 Revisão independente (Codex, `adversarial-review`): 3 de 3 ciclos
+
+| Ciclo | Apontamento | Tratamento |
+|---|---|---|
+| 1 | [alto] O precache podia guardar o shell de uma versão com os arquivos de outra (publicação trocada durante a instalação) | Corrigido: SHA-256 por arquivo no `sw.js`, conferência antes de gravar e versão do cache derivada do conteúdo e do próprio worker; testes de unidade. Revisado no ciclo 2. |
+| 1 | [médio] Atualizar numa aba deixava o botão das outras sem efeito | Corrigido: a aba sem pedido mantém o aviso e o botão passa a recarregá-la; verificado com duas abas. Revisado no ciclo 2. |
+| 2 | [alto] Rollback interrompido podia apagar o cache da versão ativa | Corrigido: a falha na instalação não apaga mais nenhum cache; verificado por script. Revisado no ciclo 3, que confirmou a correção. |
+| 3 | [médio] O manifest mantém a marca neutra mesmo com o portal ativo e a identidade publicada (07 T11: identidade atualizada na resposta de rede) | **Adiado por decisão do responsável** (opção b, abaixo); pendente em A-06. |
+
+**Análise do pendente.**
+- **Por que exige servidor:** um manifest com a identidade vigente precisa de resposta dinâmica, sem cache, que traga nome e cores públicos e ícone institucional quando o portal está ativo e caia na marca neutra quando está desligado (05 §7). Isso exige um endpoint no servidor (por exemplo, Edge Function) e um redirecionamento de `/manifest.webmanifest` na hospedagem, que ainda não foi definida (A-06, implantação).
+- **Ícone:** o logotipo é privado (bucket `institution-brand`). Um ícone institucional instalável exigiria uma URL pública estável, algo que 05 §7 hoje não prevê ("Não expor URL privada permanente").
+- **Opções:**
+  - (a) implementar agora nome e cores dinâmicos com ícone genérico, ainda dependendo do redirecionamento na hospedagem;
+  - (b) registrar a decisão de deixar a identidade institucional do manifest para a implantação, mantendo o item de identidade do T11 pendente.
+- **Recomendação:** (b), com A-06 atualizado.
+- **Decisão do responsável (08/12/2026):** (b). O commit da PWA sai com a marca neutra e o item de identidade do T11 fica pendente em A-06. O responsável também quer rever, numa tarefa à parte e sem prioridade, o nome provisório do produto e a marca neutra (ícone novo inspirado no estilo da logo do CampusPet-mobile, sem copiar o arquivo, cuja titularidade está a confirmar em 09).
+
+**Correções sem revisão independente:** nenhuma das correções do Codex; as três foram revisadas no ciclo seguinte. Ficou sem revisão, por já ter sido atingido o limite de ciclos, o ajuste da mensagem de espera feito depois do teste no celular (P3.2), autorizado pelo responsável: `src/features/auth/RequireAuth.tsx`, `src/features/auth/RequireAuth.test.tsx` e o caso correspondente em `tests/e2e-pwa/pwa.spec.ts`.

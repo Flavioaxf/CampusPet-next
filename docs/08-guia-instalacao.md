@@ -141,6 +141,30 @@ Verificada em 05/12/2026 somente no stack local isolado (portas próprias, sem t
   5. remoções seguem a limpeza de órfãos (A-07) e a política de retenção.
 - **Testes.** `tests/unit/image-validation.test.ts` (matriz de casos e variações de cada bloco) e `tests/integration/image-upload.test.ts` (a mesma matriz enviada diretamente às três funções, conferindo que recusas não deixam objeto nem registro e que imagens válidas voltam iguais). As imagens de referência ficam em `tests/fixtures/images/`, geradas por `generate.py` (Pillow) com conteúdo sintético; o script não é executado pelos testes.
 
+### 2.7 PWA (verificado em E6, só no stack local isolado)
+
+Na E6, o build e a prévia foram executados com `npx vite build --outDir <pasta>` e `npx vite preview --outDir <pasta> --port <porta>`, e o E2E com uma configuração equivalente apontada para o stack isolado. Os atalhos `npm run preview` e `npm run test:e2e:pwa` usam os mesmos comandos com as pastas e portas padrão, mas não foram executados literalmente, para não resetar o banco local da demonstração.
+
+- **Só no build de produção.** `npm run build` gera `dist/sw.js`, com a lista exata dos arquivos estáticos do build. `npm run dev` não registra o service worker. Para conferir a PWA no computador: `npm run build` e depois `npm run preview` (`http://127.0.0.1:4173`).
+- **O que fica no aparelho:** `index.html` (o shell, sem dados), JS/CSS com hash e os ícones genéricos de `public/icons/`. Nada mais. API, Auth, Storage, Edge Functions, fotos, comprovantes, links assinados e o manifest vão sempre à rede. Navegação sem rede abre o shell com o aviso "Sem conexão". Uma nova versão só assume quando a pessoa toca em "Atualizar".
+- **Ícones:** gerados por `npm run pwa:icons` (`scripts/pwa/gerar-icones.mjs`, sem dependências). O manifest (`public/manifest.webmanifest`) usa a marca neutra "CampusPet".
+- **Cabeçalhos que a hospedagem precisa repetir** (o Vite já aplica em dev e na prévia; `vite.pwa.ts`):
+
+  | Caminho | `Cache-Control` |
+  |---|---|
+  | `/manifest.webmanifest` (com `Content-Type: application/manifest+json`) e `/sw.js` | `no-cache, must-revalidate` |
+  | `/assets/*` | `public, max-age=31536000, immutable` |
+  | demais (shell, rotas SPA, ícones) | `no-cache` |
+
+- **Instalação:** exige HTTPS (ou `localhost`) e navegador compatível. Verificado com o Chromium: nenhum erro de instalabilidade (`Page.getInstallabilityErrors`). No Android (Chrome), o menu do painel mostra "Instalar aplicativo" quando o navegador oferece a instalação. No iPhone (Safari), a instalação é manual: Compartilhar → Adicionar à Tela de Início.
+- **Teste E2E da PWA:** `npm run test:e2e:pwa` (`playwright.pwa.config.ts`). Ele **reseta o banco local**, gera o build e sobe a prévia. São 6 casos:
+  - manifest, ícones e cabeçalhos;
+  - cache só com arquivos estáticos depois de navegar com dados;
+  - aviso "Sem conexão" com o relatório carregado ainda legível e exportável;
+  - app aberto sem rede, que volta sozinho;
+  - operação sem rede que não aparece como concluída nem é enviada depois;
+  - saída da conta sem sessão nem dados.
+
 ## 3. Implantação piloto Supabase Cloud
 
 1. Criar projeto próprio, sem reutilizar instalação de outra organização. Registrar ref e região em configuração administrativa não pública. Conferir limites do plano.

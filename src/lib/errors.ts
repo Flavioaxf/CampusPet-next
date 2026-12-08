@@ -160,10 +160,27 @@ export class AppError extends Error {
   }
 }
 
+/** Falha de rede (sem conexão ou servidor inalcançável): a operação não teve confirmação. */
+export const NETWORK_MESSAGE =
+  'Sem conexão com o servidor. A operação não foi confirmada; confira e tente de novo quando a conexão voltar.';
+const NETWORK_FAILURE =
+  /failed to fetch|networkerror|load failed|fetch failed|network request failed|failed to send a request/i;
+
+function isNetworkFailure(error: object) {
+  const { name, message } = error as { name?: unknown; message?: unknown };
+  return (
+    (typeof message === 'string' && NETWORK_FAILURE.test(message)) ||
+    name === 'AuthRetryableFetchError' ||
+    name === 'FunctionsFetchError'
+  );
+}
+
 /** Converte erros de PostgREST/Edge Functions em mensagem segura, sem detalhes internos. */
 export function toAppError(error: unknown): AppError {
   if (error instanceof AppError) return error;
   if (error && typeof error === 'object') {
+    // Transitória ('unavailable'): quem guarda intenção de reenvio mantém a mesma chave.
+    if (isNetworkFailure(error)) return new AppError('unavailable', NETWORK_MESSAGE);
     const candidate = (error as { message?: unknown; code?: unknown }).message;
     if (typeof candidate === 'string' && candidate in MESSAGES) return new AppError(candidate);
     const code = (error as { code?: unknown }).code;

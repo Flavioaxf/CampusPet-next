@@ -20,7 +20,10 @@ export function createQueryClient(onSessionInvalid: SessionInvalidHandler) {
         refetchOnWindowFocus: true,
         staleTime: 30_000,
       },
-      mutations: { retry: false },
+      // Sem fila local (05 §8): sem conexão, a operação é tentada na hora e falha com aviso, em vez
+      // de ficar pausada e ser enviada sozinha quando a rede voltar. Só aparece como concluída
+      // depois da confirmação do servidor.
+      mutations: { retry: false, networkMode: 'always' },
     },
   });
 }

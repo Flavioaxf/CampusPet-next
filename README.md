@@ -48,7 +48,7 @@ Por isso, redesenhamos a arquitetura. A nova versão é uma única aplicação w
 
 ## Andamento do projeto
 
-Atualizado em 06/12/2026.
+Atualizado em 08/12/2026.
 
 | Etapa | Entrega | Situação |
 |---|---|---|
@@ -62,6 +62,7 @@ Atualizado em 06/12/2026.
 | E6 | Indicadores, relatórios e PWA | Planejada |
 | E7 | Integração, correções e entrega | Planejada |
 
+- **Apresentação do repositório:** nova abertura do README, com banner e logo provisória (cão envolvendo gato) e resumo do produto, na `main` desde 08/12/2026. Ícones da PWA com a nova logo ainda pendentes; o nome segue provisório.
 - **Validação com uma instituição:** pendente. Até lá, o sistema usa somente dados fictícios.
 - **Primeira entrega:** prevista para 20/12/2026, sujeita à confirmação da professora.
 - Pendências e limitações conhecidas estão no [registro de continuidade](docs/registro-continuidade.md).

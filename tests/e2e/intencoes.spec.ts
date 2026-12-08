@@ -57,7 +57,7 @@ async function login(page: Page) {
 /** O primeiro envio chega ao servidor e é gravado; a resposta é descartada (conexão caiu). */
 async function loseFirstConfirmation(page: Page) {
   let calls = 0;
-  await page.route('**/rest/v1/rpc/approval_submit', async (route) => {
+  await page.route('**/rest/v1/rpc/approval_submit_intent', async (route) => {
     calls += 1;
     if (calls === 1) {
       const response = await route.fetch();

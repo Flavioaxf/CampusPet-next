@@ -101,6 +101,11 @@ export type Database = {
 "approval_submit":
 { Args: { "p_animal_id": string,"p_expected_version"?: number,"p_operation_type": string,"p_payload": Json,"p_request_key": string }; Returns: string
                            },
+"approval_submit_intent":
+{ Args: { "p_animal_id": string,"p_expected_version"?: number,"p_operation_type": string,"p_payload": Json,"p_request_key": string }; Returns: {
+              "approval_id": string,"replayed": boolean,"status": string
+            }[]
+                           },
 "audit_list":
 { Args: { "p_actor_id"?: string,"p_entity_id"?: string,"p_entity_type"?: string,"p_from"?: string,"p_limit"?: number,"p_offset"?: number,"p_to"?: string }; Returns: {
               "action": string,"actor_id": string,"actor_name": string,"changes": Json,"entity_id": string,"entity_type": string,"id": string,"occurred_at": string,"outcome": string,"reason": string,"total_count": number

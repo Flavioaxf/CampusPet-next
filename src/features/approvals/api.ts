@@ -130,7 +130,7 @@ export function useSubmitApproval() {
       renewKey: () => string;
     }) => {
       const send = async (key: string) => {
-        const { data, error } = await supabase.rpc('approval_submit', {
+        const { data, error } = await supabase.rpc('approval_submit_intent', {
           p_operation_type: v.type,
           p_animal_id: v.animalId,
           p_payload: v.payload as Json,
@@ -138,15 +138,16 @@ export function useSubmitApproval() {
           p_expected_version: (v.expectedVersion ?? undefined) as number,
         });
         if (error) throw toAppError(error);
-        return data;
+        const row = data?.[0];
+        if (!row) throw toAppError({ message: 'approval_submit_intent sem resposta' });
+        return row;
       };
-      const id = await send(v.key);
-      // Uma chave de envio incerto devolve a proposta original. Se ela já foi encerrada (cancelada,
-      // rejeitada ou aprovada) desde então, este envio explícito é uma intenção nova: chave nova (B-18).
-      const { data: current, error } = await supabase.rpc('approval_get', { p_approval_id: id });
-      if (error) throw toAppError(error);
-      if (current?.[0]?.status === 'pending') return id;
-      return send(v.renewKey());
+      const first = await send(v.key);
+      // Uma chave de envio incerto devolve a proposta original. Se a RPC a encontrou já encerrada
+      // (cancelada, rejeitada ou aprovada), este envio explícito é uma intenção nova: chave nova (B-18).
+      // A distinção vem atômica do servidor; uma proposta criada agora nunca é reenviada.
+      if (!first.replayed || first.status === 'pending') return first.approval_id;
+      return (await send(v.renewKey())).approval_id;
     },
     onSettled: () => invalidateDomain(queryClient),
   });

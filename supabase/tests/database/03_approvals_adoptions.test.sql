@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(26);
+select plan(27);
 
 insert into auth.users (id, instance_id, aud, role, email, created_at, updated_at, last_sign_in_at) values
   ('00000000-0000-4000-8000-0000000000f1', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'e3m@exemplo.test', now(), now(), now());
@@ -44,10 +44,16 @@ select ok(
   and not has_function_privilege('anon', 'public.approval_submit(text, uuid, jsonb, uuid, bigint)', 'execute')
   and not has_function_privilege('anon', 'public.adoption_list(uuid, integer, integer)', 'execute'),
   'RPCs da E3 executáveis só por authenticated');
+select ok(
+  has_function_privilege('authenticated', 'public.approval_submit_intent(text, uuid, jsonb, uuid, bigint)', 'execute')
+  and not has_function_privilege('anon', 'public.approval_submit_intent(text, uuid, jsonb, uuid, bigint)', 'execute')
+  and not has_function_privilege('service_role', 'public.approval_submit_intent(text, uuid, jsonb, uuid, bigint)', 'execute')
+  and (select proowner::regrole::text from pg_proc where oid = 'public.approval_submit_intent(text, uuid, jsonb, uuid, bigint)'::regprocedure) = 'app_api_owner',
+  'envio com intenção (E6, B-18) executável só por authenticated, sem privilégio de superusuário');
 select is_empty(
   $$ select p.proname from pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
      where p.pronamespace = 'public'::regnamespace and a.grantee = 0
-       and p.proname in ('approval_submit', 'approval_decide', 'approval_cancel', 'approval_list', 'approval_get',
+       and p.proname in ('approval_submit', 'approval_submit_intent', 'approval_decide', 'approval_cancel', 'approval_list', 'approval_get',
                          'animal_confirm_death', 'adoption_confirm', 'publication_set', 'publication_get',
                          'animal_lift_suspension', 'adoption_request_transition', 'adoption_request_list', 'adoption_list') $$,
   'PUBLIC não executa nenhuma RPC da E3');

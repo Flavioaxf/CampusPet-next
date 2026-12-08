@@ -429,6 +429,43 @@ describe('pendências incompatíveis (RN-14, T07)', () => {
     });
     expect(c.error?.message).toBe('idempotency_key_reused');
   });
+
+  it('envio com intenção distingue criação de reenvio e informa a situação observada (B-18)', async () => {
+    const id = await createAnimal(manager, 'Intenção');
+    const k = key();
+    const submit = (client: SupabaseClient, requestKey: string, payload = adoptionPayload()) =>
+      client.rpc('approval_submit_intent', {
+        p_operation_type: 'adoption',
+        p_animal_id: id,
+        p_payload: payload,
+        p_request_key: requestKey,
+      });
+
+    expect((await submit(anonClient(env), k)).error).not.toBeNull();
+    expect((await submit(manager, k)).error?.message).toBe('not_authorized');
+
+    const created = await submit(vol1, k);
+    expect(created.error).toBeNull();
+    expect(created.data).toEqual([{ approval_id: expect.any(String), replayed: false, status: 'pending' }]);
+    const approvalId = created.data![0].approval_id;
+
+    const replay = await submit(vol1, k);
+    expect(replay.data).toEqual([{ approval_id: approvalId, replayed: true, status: 'pending' }]);
+    expect((await submit(vol1, k, adoptionPayload({ adopter_name: 'Outro' }))).error?.message).toBe(
+      'idempotency_key_reused',
+    );
+
+    expect(
+      (await vol1.rpc('approval_cancel', { p_approval_id: approvalId, p_reason: 'Enviado por engano' })).error,
+    ).toBeNull();
+    const afterCancel = await submit(vol1, k);
+    expect(afterCancel.data).toEqual([{ approval_id: approvalId, replayed: true, status: 'cancelled' }]);
+
+    // Nova intenção legítima, com chave nova: outra proposta, registrada como criação.
+    const fresh = await submit(vol1, key());
+    expect(fresh.data?.[0]).toMatchObject({ replayed: false, status: 'pending' });
+    expect(fresh.data?.[0].approval_id).not.toBe(approvalId);
+  });
 });
 
 describe('publicação e disponibilidade (RF-06, RN-07, T04)', () => {

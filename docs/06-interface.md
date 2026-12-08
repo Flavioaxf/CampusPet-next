@@ -40,9 +40,10 @@ flowchart TD
     B --> Y[Equipe - gestor]
     B --> Z[Auditoria - gestor]
     B --> K[Configurações - gestor]
+    B --> O[Sobre o aplicativo]
 ```
 
-Rotas propostas, sujeitas a framework: `/`, `/adocao`, `/adocao/:id`, `/transparencia`, `/sobre`, `/ajudar`, `/login`, `/recuperar-senha`, `/redefinir-senha`, `/convite`, `/app`, `/app/animais`, `/app/animais/:id`, `/app/adocoes`, `/app/financeiro`, `/app/pendencias`, `/app/relatorios`, `/app/equipe`, `/app/auditoria`, `/app/configuracoes`. Portal desligado: apresentar entrada neutra de login, sem divulgar dados da organização além do autorizado. Rota pública desabilitada/animal inelegível: resposta de indisponibilidade ou 404, sem dados privados. Redirecionamentos Auth validados. Acesso direto interno exige sessão e papel.
+Rotas propostas, sujeitas a framework: `/`, `/adocao`, `/adocao/:id`, `/transparencia`, `/sobre`, `/ajudar`, `/login`, `/recuperar-senha`, `/redefinir-senha`, `/convite`, `/app`, `/app/animais`, `/app/animais/:id`, `/app/adocoes`, `/app/financeiro`, `/app/pendencias`, `/app/relatorios`, `/app/equipe`, `/app/auditoria`, `/app/configuracoes`, `/app/sobre`. Portal desligado: apresentar entrada neutra de login, sem divulgar dados da organização além do autorizado. Rota pública desabilitada/animal inelegível: resposta de indisponibilidade ou 404, sem dados privados. Redirecionamentos Auth validados. Acesso direto interno exige sessão e papel.
 
 ## 4. Catálogo de telas e controles
 
@@ -130,6 +131,13 @@ SMARTPHONE — DETALHE DO ANIMAL
 | Histórico cronológico |
 +-----------------------+
 ```
+
+**Assinatura do produto** (decisão do responsável no chat, 08/12/2026). O nome e a logo do aplicativo ficam visíveis em toda instalação, sem substituir a identidade da instituição:
+
+- **Painel:** o topo continua com a logo e o nome da instituição. O rodapé do menu, para todos os perfis, mostra a logo e o nome do aplicativo e leva a `/app/sobre`. Sem logo institucional, o topo usa a logo do aplicativo.
+- **Sobre o aplicativo (`/app/sobre`):** nome, logo, versão, origem no projeto de extensão da UERN e situação da licença (MIT pretendida, não efetivada). Não mostra dados da instituição nem dados pessoais.
+- **Entrada da equipe:** logo e nome do aplicativo (marca neutra, 06 §3).
+- Nome e logo ficam em um único ponto do código (`src/lib/product.tsx`). O nome segue provisório, e trocá-lo não exige mudar as telas.
 
 Tema configurável com tokens de cor e contraste validado; componentes reutilizáveis (botão, input, select, status, card, tabela/lista, modal, alerta, paginação). Evitar construir editor visual, design system complexo ou telas de campanhas. A aparência do portal (B-23) oferece só opções predefinidas (modelos Clássico, Foto em destaque e Compacto, frase, foto já pública e enquadramento), sem editor livre, envio de capas, reorganização de seções nem tema escuro; o véu escuro sobre a foto garante o contraste do texto no modelo Foto em destaque. Definir estados de erro, vazio e carregamento antes de refinamento estético.
 

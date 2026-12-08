@@ -38,6 +38,10 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # Identidade do stack de testes (projeto campuspet-next-iso, portas 553xx): a proteção do reset só
+      # libera o banco identificado positivamente como o de testes, também no CI.
+      - name: Identidade do Supabase de testes
+        run: node scripts/ci/identidade-de-teste.mjs
       # Stack local efêmero do runner; nenhum ambiente remoto é acessado.
       # O script omite a tabela de chaves de `supabase start` e mascara (::add-mask::) os valores sensíveis
       # antes de qualquer etapa seguinte, inclusive quando o início ou um teste falha.

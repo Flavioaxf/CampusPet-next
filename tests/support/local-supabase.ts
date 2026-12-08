@@ -32,7 +32,7 @@ export function readLocalEnv(): LocalEnv {
 
 /**
  * Zera o banco local para os testes, só depois de a proteção confirmar que o destino é o Supabase
- * isolado (ou o runner descartável do CI). Ver `reset-guard.ts`.
+ * de testes (isolado), também no CI. Ver `reset-guard.ts`.
  */
 export function resetLocalDatabase(
   target: ResetTarget = readResetTarget(),

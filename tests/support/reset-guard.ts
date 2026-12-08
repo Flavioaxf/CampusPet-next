@@ -9,7 +9,8 @@ import { join } from 'node:path';
  * - project_id da configuração usada pelo comando = `campuspet-next-iso`;
  * - API e banco informados por `supabase status` (mesma pasta e ambiente do reset) em 127.0.0.1:55321/55322;
  * - a porta 55322 publicada pelo contêiner `supabase_db_campuspet-next-iso`.
- * Única outra saída: o runner do GitHub Actions, descartável a cada execução (CI=true e GITHUB_ACTIONS=true).
+ * Vale igual no CI: o workflow dá ao stack descartável do runner a mesma identidade do isolado
+ * (scripts/ci/identidade-de-teste.mjs); variáveis de ambiente, sozinhas, nunca liberam o reset.
  * Qualquer outro caso (demonstração, destino desconhecido, falha ao identificar) recusa antes de alterar dados.
  */
 export const ISOLATED = {
@@ -25,7 +26,6 @@ export type ResetTarget = {
   dbUrl: string | null;
   /** Porta do host publicada pelo contêiner do banco isolado (null se ele não existe). */
   isolatedContainerPort: string | null;
-  ci: boolean;
 };
 
 export type ResetDecision = { allowed: true; reason: string } | { allowed: false; reason: string };
@@ -35,7 +35,6 @@ function local(url: URL) {
 }
 
 export function decideReset(target: ResetTarget): ResetDecision {
-  if (target.ci) return { allowed: true, reason: 'runner descartável do GitHub Actions' };
   if (!target.projectId) return { allowed: false, reason: 'project_id do Supabase não identificado' };
   if (target.projectId !== ISOLATED.projectId) {
     return { allowed: false, reason: `projeto "${target.projectId}" não é o isolado (${ISOLATED.projectId})` };
@@ -60,9 +59,9 @@ export function decideReset(target: ResetTarget): ResetDecision {
   return { allowed: true, reason: 'Supabase isolado' };
 }
 
-function quiet(command: string, env: NodeJS.ProcessEnv): string | null {
+function quiet(command: string, env: NodeJS.ProcessEnv, cwd: string): string | null {
   try {
-    return execSync(command, { encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'ignore'] });
+    return execSync(command, { encoding: 'utf8', env, cwd, stdio: ['ignore', 'pipe', 'ignore'] });
   } catch {
     return null;
   }
@@ -79,19 +78,18 @@ export function readResetTarget(env: NodeJS.ProcessEnv = process.env, cwd = proc
     projectId = match?.[1] ?? null;
     break;
   }
-  const status = quiet('npx supabase status -o env', env) ?? '';
+  const status = quiet('npx supabase status -o env', env, cwd) ?? '';
   const read = (name: string) => status.match(new RegExp(`^${name}="?(.*?)"?$`, 'm'))?.[1] ?? null;
-  const port = quiet(`docker port ${ISOLATED.container} 5432/tcp`, env);
+  const port = quiet(`docker port ${ISOLATED.container} 5432/tcp`, env, cwd);
   return {
     projectId,
     apiUrl: read('API_URL'),
     dbUrl: read('DB_URL'),
     isolatedContainerPort: port?.match(/:(\d+)\s*$/m)?.[1] ?? null,
-    ci: env.CI === 'true' && env.GITHUB_ACTIONS === 'true',
   };
 }
 
-/** Recusa (lança erro) antes de qualquer alteração se o destino não for o isolado ou o runner do CI. */
+/** Recusa (lança erro) antes de qualquer alteração se o destino não for comprovadamente o isolado. */
 export function assertResetAllowed(target: ResetTarget): void {
   const decision = decideReset(target);
   if (!decision.allowed) {

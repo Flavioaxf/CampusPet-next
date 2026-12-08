@@ -611,7 +611,7 @@ function MonthSelect({
         aria-label="Escolher o mês do resumo"
         value={month}
         onChange={(e) => onMonth(e.target.value)}
-        className="min-h-11 appearance-none rounded-md border border-slate-300 bg-white py-2 pr-9 pl-3 text-[0.9375rem] font-medium text-slate-900 focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:outline-none"
+        className="min-h-11 appearance-none rounded-md border border-slate-500 bg-white py-2 pr-9 pl-3 text-[0.9375rem] font-medium text-slate-900 focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:outline-none"
       >
         {options.map((m) => (
           <option key={m} value={m}>

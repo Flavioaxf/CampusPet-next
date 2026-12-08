@@ -129,14 +129,22 @@ export function useSubmitApproval() {
       /** Encerra a intenção atual e devolve uma chave nova para o mesmo conteúdo (`useIntentKey().renew`). */
       renewKey: () => string;
     }) => {
+      // As chamadas deste envio usam a credencial da sessão que o iniciou: se a conta mudar enquanto
+      // uma resposta está em trânsito, o conteúdo não é gravado sob a autoria de outra pessoa.
+      const { data: started } = await supabase.auth.getSession();
+      const origin = started.session;
+      if (!origin) throw new AppError('not_authenticated');
+      const bearer = `Bearer ${origin.access_token}`;
       const send = async (key: string) => {
-        const { data, error } = await supabase.rpc('approval_submit_intent', {
-          p_operation_type: v.type,
-          p_animal_id: v.animalId,
-          p_payload: v.payload as Json,
-          p_request_key: key,
-          p_expected_version: (v.expectedVersion ?? undefined) as number,
-        });
+        const { data, error } = await supabase
+          .rpc('approval_submit_intent', {
+            p_operation_type: v.type,
+            p_animal_id: v.animalId,
+            p_payload: v.payload as Json,
+            p_request_key: key,
+            p_expected_version: (v.expectedVersion ?? undefined) as number,
+          })
+          .setHeader('Authorization', bearer);
         if (error) throw toAppError(error);
         const row = data?.[0];
         if (!row) throw toAppError({ message: 'approval_submit_intent sem resposta' });
@@ -147,6 +155,9 @@ export function useSubmitApproval() {
       // (cancelada, rejeitada ou aprovada), este envio explícito é uma intenção nova: chave nova (B-18).
       // A distinção vem atômica do servidor; uma proposta criada agora nunca é reenviada.
       if (!first.replayed || first.status === 'pending') return first.approval_id;
+      // Conta trocada durante a primeira resposta: nenhum envio novo; a troca já descartou as chaves.
+      const { data: now } = await supabase.auth.getSession();
+      if (now.session?.user.id !== origin.user.id) throw new AppError('not_authenticated');
       return (await send(v.renewKey())).approval_id;
     },
     onSettled: () => invalidateDomain(queryClient),

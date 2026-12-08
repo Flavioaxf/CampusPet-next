@@ -466,6 +466,45 @@ describe('pendências incompatíveis (RN-14, T07)', () => {
     expect(fresh.data?.[0]).toMatchObject({ replayed: false, status: 'pending' });
     expect(fresh.data?.[0].approval_id).not.toBe(approvalId);
   });
+
+  it('envio com intenção sob concorrência: mesma chave, uma proposta; reenvio e decisão sem impasse (B-18)', async () => {
+    for (let round = 0; round < 6; round++) {
+      const id = await createAnimal(manager, `Concorrência ${round}`);
+      const k = key();
+      const submit = () =>
+        vol1.rpc('approval_submit_intent', {
+          p_operation_type: 'adoption',
+          p_animal_id: id,
+          p_payload: adoptionPayload(),
+          p_request_key: k,
+        });
+      // Dois envios simultâneos da mesma chave: uma única proposta pendente, devolvida aos dois.
+      const [a, b] = await Promise.all([submit(), submit()]);
+      expect(a.error).toBeNull();
+      expect(b.error).toBeNull();
+      expect(b.data![0].approval_id).toBe(a.data![0].approval_id);
+      expect([a.data![0].status, b.data![0].status]).toEqual(['pending', 'pending']);
+      const approvalId = a.data![0].approval_id;
+
+      // Reenvio simultâneo à rejeição do gestor: a resposta é coerente com a situação observada.
+      const [replay, decision] = await Promise.all([
+        submit(),
+        manager.rpc('approval_decide', { p_approval_id: approvalId, p_approve: false, p_reason: 'Rejeição fictícia' }),
+      ]);
+      expect(decision.error).toBeNull();
+      expect(replay.error).toBeNull();
+      expect(replay.data![0]).toMatchObject({ approval_id: approvalId, replayed: true });
+      expect(['pending', 'rejected']).toContain(replay.data![0].status);
+      const after = await submit();
+      expect(after.data).toEqual([{ approval_id: approvalId, replayed: true, status: 'rejected' }]);
+      const count = Number(
+        localSql(
+          `select count(*) from app_private.approvals where animal_id = '${id}' and operation_type = 'adoption'`,
+        ),
+      );
+      expect(count).toBe(1);
+    }
+  });
 });
 
 describe('publicação e disponibilidade (RF-06, RN-07, T04)', () => {

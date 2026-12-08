@@ -76,7 +76,7 @@ export function PublicationTab({ animal, isManager }: { animal: AnimalDetail; is
     <div className="space-y-4">
       {feedback && <Alert tone={feedback.tone}>{feedback.text}</Alert>}
       <Card className="space-y-3">
-        <div className="flex flex-wrap gap-2" aria-label="Situação de exposição">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Situação de exposição">
           <Badge tone={p.published ? 'success' : 'neutral'}>{p.published ? 'Publicado' : 'Não publicado'}</Badge>
           <Badge tone={p.exposable ? 'success' : 'neutral'}>
             {p.exposable ? 'Elegível para exposição' : 'Não elegível'}
@@ -192,7 +192,7 @@ function PublicationForm({
           <label className="flex min-h-11 items-center gap-2 text-sm">
             <input
               type="checkbox"
-              className="size-5"
+              className="size-6 shrink-0"
               checked={d.adoption_available}
               onChange={(e) =>
                 update({ adoption_available: e.target.checked, published: e.target.checked && d.published })
@@ -203,7 +203,7 @@ function PublicationForm({
           <label className="flex min-h-11 items-center gap-2 text-sm">
             <input
               type="checkbox"
-              className="size-5"
+              className="size-6 shrink-0"
               checked={d.published}
               disabled={!d.adoption_available}
               onChange={(e) => update({ published: e.target.checked })}
@@ -292,7 +292,7 @@ function PublicationForm({
                       <span className="flex min-h-9 items-center gap-2">
                         <input
                           type="checkbox"
-                          className="size-5"
+                          className="size-6 shrink-0"
                           checked={checked}
                           onChange={() =>
                             update({

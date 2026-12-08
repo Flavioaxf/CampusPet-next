@@ -76,14 +76,14 @@ describe('AppearanceCard (B-23)', () => {
     expect(screen.queryByText(/deixou de estar pública/)).not.toBeInTheDocument();
   });
 
-  it('gravação com outra versão da publicação começa na capa padrão, com aviso', () => {
+  it('gravação com outra versão da publicação começa na capa padrão, com aviso', async () => {
     state.candidates = [candidate(2)];
     renderCard();
     expect(screen.getByRole('radio', { name: /Capa padrão/ })).toBeChecked();
-    expect(screen.getByText(/deixou de estar pública/)).toBeInTheDocument();
+    expect(await screen.findByText(/deixou de estar pública/)).toBeInTheDocument();
   });
 
-  it('sem alterações na tela, republicação volta à capa padrão com aviso', () => {
+  it('sem alterações na tela, republicação volta à capa padrão com aviso', async () => {
     const view = renderCard();
     state.candidates = [candidate(2)];
     view.rerender(
@@ -92,7 +92,7 @@ describe('AppearanceCard (B-23)', () => {
       </MemoryRouter>,
     );
     expect(screen.getByRole('radio', { name: /Capa padrão/ })).toBeChecked();
-    expect(screen.getByText(/deixou de estar pública/)).toBeInTheDocument();
+    expect(await screen.findByText(/deixou de estar pública/)).toBeInTheDocument();
   });
 
   it('republicação com alterações em andamento exige nova escolha antes de salvar', async () => {

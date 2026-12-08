@@ -116,6 +116,9 @@ export function PrivatePhoto({ photoId, alt }: { photoId: string; alt: string })
       </div>
     );
   }
-  if (!src) return <div className="aspect-square animate-pulse rounded-md bg-slate-100" aria-label="Carregando foto" />;
+  if (!src)
+    return (
+      <div className="aspect-square animate-pulse rounded-md bg-slate-100" role="img" aria-label="Carregando foto" />
+    );
   return <img src={src} alt={alt} className="aspect-square w-full rounded-md object-cover" />;
 }

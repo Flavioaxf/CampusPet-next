@@ -45,3 +45,54 @@ describe('Dialog e o cancelamento do seletor de arquivos', () => {
     expect(event.defaultPrevented).toBe(true);
   });
 });
+
+describe('Dialog e o retorno do foco', () => {
+  function Harness({ mounted }: { mounted: boolean }) {
+    return (
+      <>
+        <button type="button">Abrir</button>
+        {mounted && (
+          <Dialog open title="Rejeitar pedido" onClose={() => {}}>
+            <button type="button">Confirmar</button>
+          </Dialog>
+        )}
+      </>
+    );
+  }
+
+  it('devolve o foco a quem abriu quando o diálogo some da tela', async () => {
+    const { rerender } = render(<Harness mounted={false} />);
+    const opener = screen.getByRole('button', { name: 'Abrir' });
+    opener.focus();
+    rerender(<Harness mounted />);
+    screen.getByRole('button', { name: 'Confirmar', hidden: true }).focus();
+    rerender(<Harness mounted={false} />);
+    await vi.waitFor(() => expect(document.activeElement).toBe(opener));
+  });
+
+  it('não rouba o foco se outro elemento já o recebeu', async () => {
+    const { rerender } = render(
+      <>
+        <Harness mounted={false} />
+        <input aria-label="Outro campo" />
+      </>,
+    );
+    screen.getByRole('button', { name: 'Abrir' }).focus();
+    rerender(
+      <>
+        <Harness mounted />
+        <input aria-label="Outro campo" />
+      </>,
+    );
+    const other = screen.getByLabelText('Outro campo');
+    rerender(
+      <>
+        <Harness mounted={false} />
+        <input aria-label="Outro campo" />
+      </>,
+    );
+    other.focus();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(document.activeElement).toBe(other);
+  });
+});

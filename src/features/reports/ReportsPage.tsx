@@ -437,7 +437,7 @@ export function ReportsPage() {
             <label className="flex min-h-11 items-center gap-3 self-end text-sm font-medium text-slate-800">
               <input
                 type="checkbox"
-                className="size-5 accent-brand-700"
+                className="size-6 accent-brand-700"
                 checked={includeArchived}
                 onChange={(e) => setIncludeArchived(e.target.checked)}
               />

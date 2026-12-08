@@ -7,38 +7,9 @@ import { formatDateTime } from '@/features/animals/labels';
 import { useTeam } from '@/features/team/api';
 import { toAppError } from '@/lib/errors';
 import { AUDIT_PAGE_SIZE, useAudit, type AuditFilters } from './api';
-
-const ENTITY_LABEL: Record<string, string> = {
-  profile: 'Equipe',
-  animal: 'Animal',
-  health_event: 'Evento de saúde',
-  animal_photo: 'Foto',
-};
-
-const ACTION_LABEL: Record<string, string> = {
-  'team.bootstrap_manager': 'Gestor inicial criado',
-  'team.member_registered': 'Membro convidado',
-  'team.member_updated': 'Membro atualizado',
-  'team.member_deactivated': 'Membro desativado',
-  'team.member_reactivated': 'Membro reativado',
-  'animal.created': 'Animal cadastrado',
-  'animal.updated': 'Animal atualizado',
-  'animal.archived': 'Animal arquivado',
-  'animal.restored': 'Animal restaurado',
-  'health_event.created': 'Evento de saúde registrado',
-  'health_event.revised': 'Evento de saúde corrigido',
-  'animal_photo.added': 'Foto adicionada',
-};
+import { ACTION_LABEL, ENTITY_LABEL, describeChanges } from './describe';
 
 const INITIAL: AuditFilters = { from: '', to: '', actorId: '', entityType: '', page: 0 };
-
-/** Resumo legível de `changes`: a auditoria guarda nomes de campos e identificadores, não conteúdo sensível. */
-function describeChanges(changes: unknown) {
-  if (!changes || typeof changes !== 'object') return '';
-  return Object.entries(changes as Record<string, unknown>)
-    .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? JSON.stringify(v) : String(v)}`)
-    .join(' · ');
-}
 
 export function AuditPage() {
   const [draft, setDraft] = useState(INITIAL);
@@ -136,7 +107,9 @@ export function AuditPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-medium">{ACTION_LABEL[r.action] ?? r.action}</span>
                     <Badge>{ENTITY_LABEL[r.entity_type] ?? r.entity_type}</Badge>
-                    {r.outcome !== 'success' && <Badge tone="danger">{r.outcome}</Badge>}
+                    {r.outcome !== 'success' && (
+                      <Badge tone="danger">{r.outcome === 'denied' ? 'Negado' : r.outcome}</Badge>
+                    )}
                   </div>
                   <p className="text-sm text-slate-700">
                     {formatDateTime(r.occurred_at)} · {r.actor_name ?? 'Sistema'}
@@ -152,8 +125,8 @@ export function AuditPage() {
                       </>
                     )}
                   </p>
-                  {describeChanges(r.changes) && (
-                    <p className="break-words text-xs text-slate-600">{describeChanges(r.changes)}</p>
+                  {describeChanges(r.action, r.changes) && (
+                    <p className="text-sm break-words text-slate-700">{describeChanges(r.action, r.changes)}</p>
                   )}
                   {r.reason && <p className="text-sm">Motivo: {r.reason}</p>}
                 </Card>

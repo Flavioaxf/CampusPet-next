@@ -22,6 +22,7 @@ import { ROLE_LABEL, useProfile, type Role } from '@/features/auth/profile';
 import { useInstitutionIdentity, useLogoUrl } from '@/features/settings/api';
 import { PRODUCT_NAME, ProductLogo } from '@/lib/product';
 import { cn } from '@/lib/utils';
+import { SkipLink } from './SkipLink';
 import { isStandalone, promptInstall, usePwaState } from '@/pwa/pwa-state';
 
 type NavItem = { to: string; label: string; icon: typeof Users; roles?: Role[]; end?: boolean };
@@ -131,6 +132,7 @@ export function AppLayout() {
 
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[16rem_1fr]">
+      <SkipLink />
       {/* Menu fixo na altura da tela, para a assinatura do aplicativo ficar sempre visível embaixo. */}
       <aside className="hidden border-r border-slate-200 bg-white p-4 md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:overflow-y-auto">
         <Brand className="mb-6 px-2" />
@@ -173,7 +175,11 @@ export function AppLayout() {
             <ProductSignature className="mt-3 border-t border-slate-200 pt-3" onNavigate={() => setMenuOpen(false)} />
           </div>
         )}
-        <main className={cn('mx-auto w-full flex-1 p-4 md:p-8', wide ? 'max-w-7xl' : 'max-w-5xl')}>
+        <main
+          id="conteudo"
+          tabIndex={-1}
+          className={cn('mx-auto w-full flex-1 p-4 outline-none md:p-8', wide ? 'max-w-7xl' : 'max-w-5xl')}
+        >
           {/* Só a primeira carga bloqueia: falha de revalidação mantém a tela (e o formulário) montada. */}
           {identity.data !== undefined ? (
             <Outlet />

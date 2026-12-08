@@ -720,7 +720,7 @@ function CategoryDialog({
           {(p) => <Input {...p} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />}
         </Field>
         <label className="flex min-h-11 items-center gap-2 text-sm">
-          <input type="checkbox" className="size-4" checked={active} onChange={(e) => setActive(e.target.checked)} />
+          <input type="checkbox" className="size-6" checked={active} onChange={(e) => setActive(e.target.checked)} />
           Categoria ativa
         </label>
         {error && <Alert tone="error">{error}</Alert>}

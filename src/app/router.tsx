@@ -19,6 +19,7 @@ import { TeamPage } from '@/features/team/TeamPage';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
 import { ReportsPage } from '@/features/reports/ReportsPage';
 import { NotFoundPage } from './pages';
+import { AboutAppPage } from './AboutAppPage';
 
 export const router = createBrowserRouter([
   {
@@ -77,6 +78,7 @@ export const router = createBrowserRouter([
             element: <RequireAuth roles={['manager']} />,
             children: [{ index: true, element: <SettingsPage /> }],
           },
+          { path: 'sobre', element: <AboutAppPage /> },
         ],
       },
     ],

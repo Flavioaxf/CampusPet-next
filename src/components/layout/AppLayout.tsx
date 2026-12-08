@@ -20,6 +20,7 @@ import { Alert, Spinner } from '@/components/ui/feedback';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { ROLE_LABEL, useProfile, type Role } from '@/features/auth/profile';
 import { useInstitutionIdentity, useLogoUrl } from '@/features/settings/api';
+import { PRODUCT_NAME, ProductLogo } from '@/lib/product';
 import { cn } from '@/lib/utils';
 import { isStandalone, promptInstall, usePwaState } from '@/pwa/pwa-state';
 
@@ -48,12 +49,33 @@ function Brand({ className, truncate = false }: { className?: string; truncate?:
       {logoUrl ? (
         <img src={logoUrl} alt="" className="size-7 shrink-0 rounded object-contain" />
       ) : (
-        <PawPrint className="size-6 shrink-0" aria-hidden="true" />
+        <ProductLogo className="aspect-[1055/927] h-6" />
       )}
-      <span className={cn(truncate && 'min-w-0 truncate')} title={truncate ? (data?.name ?? 'CampusPet') : undefined}>
-        {data?.name ?? 'CampusPet'}
+      <span className={cn(truncate && 'min-w-0 truncate')} title={truncate ? (data?.name ?? PRODUCT_NAME) : undefined}>
+        {data?.name ?? PRODUCT_NAME}
       </span>
     </span>
+  );
+}
+
+/** Assinatura do aplicativo no rodapé do menu, para todos os perfis (06 §6). */
+function ProductSignature({ className, onNavigate }: { className?: string; onNavigate?: () => void }) {
+  return (
+    <NavLink
+      to="/app/sobre"
+      onClick={onNavigate}
+      className={({ isActive }) =>
+        cn(
+          'flex min-h-11 items-center gap-2 rounded-md px-3 text-sm text-slate-600 hover:bg-slate-100',
+          isActive && 'bg-brand-100 text-brand-800',
+          className,
+        )
+      }
+    >
+      <ProductLogo className="aspect-[1055/927] h-5 text-brand-800" />
+      <span className="font-semibold text-brand-800">{PRODUCT_NAME}</span>
+      <span className="ml-auto text-xs">Sobre</span>
+    </NavLink>
   );
 }
 
@@ -109,9 +131,11 @@ export function AppLayout() {
 
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[16rem_1fr]">
-      <aside className="hidden border-r border-slate-200 bg-white p-4 md:block">
+      {/* Menu fixo na altura da tela, para a assinatura do aplicativo ficar sempre visível embaixo. */}
+      <aside className="hidden border-r border-slate-200 bg-white p-4 md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:overflow-y-auto">
         <Brand className="mb-6 px-2" />
         {nav}
+        <ProductSignature className="mt-auto" />
       </aside>
 
       <div className="flex min-w-0 flex-col">
@@ -146,6 +170,7 @@ export function AppLayout() {
         {menuOpen && (
           <div id="mobile-nav" className="border-b border-slate-200 bg-white p-3 md:hidden">
             {nav}
+            <ProductSignature className="mt-3 border-t border-slate-200 pt-3" onNavigate={() => setMenuOpen(false)} />
           </div>
         )}
         <main className={cn('mx-auto w-full flex-1 p-4 md:p-8', wide ? 'max-w-7xl' : 'max-w-5xl')}>

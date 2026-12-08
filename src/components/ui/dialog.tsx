@@ -26,6 +26,11 @@ export function Dialog({ open, title, description, onClose, children }: DialogPr
       aria-labelledby={titleId}
       onClose={onClose}
       onCancel={(event) => {
+        // O evento `cancel` também é disparado, com propagação, por um campo de arquivo quando a
+        // pessoa fecha o seletor sem escolher nada (HTML: input type=file). Só o cancelamento do
+        // próprio diálogo (Esc) fecha o formulário; o do seletor não pode descartar o que foi
+        // preenchido.
+        if (event.target !== event.currentTarget) return;
         event.preventDefault();
         onClose();
       }}

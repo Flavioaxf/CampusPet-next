@@ -9,7 +9,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 import { shouldRemoveAfterRegisterError } from '../_shared/compensation.ts';
 import { corsHeaders, jsonReply, noPersist, preflight, readLimited, serverConfig } from '../_shared/http.ts';
-import { inspectImage, MAX_IMAGE_BYTES } from '../_shared/image.ts';
+import { MAX_IMAGE_BYTES, validateImage } from '../_shared/image.ts';
 
 const METHODS = 'GET, POST, OPTIONS';
 const BUCKET = 'institution-brand';
@@ -96,7 +96,8 @@ Deno.serve(async (req) => {
     return reply(400, { error: 'invalid_request' });
   }
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const check = inspectImage(bytes);
+  // Contêiner e dados da imagem (sem bytes livres), antes de armazenar qualquer coisa.
+  const check = await validateImage(bytes);
   if (!check.ok) {
     return reply(check.error === 'too_large' ? 413 : 400, {
       error: check.error === 'too_large' ? 'photo_too_large' : `photo_${check.error}`,

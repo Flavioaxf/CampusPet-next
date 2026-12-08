@@ -18,6 +18,8 @@
     "test:integration": "vitest run --project integration",
     "test:db": "supabase db reset --local && supabase test db",
     "test:e2e": "playwright test",
+    "test:e2e:pwa": "playwright test -c playwright.pwa.config.ts",
+    "pwa:icons": "node scripts/pwa/gerar-icones.mjs",
     "db:start": "supabase start",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset --local",

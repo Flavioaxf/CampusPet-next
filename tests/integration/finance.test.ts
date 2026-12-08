@@ -5,6 +5,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { beforeAll, describe, expect, inject, it } from 'vitest';
 import { makeJpeg, makePng } from '../support/images';
+import { cleanReceiptImage } from '../../src/lib/receipt-image';
 import { localSql } from '../support/local-sql';
 import { makePdf } from '../support/pdf';
 import { createAuthUser, signedInClient, syntheticEmail, syntheticPassword } from '../support/local-supabase';
@@ -494,6 +495,41 @@ describe('comprovantes', () => {
     const big = new Uint8Array(10 * 1024 * 1024 + 1);
     expect((await upload(vol1, big)).status).toBe(413);
     expect((await upload(vol1, makePng(4, 3), 'image/png')).status).toBe(200);
+  });
+
+  it('envio direto com metadados é recusado sem deixar registro; a cópia limpa é aceita e armazenada igual', async () => {
+    const count = () =>
+      localSql(
+        "select (select count(*) from app_private.financial_attachments) || ',' || (select count(*) from storage.objects where bucket_id = 'financial-attachments');",
+      );
+    const exif = new Uint8Array([0x45, 0x78, 0x69, 0x66, 0, 0, 0x4d, 0x4d, 0, 0x2a, 0, 0, 0, 8, 0, 0]);
+    const text = new TextEncoder().encode('Comment\0local ficticio');
+    const dirty = [
+      { bytes: makeJpeg(4, 3, true), type: 'image/jpeg' },
+      { bytes: makePng(4, 3, [['tEXt', text]]), type: 'image/png' },
+      { bytes: makePng(4, 3, [['eXIf', exif]]), type: 'image/png' },
+    ];
+    const before = count();
+    for (const item of dirty) {
+      const r = await upload(vol1, item.bytes, item.type);
+      expect(r.status).toBe(400);
+      expect(r.body.error).toBe('attachment_metadata_present');
+    }
+    expect(count()).toBe(before);
+    // Nova tentativa com a cópia preparada pelo navegador (caminho sem perdas da limpeza).
+    for (const item of dirty) {
+      // Caminho sem perdas; a leitura pelo navegador é simulada pelas dimensões do cabeçalho.
+      const cleaned = await cleanReceiptImage(new Blob([Buffer.from(item.bytes)], { type: item.type }), {
+        decode: async () => ({ width: 4, height: 3 }),
+        reencode: () => Promise.reject(new Error('sem redesenho: caminho sem perdas')),
+      });
+      const bytes = new Uint8Array(await cleaned.blob.arrayBuffer());
+      const id = await uploadOk(vol1, bytes);
+      const stored = new Uint8Array(await (await download(vol1, id)).arrayBuffer());
+      expect(stored).toEqual(bytes);
+    }
+    const [rows, objects] = before.split(',').map(Number);
+    expect(count()).toBe(`${rows! + 3},${objects! + 3}`);
   });
 
   it('acesso só do gestor e do autor; sempre como anexo; sem leitura direta do bucket', async () => {

@@ -121,6 +121,50 @@ O script recusa qualquer destino que não seja o stack local e **reseta o banco 
 
 As senhas são aleatórias e ficam apenas em `.demo-credentials.local`, arquivo ignorado pelo Git e nunca impresso no terminal. Com `npm run dev`, o portal fica em `http://127.0.0.1:5173/` e o painel em `http://127.0.0.1:5173/login`. Os testes E2E também resetam o banco e apagam a demonstração; rode `npm run demo:seed` de novo depois deles.
 
+### 2.6 Validação de imagens no servidor (correção posterior à E5)
+
+Verificada em 05/12/2026 somente no stack local isolado (portas próprias, sem tocar na demonstração).
+
+- Comprovantes (`financial-attachments`), fotos de animais (`animal-photos`) e logotipo (`institution-brand`) usam `validateImage` de `supabase/functions/_shared/image.ts` antes de gravar qualquer byte. Uma recusa não deixa objeto no Storage nem registro no banco. O tipo declarado pelo cliente é ignorado.
+- **PNG.** Confere a assinatura, o CRC de cada bloco e o IHDR (profundidade compatível com o tipo de cor, compressão, filtro, entrelaçamento). Blocos aceitos: IHDR, PLTE, IDAT, IEND e os auxiliares de cor e densidade tRNS, gAMA, cHRM, sRGB, sBIT, bKGD e pHYs, cada um no máximo uma vez, antes do IDAT, na ordem do formato e com tamanho e valores conforme o tipo de cor. Vários IDAT consecutivos são aceitos (inclusive vazios); IEND vazio precisa ser o último byte. Qualquer outro bloco (eXIf, tEXt, iTXt, zTXt, tIME, iCCP, privados) é recusado como metadado.
+- **PLTE em RGB/RGBA.** O formato admite essa paleta opcional (sugestão de cores), mas ela não altera a imagem e carrega até 768 bytes livres; o CampusPet a recusa como metadado. Ela só é obrigatória (e aceita) na imagem indexada. A interface não é afetada: fotos e logotipo são redesenhados em JPEG pelo canvas antes do envio (`src/lib/image-resize.ts`), e a cópia limpa dos comprovantes descarta a paleta opcional.
+- **Dados do PNG.** Antes de descompactar, calcula o tamanho esperado (linhas × bytes por linha, inclusive no entrelaçamento Adam7) e recusa acima de 160 MiB (`bad_dimensions`). Descompacta em fluxo, sem guardar a imagem, interrompe se passar do esperado e exige que o conteúdo comprimido termine exatamente no fim dos dados, sem sobra nem falta. Em cada linha confere o tipo de filtro e, na imagem indexada, desfaz o filtro (guardando só a linha anterior) e confere se cada índice existe na paleta.
+- **JPEG.** Aceita somente Huffman sequencial (SOF0/SOF1) ou progressivo (SOF2) em 8 bits, com 1, 3 ou 4 componentes; recusa aritmético, sem perdas, hierárquico, 12 bits e altura definida por DNL. Segmentos de aplicação: APP0 JFIF de 16 bytes, sem miniatura, como primeiro segmento, e APP14 Adobe de 14 bytes; os demais APPn e COM são metadados. DQT, DHT, SOF, SOS e DRI precisam ter tamanho exato e campos válidos (tabelas de Huffman canônicas, sem códigos em excesso nem símbolos repetidos; quantização sem zeros), e toda tabela definida precisa ser usada. Marcadores reservados são recusados. Todo componente do quadro precisa ser transmitido: no sequencial, uma varredura por componente; no progressivo, o DC antes de qualquer AC e as aproximações sucessivas na ordem do formato, sem repetir faixa. No máximo 99 varreduras: o Chromium não abre JPEG com 100 ou mais (verificado no navegador).
+- **Dados do JPEG.** A codificação de Huffman de cada varredura é decodificada (sem calcular pixels, também nas varreduras progressivas de refinamento): ela precisa conter exatamente os blocos da imagem, com os marcadores RST na sequência, e terminar no último bloco. Uma sequência de fim de banda (EOBRUN) não pode atravessar um reinício nem o fim da varredura, e um ZRL de refinamento precisa caber na faixa de coeficientes. Texto acrescentado no fim dos dados comprimidos e dados truncados são recusados. Antes de decodificar, a leitura estrutural limita o quadro a 2,6 milhões de blocos 8×8 e soma o trabalho de todas as varreduras (blocos visitados; nos refinamentos de AC, vezes os coeficientes da faixa): acima de 256 por bloco, a imagem é recusada sem decodificar. A progressão padrão do libjpeg fica por volta de 130; o limite impede que muitas varreduras baratas (EOBRUN) multipliquem o trabalho.
+- **O que a validação não detecta.** Informação escondida nos próprios pixels ou nos valores dos parâmetros de codificação (coeficientes, quantização, escolha das tabelas, bits de preenchimento no fim de cada intervalo), isto é, esteganografia; e corrupção que ainda forma uma imagem decodificável, com pixels errados. A validação garante que não há contêiner de metadados nem bytes fora do que forma a imagem. Recodificar no servidor (B-14) fecharia esses casos.
+- **Custo.** Medido no Node, no stack local: JPEG progressivo real de 1,5 MB (3000×2000), cerca de 150 ms; pior caso sintético aceito (8000×5000, refinamentos de toda a faixa só com EOBRUN, logo abaixo do orçamento), cerca de 70 ms com 1 componente e de 280 a 390 ms com 4 componentes (2,5 milhões de blocos); nos blocos cobertos por EOBRUN, o refinamento percorre o mapa de coeficientes por bytes, sem testar posição por posição; imagens de referência, poucos milissegundos. No Cloud, o tempo de CPU por requisição das funções é limitado: conferir no piloto (A-08). Se o limite for excedido, a requisição falha antes de gravar qualquer coisa.
+- **Arquivos já armazenados.** Esta correção não altera nem remove arquivos aceitos antes dela. Para avaliá-los sem alterar nem apagar nada (rotina proposta em B-21, ainda não implementada):
+  1. somente em ambiente autorizado (local, ou piloto com autorização específica do responsável, 07 §3);
+  2. uma rotina do lado do servidor, com a chave administrativa apenas no CLI e nunca no navegador, lista os objetos dos três buckets, baixa cada um para a memória e aplica `validateImage` com o limite do bucket (5 MB para fotos e logotipo, 10 MB para comprovantes; PDFs seguem a validação própria);
+  3. o relatório registra somente bucket, caminho aleatório, tamanho e código do resultado, sem conteúdo, nome original ou dado pessoal, e não é versionado;
+  4. a rotina não reescreve nem apaga: para cada recusa, o gestor decide pelos fluxos normais e auditados (substituir ou despublicar a foto, trocar o logotipo; comprovantes preservam o histórico financeiro);
+  5. remoções seguem a limpeza de órfãos (A-07) e a política de retenção.
+- **Testes.** `tests/unit/image-validation.test.ts` (matriz de casos e variações de cada bloco) e `tests/integration/image-upload.test.ts` (a mesma matriz enviada diretamente às três funções, conferindo que recusas não deixam objeto nem registro e que imagens válidas voltam iguais). As imagens de referência ficam em `tests/fixtures/images/`, geradas por `generate.py` (Pillow) com conteúdo sintético; o script não é executado pelos testes.
+
+### 2.7 PWA (verificado em E6, só no stack local isolado)
+
+Na E6, o build e a prévia foram executados com `npx vite build --outDir <pasta>` e `npx vite preview --outDir <pasta> --port <porta>`, e o E2E com uma configuração equivalente apontada para o stack isolado. Os atalhos `npm run preview` e `npm run test:e2e:pwa` usam os mesmos comandos com as pastas e portas padrão, mas não foram executados literalmente, para não resetar o banco local da demonstração.
+
+- **Só no build de produção.** `npm run build` gera `dist/sw.js`, com a lista exata dos arquivos estáticos do build. `npm run dev` não registra o service worker. Para conferir a PWA no computador: `npm run build` e depois `npm run preview` (`http://127.0.0.1:4173`).
+- **O que fica no aparelho:** `index.html` (o shell, sem dados), JS/CSS com hash e os ícones genéricos de `public/icons/`. Nada mais. API, Auth, Storage, Edge Functions, fotos, comprovantes, links assinados e o manifest vão sempre à rede. Navegação sem rede abre o shell com o aviso "Sem conexão". Uma nova versão só assume quando a pessoa toca em "Atualizar".
+- **Ícones:** gerados por `npm run pwa:icons` (`scripts/pwa/gerar-icones.mjs`, sem dependências) a partir da logo em `docs/assets/logo.svg`. O manifest (`public/manifest.webmanifest`) usa a marca neutra "CampusPet".
+- **Cabeçalhos que a hospedagem precisa repetir** (o Vite já aplica em dev e na prévia; `vite.pwa.ts`):
+
+  | Caminho | `Cache-Control` |
+  |---|---|
+  | `/manifest.webmanifest` (com `Content-Type: application/manifest+json`) e `/sw.js` | `no-cache, must-revalidate` |
+  | `/assets/*` | `public, max-age=31536000, immutable` |
+  | demais (shell, rotas SPA, ícones) | `no-cache` |
+
+- **Instalação:** exige HTTPS (ou `localhost`) e navegador compatível. Verificado com o Chromium: nenhum erro de instalabilidade (`Page.getInstallabilityErrors`). No Android (Chrome), o menu do painel mostra "Instalar aplicativo" quando o navegador oferece a instalação. No iPhone (Safari), a instalação é manual: Compartilhar → Adicionar à Tela de Início.
+- **Teste E2E da PWA:** `npm run test:e2e:pwa` (`playwright.pwa.config.ts`). Ele **reseta o banco local**, gera o build e sobe a prévia. São 6 casos:
+  - manifest, ícones e cabeçalhos;
+  - cache só com arquivos estáticos depois de navegar com dados;
+  - aviso "Sem conexão" com o relatório carregado ainda legível e exportável;
+  - app aberto sem rede, que volta sozinho;
+  - operação sem rede que não aparece como concluída nem é enviada depois;
+  - saída da conta sem sessão nem dados.
+
 ## 3. Implantação piloto Supabase Cloud
 
 1. Criar projeto próprio, sem reutilizar instalação de outra organização. Registrar ref e região em configuração administrativa não pública. Conferir limites do plano.

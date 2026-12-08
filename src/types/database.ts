@@ -106,6 +106,16 @@ export type Database = {
               "action": string,"actor_id": string,"actor_name": string,"changes": Json,"entity_id": string,"entity_type": string,"id": string,"occurred_at": string,"outcome": string,"reason": string,"total_count": number
             }[]
                            },
+"dashboard_attention_animals":
+{ Args: { "p_after"?: string,"p_limit"?: number,"p_reason"?: string }; Returns: {
+              "animal_id": string,"name": string,"reason": string,"total_count": number
+            }[]
+                           },
+"dashboard_overview":
+{ Args: { "p_from": string,"p_to": string }; Returns: {
+              "adoptions_closed_in_period": number,"adoptions_in_period": number,"animals_available": number,"animals_critical": number,"animals_in_care": number,"animals_in_care_cats": number,"animals_in_care_dogs": number,"animals_published": number,"animals_suspended": number,"approvals_adoption": number,"approvals_death": number,"approvals_financial": number,"approvals_publication": number,"intakes_in_period": number,"period_from": string,"period_to": string,"requests_approved": number,"requests_in_period": number,"requests_in_review": number,"requests_received": number,"showcase_enabled": boolean
+            }[]
+                           },
 "finance_animal_costs":
 { Args: { "p_animal_id": string }; Returns: {
               "entries": number,"expenses": string,"net": string,"reversed": string
@@ -202,8 +212,26 @@ export type Database = {
               "age_group": string,"coat": string,"description": string,"form_available": boolean,"photo_count": number,"public_name": string,"publication_id": string,"sex": string,"species": string,"whatsapp_number": string
             }[]
                            },
+"portal_appearance_get":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "cover_mode": string,"cover_photo_id": string,"cover_publication_id": string,"cover_publication_version": number,"cover_valid": boolean,"focus_y": number,"headline": string,"model": string,"updated_at": string,"updated_by_name": string,"version": number
+            }[]
+                           },
+"portal_appearance_update":
+{ Args: { "p_appearance": Json,"p_expected_version": number }; Returns: number
+                           },
 "portal_config":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"portal_cover_candidates":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "photo_id": string,"public_name": string,"publication_id": string,"publication_version": number,"sort_order": number
+            }[]
+                           },
+"portal_cover_path":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "appearance_version": number,"object_path": string,"publication_id": string,"revision": string
+            }[]
                            },
 "portal_interest_receive":
 { Args: { "p_contact_name": string,"p_email": string,"p_message": string,"p_notice_version": string,"p_phone": string,"p_publication_id": string,"p_request_key": string }; Returns: Json
@@ -236,6 +264,31 @@ export type Database = {
                            },
 "publication_set":
 { Args: { "p_animal_id": string,"p_expected_version": number,"p_payload": Json,"p_request_key": string }; Returns: string
+                           },
+"report_adoptions":
+{ Args: { "p_from": string,"p_species"?: string,"p_status"?: string,"p_to": string }; Returns: {
+              "adoption_id": string,"animal_id": string,"animal_name": string,"closed_on": string,"effective_on": string,"origin": string,"species": string,"status": string
+            }[]
+                           },
+"report_animal_expenses":
+{ Args: { "p_from": string,"p_species"?: string,"p_to": string }; Returns: {
+              "animal_id": string,"animal_name": string,"entries": number,"gross": string,"net": string,"reversed": string,"species": string
+            }[]
+                           },
+"report_animals":
+{ Args: { "p_include_archived"?: boolean,"p_species"?: string }; Returns: {
+              "adopted": number,"archived": number,"available": number,"deceased": number,"in_care": number,"species": string,"total": number
+            }[]
+                           },
+"report_finance_categories":
+{ Args: { "p_from": string,"p_kind"?: string,"p_to": string }; Returns: {
+              "category_id": string,"category_name": string,"entries": number,"gross": string,"kind": string,"net": string,"reversed": string
+            }[]
+                           },
+"report_material_donations":
+{ Args: { "p_from": string,"p_to": string }; Returns: {
+              "category_name": string,"description": string,"effective_on": string,"entry_id": string,"estimated_value": string,"quantity": string,"reversed_on": string,"unit": string
+            }[]
                            },
 "team_list":
 { Args: Record<PropertyKey, never>; Returns: {

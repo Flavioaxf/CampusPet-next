@@ -36,7 +36,7 @@ async function openTab(page: Page, animalId: string, tab: string) {
 }
 
 async function openPending(page: Page, animalName: string) {
-  await page.getByRole('link', { name: 'Pendências' }).click();
+  await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Pendências' }).click();
   const item = page.getByRole('listitem').filter({ hasText: animalName });
   await item.getByRole('button', { name: 'Ver detalhes' }).click();
   return page.getByRole('dialog', { name: 'Detalhe da pendência' });
@@ -78,7 +78,7 @@ test('voluntário comunica óbito e propõe adoção sem efetivar', async ({ pag
   await page.getByRole('button', { name: 'Enviar para aprovação' }).click();
   await expect(page.getByText('A exposição pública foi suspensa até a decisão do gestor.')).toBeVisible();
   await expect(page.getByText('Exposição suspensa', { exact: true })).toBeVisible();
-  await expect(page.getByText('Situação: Em acompanhamento')).toBeVisible();
+  await expect(page.getByLabel('Situação atual').getByText('Em acompanhamento', { exact: true })).toBeVisible();
 
   await openTab(page, ids.adoption, 'Situação e adoção');
   await page.getByRole('button', { name: 'Propor adoção' }).click();
@@ -89,7 +89,7 @@ test('voluntário comunica óbito e propõe adoção sem efetivar', async ({ pag
   await page.getByLabel('Contato do adotante').fill('adotante.e2e@exemplo.test');
   await page.getByRole('button', { name: 'Enviar para aprovação' }).click();
   await expect(page.getByText('Proposta de adoção enviada para aprovação do gestor.')).toBeVisible();
-  await expect(page.getByText('Situação: Em acompanhamento')).toBeVisible();
+  await expect(page.getByLabel('Situação atual').getByText('Em acompanhamento', { exact: true })).toBeVisible();
 
   // O voluntário vê as próprias propostas, sem botões de decisão.
   const dialog = await openPending(page, animals.adoption);
@@ -123,8 +123,8 @@ test('gestor rejeita o óbito (suspensão permanece), remove a suspensão e apro
   await expect(page.getByText('Pendência aprovada e efetivada.')).toBeVisible();
 
   await page.goto(`/app/animais/${ids.adoption}`);
-  await expect(page.getByText('Situação: Adotado')).toBeVisible();
-  await page.getByRole('link', { name: 'Adoções' }).click();
+  await expect(page.getByLabel('Situação atual').getByText('Adotado', { exact: true })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Adoções' }).click();
   await page.getByRole('tab', { name: 'Adoções efetivadas' }).click();
   const adoption = page.getByRole('listitem').filter({ hasText: animals.adoption });
   await expect(adoption.getByText('Adotante: Adotante Fictício E2E', { exact: false })).toBeVisible();
@@ -134,7 +134,7 @@ test('gestor rejeita o óbito (suspensão permanece), remove a suspensão e apro
 test('gestor publica snapshot com foto selecionada', async ({ page }) => {
   await login(page, managerEmail(), managerPassword());
   await openTab(page, ids.publication, 'Publicação');
-  await expect(page.getByText('Não publicado')).toBeVisible();
+  await expect(page.getByRole('tabpanel').getByText('Não publicado', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Editar publicação' }).click();
   await page.getByLabel('Disponível para adoção').check();
   await page.getByLabel('Publicar no portal', { exact: false }).check();

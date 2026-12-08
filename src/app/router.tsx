@@ -16,7 +16,9 @@ import { AboutPage, HelpPage, PortalHome, TransparencyPage } from '@/features/po
 import { AnimalProfilePage, ShowcasePage } from '@/features/portal/ShowcasePages';
 import { SettingsPage } from '@/features/settings/SettingsPage';
 import { TeamPage } from '@/features/team/TeamPage';
-import { DashboardPage, NotFoundPage } from './pages';
+import { DashboardPage } from '@/features/dashboard/DashboardPage';
+import { ReportsPage } from '@/features/reports/ReportsPage';
+import { NotFoundPage } from './pages';
 
 export const router = createBrowserRouter([
   {
@@ -55,6 +57,11 @@ export const router = createBrowserRouter([
           { path: 'pendencias', element: <ApprovalsPage /> },
           { path: 'adocoes', element: <AdoptionsPage /> },
           { path: 'financeiro', element: <FinancePage /> },
+          {
+            path: 'relatorios',
+            element: <RequireAuth roles={['manager']} />,
+            children: [{ index: true, element: <ReportsPage /> }],
+          },
           {
             path: 'equipe',
             element: <RequireAuth roles={['manager']} />,

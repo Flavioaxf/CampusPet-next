@@ -11,6 +11,12 @@ const MESSAGES: Record<string, string> = {
   user_not_found: 'Conta não encontrada.',
   already_member: 'Este e-mail já pertence a um integrante da equipe.',
   version_conflict: 'Os dados foram alterados por outra pessoa. Recarregue e tente novamente.',
+  invalid_appearance: 'Aparência do portal inválida.',
+  invalid_portal_model: 'Escolha um dos modelos do portal.',
+  invalid_headline: 'Frase de abertura: use no máximo 60 caracteres.',
+  invalid_cover: 'Escolha a capa novamente.',
+  invalid_focus: 'Enquadramento inválido.',
+  cover_not_eligible: 'A foto escolhida não está mais pública na vitrine. Escolha outra foto ou a capa padrão.',
   last_active_manager: 'A instalação precisa manter ao menos um gestor ativo.',
   invite_failed: 'Não foi possível enviar o convite. Tente novamente.',
   animal_not_found: 'Animal não encontrado.',
@@ -108,7 +114,8 @@ const MESSAGES: Record<string, string> = {
   attachment_empty: 'O arquivo do comprovante está vazio.',
   attachment_unsupported_type: 'Envie o comprovante em JPEG, PNG ou PDF.',
   attachment_malformed: 'O arquivo do comprovante está corrompido ou incompleto.',
-  attachment_metadata_present: 'A imagem contém metadados (como localização). Remova-os e envie novamente.',
+  attachment_metadata_present:
+    'A imagem ainda contém metadados e foi recusada. Remova o comprovante e escolha-o de novo para o sistema preparar uma cópia limpa.',
   attachment_bad_dimensions: 'As dimensões da imagem não são aceitas.',
   attachment_active_content: 'O PDF contém conteúdo ativo, anexos ou cifragem e não é aceito.',
   entry_not_found: 'Lançamento não encontrado.',
@@ -141,6 +148,7 @@ const MESSAGES: Record<string, string> = {
   invalid_phone: 'Telefone inválido: use de 8 a 15 dígitos, com DDD.',
   invalid_message: 'Mensagem: use no máximo 1000 caracteres.',
   invalid_notice_version: 'O aviso de privacidade foi atualizado. Recarregue a página.',
+  report_too_large: 'O resultado passou de 1.000 linhas. Reduza o período ou use os filtros.',
 };
 
 export class AppError extends Error {
@@ -152,10 +160,27 @@ export class AppError extends Error {
   }
 }
 
+/** Falha de rede (sem conexão ou servidor inalcançável): a operação não teve confirmação. */
+export const NETWORK_MESSAGE =
+  'Sem conexão com o servidor. A operação não foi confirmada; confira e tente de novo quando a conexão voltar.';
+const NETWORK_FAILURE =
+  /failed to fetch|networkerror|load failed|fetch failed|network request failed|failed to send a request/i;
+
+function isNetworkFailure(error: object) {
+  const { name, message } = error as { name?: unknown; message?: unknown };
+  return (
+    (typeof message === 'string' && NETWORK_FAILURE.test(message)) ||
+    name === 'AuthRetryableFetchError' ||
+    name === 'FunctionsFetchError'
+  );
+}
+
 /** Converte erros de PostgREST/Edge Functions em mensagem segura, sem detalhes internos. */
 export function toAppError(error: unknown): AppError {
   if (error instanceof AppError) return error;
   if (error && typeof error === 'object') {
+    // Transitória ('unavailable'): quem guarda intenção de reenvio mantém a mesma chave.
+    if (isNetworkFailure(error)) return new AppError('unavailable', NETWORK_MESSAGE);
     const candidate = (error as { message?: unknown; code?: unknown }).message;
     if (typeof candidate === 'string' && candidate in MESSAGES) return new AppError(candidate);
     const code = (error as { code?: unknown }).code;

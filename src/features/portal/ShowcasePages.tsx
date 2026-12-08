@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { ChevronLeft, ChevronRight, ImageOff, MessageCircle } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, ImageOff, MessageCircle } from 'lucide-react';
 import { Link, useParams } from 'react-router';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Alert, Card, Spinner } from '@/components/ui/feedback';
@@ -16,17 +16,36 @@ import {
   usePhotoUrls,
   usePortalAnimal,
   useShowcase,
+  useShowcaseCards,
   type InterestPayload,
   type PublicAnimal,
   type ShowcaseFilters,
+  type ShowcaseRow,
+  type SignedPhoto,
 } from './api';
 import { interestKeyFor, settleInterest } from './intents';
 
 const speciesLabel = (v: string) => SPECIES_LABEL[v as Species] ?? v;
 const sexLabel = (v: string) => SEX_LABEL[v as Sex] ?? v;
 
-/** Foto pública por URL assinada; em falha (expirada ou retirada), placeholder sem cache. */
-function PublicPhoto({ url, alt, className }: { url?: string; alt: string; className?: string }) {
+/**
+ * Foto pública por URL assinada; em falha (expirada ou retirada), placeholder sem cache. `contain`
+ * mostra a foto inteira (galeria do perfil); nos cartões, a foto preenche o quadro.
+ */
+export function PublicPhoto({
+  url,
+  alt,
+  className,
+  fit = 'cover',
+  onFailed,
+}: {
+  url?: string;
+  alt: string;
+  className?: string;
+  fit?: 'cover' | 'contain';
+  /** Avisa quem usa a foto que ela não carregou (a capa troca pelo bloco ilustrado). */
+  onFailed?: () => void;
+}) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   if (!url || failedUrl === url) {
     return (
@@ -40,10 +59,80 @@ function PublicPhoto({ url, alt, className }: { url?: string; alt: string; class
     <img
       src={url}
       alt={alt}
-      className={`object-cover ${className ?? ''}`}
+      className={`${fit === 'contain' ? 'bg-wash object-contain' : 'object-cover'} ${className ?? ''}`}
       referrerPolicy="no-referrer"
-      onError={() => setFailedUrl(url)}
+      onError={() => {
+        setFailedUrl(url);
+        onFailed?.();
+      }}
     />
+  );
+}
+
+const ageLabel = (v: string) => AGE_GROUP_LABEL[v] ?? v;
+
+/**
+ * Cartão da vitrine: foto em destaque com espécie e sexo sobre ela, nome e personalidade (descrição
+ * pública) em primeiro plano; a faixa etária fica como informação complementar, sem destaque.
+ */
+export function AnimalCard({
+  row,
+  photo,
+  description,
+}: {
+  row: ShowcaseRow;
+  photo?: SignedPhoto;
+  description: string | null | undefined;
+}) {
+  return (
+    <Link
+      to={`/adocao/${row.publication_id}`}
+      className="group flex h-full flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm hover:border-brand-600 hover:shadow-lg motion-safe:transition motion-safe:duration-300 motion-safe:hover:-translate-y-1"
+    >
+      <span className="relative block">
+        <PublicPhoto url={photo?.url} alt={`Foto de ${row.public_name}`} className="aspect-[4/3] w-full" />
+        <span className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+          <span className="rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-slate-800">
+            {speciesLabel(row.species)}
+          </span>
+          <span className="rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-slate-800">
+            {sexLabel(row.sex)}
+          </span>
+        </span>
+      </span>
+      <span className="flex flex-1 flex-col gap-2 p-5">
+        <span className="block font-serif text-2xl text-slate-900">{row.public_name}</span>
+        {description && <span className="line-clamp-3 block text-slate-700">{description}</span>}
+        <span className="block text-sm text-slate-600">{ageLabel(row.age_group)}</span>
+        <span className="mt-auto inline-flex items-center gap-1 pt-1 font-semibold text-brand-800">
+          Conhecer {row.public_name}
+          <ArrowRight
+            className="size-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-1"
+            aria-hidden="true"
+          />
+        </span>
+      </span>
+    </Link>
+  );
+}
+
+/** Esqueleto dos cartões durante o carregamento (pulsa só sem preferência por menos movimento). */
+export function CardSkeletons({ count = 3, label = 'Carregando animais…' }: { count?: number; label?: string }) {
+  return (
+    <div role="status" aria-label={label}>
+      <ul aria-hidden="true" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {Array.from({ length: count }, (_, i) => (
+          <li key={i} className="overflow-hidden rounded-3xl border border-slate-200 bg-white">
+            <div className="aspect-[4/3] bg-wash motion-safe:animate-pulse" />
+            <div className="space-y-3 p-5">
+              <div className="h-6 w-1/2 rounded bg-slate-200 motion-safe:animate-pulse" />
+              <div className="h-4 w-full rounded bg-slate-100 motion-safe:animate-pulse" />
+              <div className="h-4 w-3/4 rounded bg-slate-100 motion-safe:animate-pulse" />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -53,10 +142,7 @@ export function ShowcasePage() {
   const enabled = config.sections.showcase;
   const list = useShowcase(filters, enabled);
   const rows = list.data ?? [];
-  const photos = usePhotoUrls(
-    rows.filter((r) => r.photo_count > 0).map((r) => r.publication_id),
-    false,
-  );
+  const { photos, descriptions } = useShowcaseCards(rows, enabled);
   if (!enabled) return <PortalUnavailable />;
   const total = Number(rows[0]?.total_count ?? 0);
   const pages = Math.max(1, Math.ceil(total / SHOWCASE_PAGE_SIZE));
@@ -64,48 +150,62 @@ export function ShowcasePage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Animais para adoção</h1>
-      <Card className="grid gap-4 sm:grid-cols-3">
-        <Field label="Espécie">
-          {(p) => (
-            <Select {...p} value={filters.species} onChange={(e) => change({ species: e.target.value })}>
-              <option value="">Todas</option>
-              {SPECIES.map((s) => (
-                <option key={s} value={s}>
-                  {speciesLabel(s)}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
-        <Field label="Sexo">
-          {(p) => (
-            <Select {...p} value={filters.sex} onChange={(e) => change({ sex: e.target.value })}>
-              <option value="">Todos</option>
-              {SEX.map((s) => (
-                <option key={s} value={s}>
-                  {sexLabel(s)}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
-        <Field label="Faixa etária">
-          {(p) => (
-            <Select {...p} value={filters.ageGroup} onChange={(e) => change({ ageGroup: e.target.value })}>
-              <option value="">Todas</option>
-              {AGE_GROUP.map((a) => (
-                <option key={a} value={a}>
-                  {AGE_GROUP_LABEL[a]}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
+      <h1 className="font-serif text-4xl text-slate-900">Animais para adoção</h1>
+      <Card className="space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Espécie">
+            {(p) => (
+              <Select {...p} value={filters.species} onChange={(e) => change({ species: e.target.value })}>
+                <option value="">Todas</option>
+                {SPECIES.map((s) => (
+                  <option key={s} value={s}>
+                    {speciesLabel(s)}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          <Field label="Sexo">
+            {(p) => (
+              <Select {...p} value={filters.sex} onChange={(e) => change({ sex: e.target.value })}>
+                <option value="">Todos</option>
+                {SEX.map((s) => (
+                  <option key={s} value={s}>
+                    {sexLabel(s)}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+        </div>
+        {/* A faixa etária não é critério principal: fica recolhida e começa em "Todas". */}
+        <details open={filters.ageGroup !== '' || undefined} className="group">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 text-sm font-medium text-brand-800 [&::-webkit-details-marker]:hidden">
+            <ChevronRight
+              className="size-4 transition-transform group-open:rotate-90 motion-reduce:transition-none"
+              aria-hidden="true"
+            />
+            Mais filtros
+          </summary>
+          <div className="grid gap-4 pt-2 sm:grid-cols-2">
+            <Field label="Faixa etária">
+              {(p) => (
+                <Select {...p} value={filters.ageGroup} onChange={(e) => change({ ageGroup: e.target.value })}>
+                  <option value="">Todas</option>
+                  {AGE_GROUP.map((a) => (
+                    <option key={a} value={a}>
+                      {AGE_GROUP_LABEL[a]}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+          </div>
+        </details>
       </Card>
 
       {list.isPending ? (
-        <Spinner />
+        <CardSkeletons count={6} />
       ) : list.isError ? (
         <Alert tone="error">{toAppError(list.error).message}</Alert>
       ) : rows.length === 0 ? (
@@ -114,25 +214,14 @@ export function ShowcasePage() {
         </Card>
       ) : (
         <>
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {rows.map((r) => (
               <li key={r.publication_id}>
-                <Link
-                  to={`/adocao/${r.publication_id}`}
-                  className="block overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm hover:border-brand-600"
-                >
-                  <PublicPhoto
-                    url={photos.data?.[r.publication_id]?.[0]?.url}
-                    alt={`Foto de ${r.public_name}`}
-                    className="aspect-[4/3] w-full"
-                  />
-                  <span className="block space-y-1 p-4">
-                    <span className="block text-lg font-semibold text-slate-900">{r.public_name}</span>
-                    <span className="block text-sm text-slate-700">
-                      {speciesLabel(r.species)} · {sexLabel(r.sex)} · {AGE_GROUP_LABEL[r.age_group] ?? r.age_group}
-                    </span>
-                  </span>
-                </Link>
+                <AnimalCard
+                  row={r}
+                  photo={photos[r.publication_id]?.[0]}
+                  description={descriptions[r.publication_id]}
+                />
               </li>
             ))}
           </ul>
@@ -182,22 +271,10 @@ export function AnimalProfilePage() {
         Voltar para a vitrine
       </Link>
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="grid gap-3 sm:grid-cols-2">
-          {urls.length === 0 ? (
-            <PublicPhoto alt="" className="aspect-[4/3] w-full rounded-lg sm:col-span-2" />
-          ) : (
-            urls.map((p, i) => (
-              <PublicPhoto
-                key={p.url}
-                url={p.url}
-                alt={`Foto ${i + 1} de ${a.public_name}`}
-                className={`w-full rounded-lg ${i === 0 ? 'aspect-[4/3] sm:col-span-2' : 'aspect-square'}`}
-              />
-            ))
-          )}
-        </div>
+        <Gallery urls={urls} name={a.public_name} />
         <div className="space-y-4">
-          <h1 className="text-3xl font-semibold">{a.public_name}</h1>
+          <h1 className="font-serif text-4xl text-slate-900">{a.public_name}</h1>
+          <p className="whitespace-pre-line text-lg text-slate-800">{a.description}</p>
           <dl className="grid grid-cols-[8rem_1fr] gap-x-4 gap-y-1">
             <dt className="text-slate-600">Espécie</dt>
             <dd>{speciesLabel(a.species)}</dd>
@@ -212,7 +289,6 @@ export function AnimalProfilePage() {
               </>
             )}
           </dl>
-          <p className="whitespace-pre-line text-slate-800">{a.description}</p>
           {a.whatsapp_number && (
             <a
               href={whatsappLink(a.whatsapp_number, a.public_name)}
@@ -227,6 +303,60 @@ export function AnimalProfilePage() {
           {a.form_available && <InterestForm animal={a} />}
         </div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Galeria do perfil: a foto escolhida aparece inteira (sem corte); as miniaturas trocam a foto.
+ * As URLs são as assinadas e renovadas pela consulta; falha de carga mostra o aviso padrão.
+ */
+/** Identificação estável da foto: o caminho do objeto, sem o token da URL assinada. */
+const photoKey = (url: string) => {
+  try {
+    return new URL(url).pathname;
+  } catch {
+    return url;
+  }
+};
+
+/**
+ * Galeria do perfil. Cada miniatura é identificada pela própria foto (não pela URL assinada nem pela
+ * posição): a renovação troca só o `src`, mantendo o foco e a foto escolhida; se a foto escolhida
+ * deixar de vir, a galeria volta à primeira.
+ */
+export function Gallery({ urls, name }: { urls: SignedPhoto[]; name: string }) {
+  const [selected, setSelected] = useState<string | null>(null);
+  const keys = urls.map((p) => photoKey(p.url));
+  const found = selected === null ? -1 : keys.indexOf(selected);
+  const shown = found === -1 ? 0 : found;
+  const current = urls[shown];
+  if (!current) return <PublicPhoto alt="" className="aspect-[4/3] w-full rounded-2xl" />;
+  return (
+    <div className="space-y-3">
+      <PublicPhoto
+        url={current.url}
+        alt={`Foto ${shown + 1} de ${urls.length} de ${name}`}
+        fit="contain"
+        className="aspect-[4/3] w-full rounded-2xl"
+      />
+      {urls.length > 1 && (
+        <ul className="flex flex-wrap gap-2" aria-label="Fotos">
+          {urls.map((p, i) => (
+            <li key={keys[i]}>
+              <button
+                type="button"
+                onClick={() => setSelected(keys[i] ?? null)}
+                aria-label={`Ver foto ${i + 1} de ${urls.length}`}
+                aria-pressed={i === shown}
+                className={`overflow-hidden rounded-lg border-2 ${i === shown ? 'border-brand-700' : 'border-transparent'}`}
+              >
+                <PublicPhoto url={p.url} alt="" className="size-16" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

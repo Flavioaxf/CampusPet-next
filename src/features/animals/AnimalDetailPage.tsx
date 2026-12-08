@@ -5,6 +5,8 @@ import { Dialog } from '@/components/ui/dialog';
 import { Alert, Badge, Card, Spinner } from '@/components/ui/feedback';
 import { Field, Input } from '@/components/ui/form';
 import { useProfile } from '@/features/auth/profile';
+import { usePublication } from '@/features/approvals/api';
+import { usePortalConfig } from '@/features/portal/api';
 import { toAppError } from '@/lib/errors';
 import { AnimalForm } from './AnimalForm';
 import { useAnimal, useSetArchived, useUpdateAnimal, type AnimalDetail } from './api';
@@ -67,7 +69,13 @@ export function AnimalDetailPage() {
   const location = useLocation();
   const animal = useAnimal(id);
   const { data: profile } = useProfile();
-  const [tab, setTab] = useState<TabId>('dados');
+  // Aba inicial pedida pela navegação: Fotos depois de "Cadastrar e adicionar fotos"; Situação e
+  // adoção a partir de um pedido aprovado (com o pedido já escolhido) ou de uma suspensão a revisar
+  // no painel; Saúde a partir de um alerta de condição grave no painel.
+  const navState = location.state as { tab?: TabId; adoptRequestId?: string } | null;
+  const [tab, setTab] = useState<TabId>(
+    navState?.tab === 'fotos' || navState?.tab === 'situacao' || navState?.tab === 'saude' ? navState.tab : 'dados',
+  );
   // Rascunho e versão capturados juntos ao abrir a edição: uma atualização da consulta em segundo
   // plano não pode fazer valores antigos serem enviados com a versão nova.
   const [editing, setEditing] = useState<{ version: number; values: AnimalFormInput } | null>(null);
@@ -107,31 +115,12 @@ export function AnimalDetailPage() {
             <p className="text-sm text-slate-600">{SPECIES_LABEL[a.species as Species]}</p>
           </div>
           {isManager && (
-            <Button
-              variant={archived ? 'outline' : 'destructive'}
-              onClick={() => setArchiveIntent({ archive: !archived, version: a.version })}
-            >
-              {archived ? 'Restaurar' : 'Arquivar'}
+            <Button variant="outline" onClick={() => setArchiveIntent({ archive: !archived, version: a.version })}>
+              {archived ? 'Restaurar do arquivo' : 'Arquivar registro'}
             </Button>
           )}
         </div>
-        {/* Saúde, situação e disponibilidade aparecem separadamente (06 §4). */}
-        <div className="flex flex-wrap gap-2" aria-label="Situação atual">
-          <Badge>Situação: {CARE_STATUS_LABEL[a.care_status as CareStatus]}</Badge>
-          <Badge>Acolhimento: {CARE_MODE_LABEL[a.care_mode as CareMode]}</Badge>
-          <Badge
-            tone={
-              a.health_condition === 'critical' ? 'danger' : a.health_condition === 'treatment' ? 'warning' : 'neutral'
-            }
-          >
-            Saúde: {HEALTH_LABEL[a.health_condition as HealthCondition]}
-          </Badge>
-          <Badge tone={a.adoption_available ? 'success' : 'neutral'}>
-            {a.adoption_available ? 'Disponível para adoção' : 'Indisponível para adoção'}
-          </Badge>
-          {a.publication_suspended && <Badge tone="warning">Exposição suspensa</Badge>}
-          {archived && <Badge tone="warning">Arquivado</Badge>}
-        </div>
+        <StatusSummary animal={a} />
       </div>
 
       {feedback && <Alert tone={feedback.tone}>{feedback.text}</Alert>}
@@ -206,7 +195,9 @@ export function AnimalDetailPage() {
         {tab === 'saude' && <HealthTab animalId={id} archived={archived} />}
         {tab === 'fotos' && <PhotosTab animalId={id} archived={archived} />}
         {tab === 'publicacao' && <PublicationTab animal={a} isManager={isManager} />}
-        {tab === 'situacao' && <SituationTab animal={a} isManager={isManager} />}
+        {tab === 'situacao' && (
+          <SituationTab animal={a} isManager={isManager} adoptRequestId={navState?.adoptRequestId} />
+        )}
         {tab === 'historico' && <HistoryTab animalId={id} />}
         {tab === 'custos' && isManager && <AnimalCostsTab animalId={id} />}
       </div>
@@ -220,6 +211,75 @@ export function AnimalDetailPage() {
         />
       )}
     </div>
+  );
+}
+
+/**
+ * Situação, disponibilidade e visibilidade efetiva aparecem separadas (06 §4): o animal pode estar
+ * em acompanhamento e disponível, mas fora da vitrine (não publicado ou inelegível).
+ */
+function StatusSummary({ animal: a }: { animal: AnimalDetail }) {
+  const pub = usePublication(a.id);
+  // A vitrine pública também depende das chaves do portal e da vitrine (portal_showcase).
+  const portal = usePortalConfig();
+  const archived = a.archived_at !== null;
+  const reasons = [
+    archived && 'registro arquivado',
+    a.care_status !== 'in_care' && CARE_STATUS_LABEL[a.care_status as CareStatus].toLowerCase(),
+    !a.adoption_available && 'indisponível para adoção',
+    a.health_condition === 'critical' && 'saúde em estado crítico',
+    a.publication_suspended && 'exposição suspensa',
+  ].filter(Boolean) as string[];
+  const published = pub.data?.published ?? false;
+  const eligible = published && pub.data?.exposable === true;
+  const portalOn = portal.data?.portal_enabled === true && portal.data.sections.showcase;
+  const visible = eligible && portalOn;
+  return (
+    <dl className="grid gap-3 sm:grid-cols-3" aria-label="Situação atual">
+      <div className="rounded-xl border border-slate-200 bg-white p-3">
+        <dt className="text-xs font-bold uppercase tracking-wide text-slate-600">Situação</dt>
+        <dd className="space-y-1">
+          <span className="block font-semibold">
+            {archived ? 'Arquivado' : CARE_STATUS_LABEL[a.care_status as CareStatus]}
+          </span>
+          <span className="block text-sm text-slate-700">
+            {CARE_MODE_LABEL[a.care_mode as CareMode]} · Saúde: {HEALTH_LABEL[a.health_condition as HealthCondition]}
+          </span>
+          {a.publication_suspended && <Badge tone="warning">Exposição suspensa</Badge>}
+        </dd>
+      </div>
+      <div className="rounded-xl border border-slate-200 bg-white p-3">
+        <dt className="text-xs font-bold uppercase tracking-wide text-slate-600">Disponibilidade</dt>
+        <dd>
+          <Badge tone={a.adoption_available ? 'success' : 'neutral'}>
+            {a.adoption_available ? 'Disponível para adoção' : 'Indisponível para adoção'}
+          </Badge>
+        </dd>
+      </div>
+      <div className="rounded-xl border border-slate-200 bg-white p-3">
+        <dt className="text-xs font-bold uppercase tracking-wide text-slate-600">Visibilidade no portal</dt>
+        <dd className="space-y-1">
+          {pub.isPending || (eligible && portal.isPending) ? (
+            <span className="text-sm text-slate-600">Carregando…</span>
+          ) : pub.isError || (eligible && portal.isError) ? (
+            <span className="text-sm text-slate-700">Não foi possível carregar.</span>
+          ) : (
+            <>
+              <Badge tone={visible ? 'success' : 'neutral'}>{visible ? 'Na vitrine' : 'Fora da vitrine'}</Badge>
+              <span className="block text-sm text-slate-700">
+                {visible
+                  ? 'Visitantes podem ver este animal na vitrine.'
+                  : eligible
+                    ? 'Publicado, mas o portal ou a vitrine está desligado.'
+                    : !published
+                      ? 'Não publicado.'
+                      : `Motivo: ${reasons.join(', ') || 'não elegível'}.`}
+              </span>
+            </>
+          )}
+        </dd>
+      </div>
+    </dl>
   );
 }
 
@@ -254,8 +314,8 @@ function ArchiveDialog({
       title={archive ? 'Arquivar animal' : 'Restaurar animal'}
       description={
         archive
-          ? 'O registro sai do fluxo operacional sem ser apagado; o histórico é preservado.'
-          : 'Restaurar não altera a situação do animal nem o republica.'
+          ? 'Arquivar tira o registro do fluxo de trabalho, sem apagar nada: o histórico é preservado e o animal sai da vitrine. Não registra óbito nem adoção; para isso, use a aba Situação e adoção.'
+          : 'Restaurar devolve o registro ao fluxo de trabalho. Não altera a situação do animal nem o republica.'
       }
       onClose={onClose}
     >

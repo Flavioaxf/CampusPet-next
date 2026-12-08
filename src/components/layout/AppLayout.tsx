@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import {
   ClipboardCheck,
+  Download,
+  FileSpreadsheet,
   HandCoins,
   HeartHandshake,
   LayoutDashboard,
@@ -12,13 +14,14 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { NavLink, Outlet } from 'react-router';
+import { NavLink, Outlet, useMatch } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Alert, Spinner } from '@/components/ui/feedback';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { ROLE_LABEL, useProfile, type Role } from '@/features/auth/profile';
 import { useInstitutionIdentity, useLogoUrl } from '@/features/settings/api';
 import { cn } from '@/lib/utils';
+import { isStandalone, promptInstall, usePwaState } from '@/pwa/pwa-state';
 
 type NavItem = { to: string; label: string; icon: typeof Users; roles?: Role[]; end?: boolean };
 
@@ -29,24 +32,27 @@ const NAV: NavItem[] = [
   { to: '/app/adocoes', label: 'Adoções', icon: HeartHandshake },
   { to: '/app/financeiro', label: 'Financeiro', icon: HandCoins },
   { to: '/app/pendencias', label: 'Pendências', icon: ClipboardCheck },
+  { to: '/app/relatorios', label: 'Relatórios', icon: FileSpreadsheet, roles: ['manager'] },
   { to: '/app/equipe', label: 'Equipe', icon: Users, roles: ['manager'] },
   { to: '/app/auditoria', label: 'Auditoria', icon: ScrollText, roles: ['manager'] },
   { to: '/app/configuracoes', label: 'Configurações', icon: Settings, roles: ['manager'] },
 ];
 
 /** Marca do painel: identidade autorizada da instituição, independente do portal (RN-17). */
-function Brand({ className }: { className?: string }) {
+function Brand({ className, truncate = false }: { className?: string; truncate?: boolean }) {
   const identity = useInstitutionIdentity();
   const data = identity.data;
   const logoUrl = useLogoUrl('staff', Boolean(data?.has_logo), data?.logo_updated_at);
   return (
-    <span className={cn('flex items-center gap-2 font-semibold text-brand-800', className)}>
+    <span className={cn('flex min-w-0 items-center gap-2 font-semibold text-brand-800', className)}>
       {logoUrl ? (
-        <img src={logoUrl} alt="" className="size-7 rounded object-contain" />
+        <img src={logoUrl} alt="" className="size-7 shrink-0 rounded object-contain" />
       ) : (
-        <PawPrint className="size-6" aria-hidden="true" />
+        <PawPrint className="size-6 shrink-0" aria-hidden="true" />
       )}
-      <span>{data?.name ?? 'CampusPet'}</span>
+      <span className={cn(truncate && 'min-w-0 truncate')} title={truncate ? (data?.name ?? 'CampusPet') : undefined}>
+        {data?.name ?? 'CampusPet'}
+      </span>
     </span>
   );
 }
@@ -57,6 +63,9 @@ export function AppLayout() {
   // O fuso institucional precisa estar aplicado antes de qualquer tela inicializar datas (RN-12).
   const identity = useInstitutionIdentity();
   const [menuOpen, setMenuOpen] = useState(false);
+  const { installPrompt } = usePwaState();
+  // A Visão geral usa a largura disponível (duas colunas); as demais telas mantêm a leitura estreita.
+  const wide = useMatch('/app') !== null;
   const items = NAV.filter((item) => !item.roles || (profile && item.roles.includes(profile.role)));
 
   const nav = (
@@ -81,6 +90,20 @@ export function AppLayout() {
           </li>
         ))}
       </ul>
+      {/* Só quando o navegador oferece a instalação (06 UC-06), sem simular suporte universal. */}
+      {installPrompt && !isStandalone() && (
+        <button
+          type="button"
+          onClick={() => {
+            setMenuOpen(false);
+            void promptInstall();
+          }}
+          className="mt-4 flex min-h-11 w-full items-center gap-3 rounded-md border border-slate-200 px-3 text-sm font-medium text-slate-700 hover:bg-slate-100"
+        >
+          <Download className="size-4" aria-hidden="true" />
+          Instalar aplicativo
+        </button>
+      )}
     </nav>
   );
 
@@ -93,7 +116,9 @@ export function AppLayout() {
 
       <div className="flex min-w-0 flex-col">
         <header className="flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-2">
-          <div className="flex items-center gap-2 md:hidden">
+          {/* Telas estreitas ou fonte ampliada: nome da instituição e perfil encolhem com reticências e o
+              botão Sair vira ícone, para a barra nunca alargar a página. */}
+          <div className="flex min-w-0 flex-1 items-center gap-2 md:hidden">
             <Button
               variant="ghost"
               aria-expanded={menuOpen}
@@ -103,18 +128,18 @@ export function AppLayout() {
               {menuOpen ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
               <span className="sr-only">{menuOpen ? 'Fechar menu' : 'Abrir menu'}</span>
             </Button>
-            <Brand />
+            <Brand truncate />
           </div>
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ml-auto flex max-w-[50%] min-w-0 shrink-0 items-center gap-2 sm:max-w-none sm:gap-3">
             {profile && (
-              <p className="text-right text-sm leading-tight">
-                <span className="block font-medium">{profile.displayName}</span>
-                <span className="block text-slate-600">{ROLE_LABEL[profile.role]}</span>
+              <p className="min-w-0 text-right text-sm leading-tight">
+                <span className="block truncate font-medium">{profile.displayName}</span>
+                <span className="block truncate text-slate-600">{ROLE_LABEL[profile.role]}</span>
               </p>
             )}
-            <Button variant="outline" onClick={() => void signOut()}>
+            <Button variant="outline" className="shrink-0 max-sm:size-11 max-sm:px-0" onClick={() => void signOut()}>
               <LogOut className="size-4" aria-hidden="true" />
-              Sair
+              <span className="max-sm:sr-only">Sair</span>
             </Button>
           </div>
         </header>
@@ -123,7 +148,7 @@ export function AppLayout() {
             {nav}
           </div>
         )}
-        <main className="mx-auto w-full max-w-5xl flex-1 p-4 md:p-8">
+        <main className={cn('mx-auto w-full flex-1 p-4 md:p-8', wide ? 'max-w-7xl' : 'max-w-5xl')}>
           {/* Só a primeira carga bloqueia: falha de revalidação mantém a tela (e o formulário) montada. */}
           {identity.data !== undefined ? (
             <Outlet />

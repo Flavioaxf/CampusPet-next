@@ -237,7 +237,7 @@ Disponibilizar relatórios de animais por situação/espécie, adoções, receit
 
 **Ator:** Gestor.
 
-Permitir alterar nome, logotipo, cores, descrição, contatos, redes sociais e informações para doações. Habilitar/desabilitar o portal e suas seções, inclusive vitrine, formulário, WhatsApp e transparência, respeitando dependências. Aplicar identidade às interfaces e à experiência PWA na medida suportada pelo navegador.
+Permitir alterar nome, logotipo, cores, descrição, contatos, redes sociais e informações para doações. Habilitar/desabilitar o portal e suas seções, inclusive vitrine, formulário, WhatsApp e transparência, respeitando dependências. Aplicar identidade às interfaces e à experiência PWA na medida suportada pelo navegador. Escolher a aparência do portal público (B-23): modelo da capa (Clássico, padrão; Foto em destaque; Compacto), frase de abertura opcional, capa (padrão, sem foto ou uma foto já pública da vitrine) e enquadramento vertical da foto, conferindo a prévia no celular e no computador antes de publicar, sem rascunho salvo.
 
 **Critérios de aceite:**
 - O gestor altera os campos previstos sem modificar o código-fonte.
@@ -245,6 +245,7 @@ Permitir alterar nome, logotipo, cores, descrição, contatos, redes sociais e i
 - Seção desabilitada não oferece acesso público aos respectivos dados ou ações via API; desabilitar vitrine impede novos interesses pelo formulário associado.
 - Voluntário e público não podem alterar configurações.
 - Desabilitar o portal não impede o acesso autenticado ao painel administrativo.
+- Publicar a aparência não ativa um portal desligado; com o portal desligado, a entrada continua neutra. A aparência vale só para o portal público, e a capa escolhida só aparece enquanto a foto continuar pública na vitrine (RN-18).
 
 #### RF-17 — Disponibilizar portal e vitrine de adoção
 

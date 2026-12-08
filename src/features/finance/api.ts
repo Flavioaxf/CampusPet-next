@@ -70,9 +70,10 @@ export function useUpdateCategory() {
 
 export type EntryFilters = { from?: string; to?: string; kind?: EntryKind | ''; animalId?: string; page: number };
 
-export function useEntries(filters: EntryFilters) {
+export function useEntries(filters: EntryFilters, enabled = true) {
   return useQuery({
     queryKey: keys.entries(filters),
+    enabled,
     placeholderData: keepPreviousData,
     queryFn: async ({ signal }) => {
       const { data, error } = await supabase
@@ -174,7 +175,7 @@ export function useAttachments(target: { entryId?: string; approvalId?: string }
 }
 
 /** Envia um comprovante pelo proxy autenticado; o servidor valida tipo real e limites. */
-export async function uploadAttachment(file: File): Promise<string> {
+export async function uploadAttachment(file: Blob): Promise<string> {
   const form = new FormData();
   form.set('file', file, 'comprovante');
   const { data, error } = await supabase.functions.invoke<{ attachment_id: string }>('financial-attachments', {

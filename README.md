@@ -59,7 +59,7 @@ Atualizado em 08/12/2026.
 | E4 | Gestão financeira | Concluída, na `main` |
 | E5 | Portal público e personalização institucional | Na `main`, aguardando validação final do responsável |
 | Pré-E6 | Ajustes de interface, aparência do portal, melhorias no financeiro e validação de imagens | Na `develop`, aguardando validação final do responsável; ainda fora da `main` |
-| E6 | Indicadores, relatórios e PWA | Em andamento, na `develop`: visão geral por perfil, relatórios com CSV e PWA; revisão e validação da etapa pendentes |
+| E6 | Indicadores, relatórios e PWA | Visão geral por perfil, relatórios com CSV e PWA na `develop`. Fechamento (acessibilidade e responsividade, central de pendências com valores, envio sem duplicidade nas propostas de óbito, adoção e publicação, proteção do banco nos testes) em branches locais, testado no ambiente isolado e aguardando aceite do responsável; verificação com leitor de tela e zoom no aparelho pendente |
 | E7 | Integração, correções e entrega | Planejada |
 
 - **Apresentação do repositório:** nova abertura do README, com banner e logo provisória (cão envolvendo gato) e resumo do produto, na `main` desde 08/12/2026. Os ícones da PWA já usam a nova logo (na `develop`); o nome segue provisório.

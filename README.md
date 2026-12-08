@@ -58,11 +58,11 @@ Atualizado em 08/12/2026.
 | E3 | Aprovações e adoções | Concluída, na `main` |
 | E4 | Gestão financeira | Concluída, na `main` |
 | E5 | Portal público e personalização institucional | Na `main`, aguardando validação final do responsável |
-| Pré-E6 | Ajustes de interface, aparência do portal, melhorias no financeiro e validação de imagens | Em outra branch (`feat/financeiro-pre-e6`), ainda fora da `main` |
-| E6 | Indicadores, relatórios e PWA | Planejada |
+| Pré-E6 | Ajustes de interface, aparência do portal, melhorias no financeiro e validação de imagens | Na `develop`, aguardando validação final do responsável; ainda fora da `main` |
+| E6 | Indicadores, relatórios e PWA | Em andamento, na `develop`: visão geral por perfil, relatórios com CSV e PWA; revisão e validação da etapa pendentes |
 | E7 | Integração, correções e entrega | Planejada |
 
-- **Apresentação do repositório:** nova abertura do README, com banner e logo provisória (cão envolvendo gato) e resumo do produto, na `main` desde 08/12/2026. Ícones da PWA com a nova logo ainda pendentes; o nome segue provisório.
+- **Apresentação do repositório:** nova abertura do README, com banner e logo provisória (cão envolvendo gato) e resumo do produto, na `main` desde 08/12/2026. Os ícones da PWA já usam a nova logo (na `develop`); o nome segue provisório.
 - **Validação com uma instituição:** pendente. Até lá, o sistema usa somente dados fictícios.
 - **Primeira entrega:** prevista para 20/12/2026, sujeita à confirmação da professora.
 - Pendências e limitações conhecidas estão no [registro de continuidade](docs/registro-continuidade.md).

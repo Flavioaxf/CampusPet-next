@@ -95,7 +95,7 @@ export type Database = {
                            },
 "approval_list":
 { Args: { "p_animal_id"?: string,"p_limit"?: number,"p_offset"?: number,"p_operation_type"?: string,"p_status"?: string }; Returns: {
-              "animal_id": string,"animal_name": string,"decided_at": string,"decided_by_name": string,"decision_reason": string,"id": string,"operation_type": string,"result_entity_id": string,"status": string,"submitted_at": string,"submitted_by": string,"submitted_by_name": string,"total_count": number
+              "animal_id": string,"animal_name": string,"decided_at": string,"decided_by_name": string,"decision_reason": string,"entry_amount": string,"entry_category_name": string,"entry_estimated_value": string,"entry_kind": string,"id": string,"operation_type": string,"result_entity_id": string,"status": string,"submitted_at": string,"submitted_by": string,"submitted_by_name": string,"total_count": number
             }[]
                            },
 "approval_submit":

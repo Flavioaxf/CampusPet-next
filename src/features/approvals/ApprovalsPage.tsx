@@ -30,6 +30,7 @@ import {
   useCancelApproval,
   useDecideApproval,
   type ApprovalDetail,
+  type ApprovalRow,
 } from './api';
 import { AGE_GROUP_LABEL, APPROVAL_STATUS_LABEL, APPROVAL_STATUS_TONE, OPERATION_LABEL } from './labels';
 
@@ -121,6 +122,7 @@ export function ApprovalsPage() {
                       {OPERATION_LABEL[row.operation_type] ?? row.operation_type}
                       {row.animal_name && <> · {row.animal_name}</>}
                     </p>
+                    <EntrySummary row={row} />
                     <p className="text-sm text-slate-600">
                       Enviada por {row.submitted_by_name} em {formatDateTime(row.submitted_at)}
                     </p>
@@ -149,6 +151,23 @@ export function ApprovalsPage() {
         />
       )}
     </div>
+  );
+}
+
+/** Resumo do lançamento proposto na própria lista (B-16): tipo, valor e categoria. */
+export function EntrySummary({ row }: { row: ApprovalRow }) {
+  if (row.operation_type !== 'financial_entry' || !row.entry_kind) return null;
+  const kind = row.entry_kind as EntryKind;
+  const value =
+    kind === 'material_donation'
+      ? row.entry_estimated_value
+        ? `valor estimado ${formatBRL(row.entry_estimated_value)} (fora do saldo)`
+        : 'sem valor estimado'
+      : formatBRL(row.entry_amount);
+  return (
+    <p className="text-sm text-slate-800">
+      {[ENTRY_KIND_LABEL[kind] ?? kind, value, row.entry_category_name].filter(Boolean).join(' · ')}
+    </p>
   );
 }
 

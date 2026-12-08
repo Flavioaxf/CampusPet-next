@@ -8,7 +8,13 @@ import { makeJpeg, makePng } from '../support/images';
 import { cleanReceiptImage } from '../../src/lib/receipt-image';
 import { localSql } from '../support/local-sql';
 import { makePdf } from '../support/pdf';
-import { createAuthUser, signedInClient, syntheticEmail, syntheticPassword } from '../support/local-supabase';
+import {
+  anonClient,
+  createAuthUser,
+  signedInClient,
+  syntheticEmail,
+  syntheticPassword,
+} from '../support/local-supabase';
 
 const env = inject('localEnv');
 const managerCreds = inject('manager');
@@ -337,6 +343,41 @@ describe('pendências financeiras (central da E3)', () => {
     expect(
       localSql("select count(*) from app_private.audit_events where changes::text like '%Doador Fictício E4%';"),
     ).toBe('0');
+  });
+
+  it('lista da central traz tipo, valor e categoria só para quem já vê o detalhe (B-16)', async () => {
+    const { data: approvalId, error } = await submit(
+      vol1,
+      expense({ amount: '1234567890.12', description: 'Consulta fictícia B-16' }),
+    );
+    expect(error).toBeNull();
+    type Row = {
+      id: string;
+      entry_kind: string | null;
+      entry_amount: string | null;
+      entry_estimated_value: string | null;
+      entry_category_name: string | null;
+    };
+    const list = async (actor: Actor) => {
+      const r = await actor.client.rpc('approval_list', { p_operation_type: 'financial_entry', p_limit: 200 });
+      if (r.error) throw r.error;
+      return r.data as Row[];
+    };
+    const expected = {
+      entry_kind: 'expense',
+      entry_amount: '1234567890.12',
+      entry_estimated_value: null,
+      entry_category_name: 'Alimentação',
+    };
+    expect((await list(manager)).find((r) => r.id === approvalId)).toMatchObject(expected);
+    expect((await list(vol1)).find((r) => r.id === approvalId)).toMatchObject(expected);
+    // Outro voluntário não vê a linha (nem, portanto, o valor); anônimo não executa a função.
+    expect((await list(vol2)).some((r) => r.id === approvalId)).toBe(false);
+    expect((await anonClient(env).rpc('approval_list', {})).error).not.toBeNull();
+    // Pendências que não são financeiras não trazem esses campos.
+    const others = await manager.client.rpc('approval_list', { p_operation_type: 'death', p_limit: 200 });
+    expect((others.data as Row[]).every((r) => r.entry_kind === null && r.entry_amount === null)).toBe(true);
+    await manager.client.rpc('approval_cancel', { p_approval_id: approvalId, p_reason: 'Teste B-16 (fictício)' });
   });
 
   it('categoria inativada depois do envio impede a aprovação, sem efetivar nem apagar a pendência', async () => {

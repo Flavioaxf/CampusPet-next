@@ -486,8 +486,17 @@ Na primeira tentativa, o E2E de desenvolvimento e o da PWA não rodaram, sem fal
 
 ## P4.8 Limitações e decisões pendentes
 
-- **C-10:** a PWA não resolve a recarga manual nem o fechamento do app pelo sistema, que descartam as intenções. Decidir se fica como limitação aceita (com C-13) ou se pede persistência sem dados pessoais.
-- **B-24:** decidir se entra antes do piloto.
+- **C-10:** a PWA não resolve a recarga manual nem o fechamento do app pelo sistema, que descartam as intenções. Aceita como limitação conhecida (P4.9).
+- **B-24:** priorizada para o início da E7 (P4.9).
 - **B-10** (divisão do bundle): fica para depois da E6. **B-19** (limite de taxa na emissão de URLs assinadas): fica para avaliação na E7, antes do piloto.
 - **CI:** a identidade do stack de testes no GitHub não foi executada.
 - **Verificações do responsável:** zoom real, fonte do sistema, TalkBack e uso no aparelho, conforme o roteiro.
+
+## P4.9 Decisões do responsável (08/12/2026)
+
+- **Correções do ciclo 3 da B-18:** aceitas com os testes apresentados, com a ressalva de que ficaram sem nova revisão independente.
+- **Ícones novos e tela "Sobre o aplicativo":** conferência aceita nos termos de P4.5.
+- **B-24:** priorizada para o início da E7, antes de qualquer piloto externo.
+- **C-10:** aceita como limitação conhecida para encerrar a E6. Orientação registrada: se a confirmação de um envio se perder e a página já tiver sido recarregada, consultar a central de pendências ou a lista de lançamentos antes de reenviar, e reenviar só se o registro não estiver lá.
+- **Aceite final da E6:** pendente do teste manual do responsável no celular, com a prévia atual (interface e TalkBack) e com uma prévia do build de produção em contexto seguro, no ambiente isolado (instalação e uso sem conexão).
+- **Integração das branches, push e início da E7:** ficam para a decisão seguinte.

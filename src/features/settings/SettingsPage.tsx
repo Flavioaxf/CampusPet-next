@@ -632,7 +632,7 @@ function GeneralSettings({
               <input
                 id="flag-portal_enabled"
                 type="checkbox"
-                className="mt-1 size-5 shrink-0 accent-brand-700"
+                className="mt-1 size-6 shrink-0 accent-brand-700"
                 checked={portalOn}
                 onChange={(e) => set('portal_enabled', e.target.checked)}
               />
@@ -660,7 +660,7 @@ function GeneralSettings({
                       <input
                         id={`flag-${flag.key}`}
                         type="checkbox"
-                        className="mt-1 size-5 shrink-0 accent-brand-700"
+                        className="mt-1 size-6 shrink-0 accent-brand-700"
                         checked={form[flag.key]}
                         onChange={(e) => set(flag.key, e.target.checked)}
                       />
@@ -749,7 +749,7 @@ function ColorField({
           <input
             type="color"
             aria-label={`${label} (seletor)`}
-            className="h-11 w-14 shrink-0 cursor-pointer rounded-md border border-slate-300 bg-white"
+            className="h-11 w-14 shrink-0 cursor-pointer rounded-md border border-slate-500 bg-white"
             value={isValidHexColor(value) ? value : '#000000'}
             onChange={(e) => onChange(e.target.value)}
           />

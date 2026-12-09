@@ -547,7 +547,7 @@ function Choice({
         checked={checked}
         onChange={onChange}
         disabled={disabled}
-        className="mt-1 accent-brand-700"
+        className="size-6 shrink-0 accent-brand-700"
       />
       <span>
         <span className="block font-semibold text-slate-900">{label}</span>

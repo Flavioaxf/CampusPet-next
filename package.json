@@ -16,7 +16,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
-    "test:db": "supabase db reset --local && supabase test db",
+    "test:db": "node scripts/test/reset-protegido.mjs && supabase test db",
     "test:e2e": "playwright test",
     "test:e2e:pwa": "playwright test -c playwright.pwa.config.ts",
     "pwa:icons": "node scripts/pwa/gerar-icones.mjs",
@@ -42,6 +42,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.65.2",
     "@tailwindcss/vite": "4.3.5",

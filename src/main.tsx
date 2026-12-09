@@ -5,6 +5,7 @@ import { RouterProvider } from 'react-router/dom';
 import { router } from '@/app/router';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { invalidateSession } from '@/features/auth/session';
+import { DocumentTitle } from '@/app/DocumentTitle';
 import { createQueryClient } from '@/lib/query-client';
 import { PwaNotices } from '@/pwa/PwaNotices';
 import { listenForInstallPrompt, registerServiceWorker } from '@/pwa/pwa-state';
@@ -26,6 +27,7 @@ createRoot(root).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
+        <DocumentTitle />
         <PwaNotices />
         <RouterProvider router={router} />
       </AuthProvider>

@@ -30,19 +30,19 @@ afterEach(() => {
 });
 
 describe('RequireAuth sem conexão', () => {
-  it('troca o carregamento sem fim da verificação de acesso pelo motivo, sem liberar a tela', () => {
+  it('troca o carregamento sem fim da verificação de acesso pelo motivo, sem liberar a tela', async () => {
     act(() => onlineManager.setOnline(false));
     renderGuard();
-    expect(screen.getByText(/O acesso é conferido no servidor/)).toBeInTheDocument();
+    expect(await screen.findByText(/O acesso é conferido no servidor/)).toBeInTheDocument();
     expect(screen.queryByText('Verificando acesso…')).not.toBeInTheDocument();
     expect(screen.queryByText('conteúdo protegido')).not.toBeInTheDocument();
   });
 
-  it('também enquanto a sessão local ainda é verificada', () => {
+  it('também enquanto a sessão local ainda é verificada', async () => {
     auth.initialized = false;
     act(() => onlineManager.setOnline(false));
     renderGuard();
-    expect(screen.getByText(/O acesso é conferido no servidor/)).toBeInTheDocument();
+    expect(await screen.findByText(/O acesso é conferido no servidor/)).toBeInTheDocument();
     expect(screen.queryByText('conteúdo protegido')).not.toBeInTheDocument();
   });
 

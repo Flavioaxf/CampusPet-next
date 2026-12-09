@@ -8,7 +8,7 @@ import {
 import { cn } from '@/lib/utils';
 
 const fieldClass =
-  'block min-h-11 w-full rounded-md border border-slate-300 bg-white px-3 text-base text-slate-900 shadow-sm aria-invalid:border-red-600';
+  'block min-h-11 w-full rounded-md border border-slate-500 bg-white px-3 text-base text-slate-900 shadow-sm aria-invalid:border-red-600';
 
 type FieldProps = {
   label: string;

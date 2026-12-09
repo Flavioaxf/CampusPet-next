@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef } from 'react';
 import { AppError, toAppError } from '@/lib/errors';
+import { intentKeyFor, settleIntentKey } from '@/lib/intent-keys';
 import { supabase } from '@/lib/supabase';
 import type { Database, Json } from '@/types/database';
 
@@ -27,21 +28,30 @@ const keys = {
 /**
  * Chave de idempotência por intenção (04 §4.1): a mesma chave é reutilizada enquanto o conteúdo
  * enviado não muda (reenvio após falha de rede não duplica); conteúdo diferente gera nova chave.
- * `reset` após sucesso para que uma nova intenção idêntica não seja confundida com reenvio.
+ * A chave fica no repositório comum da aba (src/lib/intent-keys.ts), não no componente: fechar o
+ * diálogo e voltar com o mesmo conteúdo reutiliza a chave do envio incerto (B-18).
+ * `reset` após a resposta para que uma nova intenção idêntica não seja confundida com reenvio.
+ * `scope` separa operações e alvos (ex.: `death:direct:<animal>`).
  */
-export function useIntentKey() {
-  const ref = useRef<{ key: string; signature: string } | null>(null);
-  const keyFor = useCallback((payload: unknown) => {
-    const signature = JSON.stringify(payload);
-    if (!ref.current || ref.current.signature !== signature) {
-      ref.current = { key: crypto.randomUUID(), signature };
-    }
-    return ref.current.key;
-  }, []);
+export function useIntentKey(scope: string) {
+  const last = useRef<unknown>(undefined);
+  const keyFor = useCallback(
+    (payload: unknown) => {
+      last.current = payload;
+      return intentKeyFor(scope, payload);
+    },
+    [scope],
+  );
   const reset = useCallback(() => {
-    ref.current = null;
-  }, []);
-  return { keyFor, reset };
+    settleIntentKey(scope, last.current);
+    last.current = undefined;
+  }, [scope]);
+  /** A intenção anterior já tem resultado conhecido (encerrado): o mesmo conteúdo ganha chave nova. */
+  const renew = useCallback(() => {
+    settleIntentKey(scope, last.current);
+    return intentKeyFor(scope, last.current);
+  }, [scope]);
+  return { keyFor, reset, renew };
 }
 
 /** Tudo o que uma decisão pode mudar: animais, publicação, interesses, adoções e pendências. */
@@ -116,16 +126,39 @@ export function useSubmitApproval() {
       key: string;
       /** Versão observada ao preencher: snapshot de publicação ou solicitação vinculada. */
       expectedVersion?: number | null;
+      /** Encerra a intenção atual e devolve uma chave nova para o mesmo conteúdo (`useIntentKey().renew`). */
+      renewKey: () => string;
     }) => {
-      const { data, error } = await supabase.rpc('approval_submit', {
-        p_operation_type: v.type,
-        p_animal_id: v.animalId,
-        p_payload: v.payload as Json,
-        p_request_key: v.key,
-        p_expected_version: (v.expectedVersion ?? undefined) as number,
-      });
-      if (error) throw toAppError(error);
-      return data;
+      // As chamadas deste envio usam a credencial da sessão que o iniciou: se a conta mudar enquanto
+      // uma resposta está em trânsito, o conteúdo não é gravado sob a autoria de outra pessoa.
+      const { data: started } = await supabase.auth.getSession();
+      const origin = started.session;
+      if (!origin) throw new AppError('not_authenticated');
+      const bearer = `Bearer ${origin.access_token}`;
+      const send = async (key: string) => {
+        const { data, error } = await supabase
+          .rpc('approval_submit_intent', {
+            p_operation_type: v.type,
+            p_animal_id: v.animalId,
+            p_payload: v.payload as Json,
+            p_request_key: key,
+            p_expected_version: (v.expectedVersion ?? undefined) as number,
+          })
+          .setHeader('Authorization', bearer);
+        if (error) throw toAppError(error);
+        const row = data?.[0];
+        if (!row) throw toAppError({ message: 'approval_submit_intent sem resposta' });
+        return row;
+      };
+      const first = await send(v.key);
+      // Uma chave de envio incerto devolve a proposta original. Se a RPC a encontrou já encerrada
+      // (cancelada, rejeitada ou aprovada), este envio explícito é uma intenção nova: chave nova (B-18).
+      // A distinção vem atômica do servidor; uma proposta criada agora nunca é reenviada.
+      if (!first.replayed || first.status === 'pending') return first.approval_id;
+      // Conta trocada durante a primeira resposta: nenhum envio novo; a troca já descartou as chaves.
+      const { data: now } = await supabase.auth.getSession();
+      if (now.session?.user.id !== origin.user.id) throw new AppError('not_authenticated');
+      return (await send(v.renewKey())).approval_id;
     },
     onSettled: () => invalidateDomain(queryClient),
   });

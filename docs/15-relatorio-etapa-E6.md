@@ -340,3 +340,261 @@ Data: 07/12/2026. Branch local `feat/e6-pwa`, criada a partir de `88fa69b`. Situ
 - **Decisão do responsável (08/12/2026):** (b). O commit da PWA sai com a marca neutra e o item de identidade do T11 fica pendente em A-06. O responsável também quer rever, numa tarefa à parte e sem prioridade, o nome provisório do produto e a marca neutra (ícone novo inspirado no estilo da logo do CampusPet-mobile, sem copiar o arquivo, cuja titularidade está a confirmar em 09).
 
 **Correções sem revisão independente:** nenhuma das correções do Codex; as três foram revisadas no ciclo seguinte. Ficou sem revisão, por já ter sido atingido o limite de ciclos, o ajuste da mensagem de espera feito depois do teste no celular (P3.2), autorizado pelo responsável: `src/features/auth/RequireAuth.tsx`, `src/features/auth/RequireAuth.test.tsx` e o caso correspondente em `tests/e2e-pwa/pwa.spec.ts`.
+
+# Parte 4: Fechamento da E6 (A-05, B-01 a B-06, B-16, B-18; proteção do reset)
+
+Data: 08/12/2026. Branches locais, sem push:
+
+- `feat/e6-a05-acessibilidade`, criada a partir da `develop` (`e70de49`): 592c23c, 6dadc78, fb1fe0a e 0b3ae77;
+- `feat/e6-b18-intencoes`, sobre a anterior: e070040, 6c3208b, 9b91c9d e 797e611.
+
+Situação: **E6 aceita pelo responsável em 08/12/2026** (ver P4.13) e **integrada na `develop`** no mesmo dia, com push autorizado (ver P4.14). Ficam para a próxima decisão a integração na `main` e o início da E7. A questão do nome ficou de fora, por decisão do responsável.
+
+Restrições mantidas:
+- dados fictícios;
+- testes só no Supabase isolado (`.claude/iso`, API 55321, banco 55322);
+- contagem da demonstração conferida antes e depois de cada execução destrutiva;
+- nenhum acesso remoto;
+- nenhuma alteração nos repositórios legados.
+
+## P4.1 Proteção do reset e incidente com a demonstração
+
+**Incidente (antes desta parte).** Uma execução de E2E iniciada na pasta da worktree rodou a preparação dos testes, que chama `supabase db reset --local` na pasta atual, contra o banco da demonstração. Os dados fictícios anteriores (39 animais, 17 contas, 23 objetos, 23 lançamentos) foram apagados. Não havia cópia de segurança. A demonstração foi refeita uma vez com `npm run demo:seed` e passou a ter 9 animais, 3 contas, 16 objetos e 9 lançamentos. Não havia dados reais.
+
+**Proteção versionada:**
+- **`tests/support/reset-guard.ts`.** Antes do reset, lê o projeto e o endereço efetivo do banco: `supabase status`, URL da API, porta do banco e porta publicada pelo contêiner. Só libera quando os quatro correspondem ao isolado (`campuspet-next-iso`, 55321, 55322 e 55322). Demonstração, destino remoto ou não identificado: a execução para antes de alterar qualquer dado. Mudar a pasta de execução, por si só, não libera o reset.
+- **Onde vale:** na preparação do E2E e da integração e em `npm run test:db`, que passa por `scripts/test/reset-protegido.mjs`.
+- **CI.** Por apontamento do Codex (ciclo 1), `CI=true` não libera mais o reset. No GitHub, `scripts/ci/identidade-de-teste.mjs` aplica ao stack descartável a identidade do isolado (`tests/support/test-identity.ts`) antes de `supabase start`, e o reset passa pela mesma conferência.
+- **Limitação:** a mudança no CI (`.github/workflows/ci.yml`) **não foi executada**, porque depende de um push, que não foi autorizado.
+- **Testes:**
+  - unidade `tests/unit/reset-guard.test.ts`, com 8 casos: demonstração recusada, destino desconhecido recusado, indicadores de CI sem efeito, identidade de teste aplicada ou recusada;
+  - recusa conferida com a execução simulada;
+  - a ferramenta bloqueou executar `reset-protegido.mjs` na pasta da worktree, que aponta para a demonstração. O bloqueio foi respeitado, e essa recusa não foi demonstrada contra o banco real.
+
+## P4.2 A-05: responsividade e acessibilidade
+
+**Correções:**
+- diálogos devolvem o foco a quem os abriu, inclusive quando o botão de origem some;
+- título da aba acompanha a página (WCAG 2.4.2);
+- atalho "Pular para o conteúdo" no painel e no portal;
+- caixas de seleção com 24 px;
+- bordas de campos com contraste de 3:1. Medidos no navegador: seletor de período 4,48:1 e seletor de cor 4,76:1;
+- lista de definições do portal corrigida e marcação das fotos em carregamento;
+- confirmações lidas pelo leitor de tela (B-05);
+- auditoria legível (B-03).
+
+**O que foi verificado e como:**
+
+| Tipo | O que cobre | Como foi feito |
+|---|---|---|
+| Automático, navegador com tela simulada | axe-core (WCAG 2.0, 2.1 e 2.2 A/AA), rolagem lateral, alvos de toque de 24 px ou mais e foco visível a cada Tab | Script de auditoria em Chromium, em 4 tamanhos: celular 390 px, tablet 768 px, computador 1366 px e 320 px (equivale a 400% de zoom em 1280 px, WCAG 1.4.10). Cobriu 100 combinações de página e tamanho, com gestor, voluntário e portal: animais e saúde, aprovações e adoções, financeiro com o diálogo de comprovantes, configurações, relatórios, visão geral, auditoria, "Sobre o aplicativo" e portal público. Cobriu também 116 estados (diálogos abertos, abas, erros de formulário). Resultado: nenhuma violação, nenhuma rolagem lateral e foco devolvido em todos os diálogos. O único alvo "pequeno" é o atalho "Pular para o conteúdo", que tem 1×1 px enquanto escondido e fica visível ao receber o foco (falso positivo). |
+| Automático, permanente na bateria | Mesmo critério, num recorte que roda sempre | `tests/e2e/acessibilidade.spec.ts`: painel sem violações e sem rolagem lateral em celular, computador e 320 px; entrada e recuperação de senha; o atalho para o conteúdo é a primeira parada do Tab; foco preso no diálogo, Esc fecha e o foco volta. |
+| Teclado | Ordem e visibilidade do foco | Percorrido pelo script com a tecla Tab simulada, não por uma pessoa. |
+| Zoom real e tamanho de fonte do sistema | Ampliação do navegador e do Android | **Não feito por mim.** O redimensionamento para 320 px simula o reflow, não o zoom do aparelho. Está no roteiro do responsável. |
+| Leitor de tela | Leitura das confirmações, rótulos e ordem | **Não executado com um leitor real.** A região de confirmação foi conferida por teste de unidade: entra vazia e recebe o texto no quadro seguinte, com uma única cópia. TalkBack está no roteiro do responsável. |
+| Aparelho real | Uso no celular | Nesta parte, nenhum. O único teste em aparelho real da E6 é o da PWA (Parte 3, Samsung A54). A prévia na rede local foi religada para o roteiro. |
+
+**B-01 a B-06:** cada item foi avaliado separadamente no registro de continuidade.
+- B-03 foi resolvida.
+- Em B-05, foi corrigido o anúncio ao leitor de tela; o destaque visual (toast) ficou adiado.
+- B-01, B-02, B-04 e B-06 são ajustes estéticos adiados, porque não prejudicam leitura, navegação nem compreensão.
+
+## P4.3 B-16: lançamento resumido na central de pendências
+
+- `approval_list` (migração `20261208000200_approval_list_financial_summary.sql`) devolve tipo, valor, valor estimado e categoria dos lançamentos propostos.
+- Ele usa o mesmo filtro de linhas: só quem já via o detalhe vê esses campos.
+- A central mostra, por exemplo, "Despesa · R$ 80,00 · Alimentação". Para doação material, mostra "valor estimado … (fora do saldo)".
+- Testes:
+  - unidade `EntrySummary.test.tsx`;
+  - integração em `tests/integration/finance.test.ts`, com campos presentes só para quem vê o detalhe e anônimo recusado.
+
+## P4.4 B-18: chave de envio incerto fora dos diálogos
+
+- O registro comum de intenções da aba (`src/lib/intent-keys.ts`) substitui a chave guardada no componente.
+- É o mesmo registro já usado nos lançamentos do financeiro.
+- Escopo por operação e animal, com limpeza na troca de usuário.
+- Vale para óbito, adoção, publicação e estorno.
+- Envio pela RPC `approval_submit_intent` (migração `20261208000300_approval_submit_intent.sql`), que devolve na mesma transação três informações:
+  - o ID da proposta;
+  - se a chave a criou ou a reencontrou;
+  - a situação lida sob trava, na ordem animal → proposta.
+- O cliente só troca a chave quando a proposta reencontrada já foi encerrada. As duas chamadas usam a credencial da sessão que iniciou o envio, e a troca de conta no meio interrompe o reenvio.
+- **Teste principal (`tests/e2e/intencoes.spec.ts`), sem recarregar a página, para óbito, adoção e publicação:**
+  1. o servidor recebe e grava o primeiro envio, e a resposta é descartada;
+  2. a pessoa vê o erro, fecha o diálogo, volta e envia de novo;
+  3. resultado: **uma única proposta**;
+  4. depois, a proposta é cancelada na central e a pessoa envia o mesmo conteúdo na mesma aba;
+  5. resultado: nova proposta legítima (`cancelled,pending`).
+- Há também um caso de óbito em que a proposta é encerrada antes do reenvio.
+- Demais testes:
+  - unidade `intent-key.test.tsx` e `submit-approval.test.tsx`, inclusive troca de conta com a primeira resposta retida;
+  - integração em `tests/integration/approvals.test.ts`: criação, reenvio, conteúdo divergente, proposta cancelada, nova intenção, anônimo e gestor recusados; concorrência com dois envios da mesma chave e reenvio simultâneo à decisão do gestor, sem impasse;
+  - pgTAP de permissões.
+
+## P4.5 Ícones novos e tela "Sobre o aplicativo"
+
+Os commits `b668ca9` (ícones) e `b207f1b` (assinatura e "Sobre") já estavam na `develop` antes de `e70de49`. Por isso não entraram no diff revisado pelo Codex nos três ciclos desta parte, e **ficaram sem revisão independente** (ver P4.7).
+
+**Minha revisão:**
+- A tela "Sobre" mostra nome, versão (do `package.json`), origem (UERN) e licença "MIT pretendida, ainda não efetivada".
+- Não mostra dados da instituição nem dados pessoais.
+- A logo é decorativa (`aria-hidden`), e o link do rodapé do menu tem nome acessível pelo texto e altura de 44 px.
+- A auditoria automática cobriu `/app/sobre` e `/sobre` do portal nos quatro tamanhos, sem violações.
+- **Ícones:**
+  - o ícone *maskable* mantém o desenho a até 35,2% do lado a partir do centro, dentro da zona segura de 40%;
+  - os ícones comuns (`any`) chegam a 42,7%, o que não é exigido;
+  - o manifest e os ícones são conferidos pelo E2E da PWA.
+
+## P4.6 Testes executados (Supabase isolado)
+
+Durante as correções, rodaram os testes direcionados: unidade, tipos, integração completa (109 e depois 110 testes) e E2E de intenções, aprovações e financeiro (17/17 em cada execução), com a demonstração intacta antes e depois.
+
+**Bateria completa na versão final (`797e611`):**
+
+| Verificação | Resultado |
+|---|---|
+| Tipos (	sc -b) e lint | ok, 0 erros |
+| Formatação (Prettier) | ok com fim de linha automático; com CRLF forçado, 15 arquivos acusam só fim de linha da cópia de trabalho do Windows (inclusive arquivos que esta parte não alterou), o que o Git normaliza |
+| Unidade | 336/336 (42 arquivos) |
+| pgTAP | 316/316 (8 arquivos), após reset protegido do isolado |
+| Integração | 110/110 (8 arquivos) |
+| E2E (servidor de desenvolvimento, todas as specs) | 54/54 |
+| E2E da PWA (build de produção e prévia) | 6/6 |
+| Demonstração, antes e depois de cada execução | intacta: 9 animais, 3 contas, 16 objetos, 9 lançamentos |
+
+Na primeira tentativa, o E2E de desenvolvimento e o da PWA não rodaram, sem falhar nenhum teste. Em ambos, o Playwright da raiz do repositório foi carregado junto com o da worktree ("No tests found"). No E2E da PWA, além disso, uma prévia antiga minha ainda ocupava a porta da rede local. A prévia foi encerrada, e os dois E2E foram repetidos com o Playwright da worktree, com os resultados acima. A demonstração ficou intacta em todas as execuções.
+
+## P4.7 Revisão independente (Codex, `adversarial-review` sobre o diff contra `e70de49`): 3 de 3 ciclos
+
+| Ciclo | Apontamento | Tratamento |
+|---|---|---|
+| 1 | [alto] O reset era liberado sem identificar o destino quando `CI` e `GITHUB_ACTIONS` valiam `true` | Corrigido: identificação positiva também no CI. Revisado no ciclo 2. |
+| 1 | [alto] Proposta de publicação cancelada era devolvida como envio novo na mesma aba; o E2E escondia isso ao recarregar a página | Corrigido: troca de chave para proposta encerrada e E2E sem recarga. Revisado no ciclo 2. |
+| 1 | [médio] Borda do seletor de período do painel com contraste insuficiente | Corrigido: slate-500, 4,48:1. Revisado no ciclo 2. |
+| 2 | [médio] Uma decisão concorrente do gestor entre o envio e a consulta da situação podia abrir outra proposta | Corrigido com `approval_submit_intent`. Revisado no ciclo 3. |
+| 3 | [alto] Na troca de conta durante a resposta, o reenvio podia gravar o conteúdo sob outra conta | Corrigido: credencial da sessão de origem e interrupção na troca de conta; teste de unidade. **Sem revisão do Codex.** |
+| 3 | [médio] A RPC podia classificar como criação uma proposta concorrente já encerrada | Corrigido: situação lida sob trava depois de `approval_submit`, e toda proposta encerrada conta como reencontrada; teste de concorrência. **Sem revisão do Codex.** |
+
+**Descartados:** nenhum. **Pendentes do Codex:** nenhum aberto.
+
+**Sem revisão independente, por já ter sido atingido o limite de ciclos (decisão do responsável):**
+- as duas correções do ciclo 3 (commit `797e611`: `supabase/migrations/20261208000300_approval_submit_intent.sql`, `src/features/approvals/api.ts`, `src/features/approvals/submit-approval.test.tsx` e `tests/integration/approvals.test.ts`);
+- os ícones e a tela "Sobre" (P4.5);
+- a documentação desta parte.
+
+**Divergência registrada:** o mesmo padrão do ciclo 3 existe na proposta de lançamento do voluntário no Financeiro (B-24). Ele não foi corrigido para não ampliar o escopo autorizado.
+
+## P4.8 Limitações e decisões pendentes
+
+- **C-10:** a PWA não resolve a recarga manual nem o fechamento do app pelo sistema, que descartam as intenções. Aceita como limitação conhecida (P4.9).
+- **B-24:** priorizada para o início da E7 (P4.9).
+- **B-10** (divisão do bundle): fica para depois da E6. **B-19** (limite de taxa na emissão de URLs assinadas): fica para avaliação na E7, antes do piloto.
+- **CI:** a identidade do stack de testes no GitHub não foi executada.
+- **Verificações do responsável:** zoom real, fonte do sistema, TalkBack e uso no aparelho, conforme o roteiro.
+
+## P4.9 Decisões do responsável (08/12/2026)
+
+- **Correções do ciclo 3 da B-18:** aceitas com os testes apresentados, com a ressalva de que ficaram sem nova revisão independente.
+- **Ícones novos e tela "Sobre o aplicativo":** conferência aceita nos termos de P4.5.
+- **B-24:** priorizada para o início da E7, antes de qualquer piloto externo.
+- **C-10:** aceita como limitação conhecida para encerrar a E6. Orientação registrada: se a confirmação de um envio se perder e a página já tiver sido recarregada, consultar a central de pendências ou a lista de lançamentos antes de reenviar, e reenviar só se o registro não estiver lá.
+- **Aceite final da E6:** pendente do teste manual do responsável no celular, com a prévia atual (interface e TalkBack) e com uma prévia do build de produção em contexto seguro, no ambiente isolado (instalação e uso sem conexão).
+- **Integração das branches, push e início da E7:** ficam para a decisão seguinte.
+
+## P4.10 Teste manual com TalkBack e correção do foco dos formulários embutidos (08/12/2026)
+
+**Resultado do responsável (aparelho real, Android, Chrome com TalkBack, prévia http 5175, isolado):**
+- Na ficha da Luna, ele abriu "Comunicar óbito", chegou a "Cancelar, botão" e deu dois toques.
+- O formulário fechou, e o TalkBack anunciou "Luna, CampusPet, visualização da web". O esperado era voltar a "Comunicar óbito, botão".
+- A confirmação depois do envio ainda não foi testada com TalkBack.
+
+**Diagnóstico.** "Comunicar óbito" abre um formulário embutido na aba Situação, e não um `<Dialog>`. Por isso a devolução de foco dos diálogos, coberta na auditoria, não se aplicava. O formulário sumia levando junto o botão focado, e o foco ia para o `body`, que é a raiz da página anunciada pelo TalkBack. Reproduzido no navegador (Chromium, celular de 390 px) por teclado e por toque. O mesmo padrão aparecia em:
+- adoção e remoção da suspensão, na mesma aba;
+- edição da publicação, na aba Publicação, em que o botão também some enquanto o formulário está aberto.
+
+**Correção (`src/lib/use-inline-form-focus.ts`, em `SituationTab.tsx` e `PublicationTab.tsx`):**
+- ao abrir pelo botão, o foco vai ao título do formulário (`tabIndex={-1}`), que o leitor de tela anuncia;
+- ao cancelar ou concluir, o foco volta ao botão que abriu, inclusive quando o botão foi recriado;
+- se a pessoa já moveu o foco para outro lugar, ele não é tirado de lá;
+- o formulário de publicação ganhou o título "Editar publicação" ou "Propor publicação".
+
+**Verificações executadas:**
+- tipos e lint sem erros;
+- unidade 341/341, com 5 casos novos em `use-inline-form-focus.test.tsx`;
+- script no navegador, por teclado e por toque. Depois de abrir, o foco fica em "h3 Comunicar óbito" e "h3 Propor publicação". Depois de cancelar, fica em "button Comunicar óbito" e "button Propor publicação".
+
+**Pendente:**
+- **Novo caso do E2E** (`tests/e2e/acessibilidade.spec.ts`): executado depois dos testes no celular, com autorização do responsável. Antes, as prévias foram encerradas, e o isolado voltou à configuração de testes e foi zerado. Resultado em P4.12.
+- **Reteste com TalkBack no aparelho:** aprovado pelo responsável (08/12/2026, Android, prévia 5175). Na ficha da Luna, ao cancelar o formulário, o TalkBack voltou ao botão "Comunicar óbito". A confirmação falada depois do envio segue sem teste manual.
+- **Revisão do Codex:** a correção não passou por ela, porque o limite de ciclos da E6 já foi atingido.
+
+## P4.11 Instalação e uso sem conexão em contexto seguro, no aparelho real (08/12/2026)
+
+**Ambiente de teste (fora do Git, só com o Supabase isolado e dados fictícios):**
+- prévia do build de produção em HTTPS na rede local (`https://192.168.1.3:5179`);
+- a API do isolado passa pela mesma origem, por proxy da prévia;
+- o certificado foi emitido por uma autoridade local de teste, com validade de 30 dias, e a chave dela foi apagada logo após a emissão;
+- o responsável instalou essa autoridade no Android como certificado CA de usuário.
+
+**Resultado do responsável (Android, Chrome com os avisos de segurança ativos): aprovado.**
+- **Conexão:** a página abriu sem o aviso "Sua conexão não é particular".
+- **Instalação:** o app foi instalado sem nenhuma opção de teste do Chrome e abre em tela própria, sem a barra do navegador.
+- **Sem conexão:** em modo avião, aberto pelo ícone, mostra a faixa "Sem conexão" no alto e nenhum dado na tela.
+
+**Observações do ambiente de teste (não são defeitos do produto):**
+- **Primeira autoridade recusada:** a primeira autoridade, restrita por *name constraints* ao IP 192.168.1.3 (porta 5178), não foi aceita pelo Chrome do Android ("Sua conexão não é particular"). O certificado entregue estava correto e passava na verificação do OpenSSL. A segunda autoridade, sem essa restrição, funcionou.
+- **Fotos do painel:** na prévia http (5175), elas não carregavam até o isolado ser recriado com a origem da rede local liberada nas funções.
+- **Fotos do portal:** o isolado aceita um único endereço público para elas, hoje o http da rede local. Por isso não aparecem nas prévias HTTPS.
+- **Restaurar o isolado:** antes da próxima bateria, ele volta à configuração dos testes (endereço público `http://127.0.0.1:55321`).
+
+**Pendente:** a confirmação falada pelo TalkBack depois de um envio.
+
+## P4.12 E2E depois da correção de foco (08/12/2026, Supabase isolado)
+
+**Preparação:**
+- as três prévias foram encerradas;
+- o isolado voltou à configuração de testes: origens só locais e `APP_PUBLIC_API_URL` = `http://127.0.0.1:55321`;
+- o stack foi recriado;
+- a demonstração foi conferida antes e depois de cada execução e ficou intacta: 9 animais, 3 contas, 16 objetos, 9 lançamentos.
+
+| Execução | Resultado |
+|---|---|
+| E2E de desenvolvimento, todas as specs | 48 passaram, 1 falhou e 6 não rodaram. A falha foi o primeiro caso do arquivo de acessibilidade (painel no celular): o primeiro login depois da recriação do stack ainda estava em "Entrando…" quando o tempo de espera de 5 s acabou. Como esse arquivo roda em série, os outros 6 casos dele foram pulados. |
+| E2E de acessibilidade, repetido com o stack já aquecido | 7/7, incluindo "formulário embutido: o foco vai ao título ao abrir e volta ao botão ao cancelar" |
+
+**Leitura:**
+- Somadas, as duas execuções cobrem todos os 55 casos do E2E de desenvolvimento na versão atual, sem falha de produto.
+- A falha da primeira execução vem do tempo de espera do teste na partida a frio. Não foi alterada; fica registrada como fragilidade do teste.
+- Ao final, o isolado foi repovoado com dados fictícios e credenciais novas. As anteriores, usadas no celular, deixaram de valer.
+
+**Continua pendente:**
+- **Confirmação falada após o envio:** sem teste manual com TalkBack.
+- **Fotos do portal:** a observação sobre elas nas prévias HTTPS ficou registrada em A-06, para conferência na hospedagem antes do piloto.
+
+## P4.13 Aceite final da E6 (responsável, 08/12/2026)
+
+O responsável deu o **aceite final da E6** depois do teste manual no aparelho (TalkBack, instalação e uso sem conexão) e do E2E de P4.12. A autorização cobre só o encerramento documental da etapa.
+
+**Situação das entregas:**
+- Visão geral, relatórios com CSV e PWA estão na `develop`.
+- As correções de fechamento (A-05, B-16, B-18, foco dos formulários embutidos e proteção do reset) estão nas branches locais `feat/e6-a05-acessibilidade` e `feat/e6-b18-intencoes`, aguardando integração.
+
+**Ficam registrados:**
+- **Sem teste manual:** a confirmação falada pelo TalkBack depois de um envio.
+- **Fragilidade do E2E:** o login de `tests/e2e/acessibilidade.spec.ts` espera 5 s pela "Visão geral" e falhou uma vez logo após recriar o stack (P4.12).
+- **Correções sem nova revisão do Codex:** ciclo 3 da B-18 e foco dos formulários embutidos (P4.9 e P4.10), aceitas pelo responsável com os testes apresentados.
+
+**Para a E7, antes do piloto:**
+- **Fotos do portal na hospedagem:** conferir que `APP_PUBLIC_API_URL` aponta para o endereço HTTPS da API (A-06; P4.11).
+- **B-24:** proposta de lançamento do voluntário no Financeiro com a mesma proteção de envio incerto da B-18.
+
+**Para a próxima decisão do responsável:** integração das branches na `develop` e na `main`, push e início da E7. Nada disso foi feito até o aceite; a integração na `develop` veio depois (P4.14).
+
+## P4.14 Integração na `develop` (08/12/2026)
+
+Por autorização do responsável:
+- `feat/e6-b18-intencoes` foi integrada na `develop` com um único merge (`--no-ff`, como nas integrações anteriores da E6), preservando os commits;
+- essa branch já continha `feat/e6-a05-acessibilidade`, a `develop` anterior (`e70de49`) e o commit de aceite `7f86395`;
+- a `develop` foi enviada ao repositório privado.
+
+O resultado do envio e do CI está no resumo ao responsável. A integração na `main` e o início da E7 ficam para a próxima decisão.

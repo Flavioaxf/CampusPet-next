@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { clearIntentKeys } from '@/lib/intent-keys';
 import { resetQueryCache } from '@/lib/query-client';
 import { supabase } from '@/lib/supabase';
 import { invalidateSession, onLocalSignOut } from './session';
@@ -31,6 +32,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (currentUserId.current !== nextUserId) {
         currentUserId.current = nextUserId;
         void resetQueryCache(queryClient);
+        // Intenções de envio incertas pertencem à sessão anterior (B-18).
+        clearIntentKeys();
       }
       if (mounted) setSession(next);
     };

@@ -95,11 +95,16 @@ export type Database = {
                            },
 "approval_list":
 { Args: { "p_animal_id"?: string,"p_limit"?: number,"p_offset"?: number,"p_operation_type"?: string,"p_status"?: string }; Returns: {
-              "animal_id": string,"animal_name": string,"decided_at": string,"decided_by_name": string,"decision_reason": string,"id": string,"operation_type": string,"result_entity_id": string,"status": string,"submitted_at": string,"submitted_by": string,"submitted_by_name": string,"total_count": number
+              "animal_id": string,"animal_name": string,"decided_at": string,"decided_by_name": string,"decision_reason": string,"entry_amount": string,"entry_category_name": string,"entry_estimated_value": string,"entry_kind": string,"id": string,"operation_type": string,"result_entity_id": string,"status": string,"submitted_at": string,"submitted_by": string,"submitted_by_name": string,"total_count": number
             }[]
                            },
 "approval_submit":
 { Args: { "p_animal_id": string,"p_expected_version"?: number,"p_operation_type": string,"p_payload": Json,"p_request_key": string }; Returns: string
+                           },
+"approval_submit_intent":
+{ Args: { "p_animal_id": string,"p_expected_version"?: number,"p_operation_type": string,"p_payload": Json,"p_request_key": string }; Returns: {
+              "approval_id": string,"replayed": boolean,"status": string
+            }[]
                            },
 "audit_list":
 { Args: { "p_actor_id"?: string,"p_entity_id"?: string,"p_entity_type"?: string,"p_from"?: string,"p_limit"?: number,"p_offset"?: number,"p_to"?: string }; Returns: {

@@ -1,4 +1,4 @@
-import type { HTMLAttributes, ReactNode } from 'react';
+import { useEffect, useState, type HTMLAttributes, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 const alertTones = {
@@ -16,12 +16,22 @@ export function Alert({
   children: ReactNode;
   className?: string;
 }) {
+  // B-05: leitores de tela só acompanham mudanças em regiões vivas que já existiam. Uma região
+  // role="status" inserida já preenchida costuma ser ignorada; por isso o quadro de confirmação entra
+  // vazio e recebe o texto no quadro seguinte, e textos novos no mesmo quadro também são lidos.
+  // Erros usam role="alert", lido mesmo quando inserido já preenchido.
+  const [ready, setReady] = useState(tone === 'error');
+  useEffect(() => {
+    if (ready) return;
+    const frame = requestAnimationFrame(() => setReady(true));
+    return () => cancelAnimationFrame(frame);
+  }, [ready]);
   return (
     <div
       role={tone === 'error' ? 'alert' : 'status'}
       className={cn('rounded-md border px-4 py-3 text-sm', alertTones[tone], className)}
     >
-      {children}
+      {ready ? children : null}
     </div>
   );
 }

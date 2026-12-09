@@ -11,6 +11,7 @@ import {
 } from '@/features/approvals/api';
 import { AGE_GROUP, AGE_GROUP_LABEL } from '@/features/approvals/labels';
 import { toAppError } from '@/lib/errors';
+import { useInlineFormFocus } from '@/lib/use-inline-form-focus';
 import { useAnimalPhotos, type AnimalDetail } from './api';
 import { SEX, SEX_LABEL, SPECIES, SPECIES_LABEL, formatDateTime } from './labels';
 import { PrivatePhoto } from './PhotosTab';
@@ -66,6 +67,7 @@ export function PublicationTab({ animal, isManager }: { animal: AnimalDetail; is
   const pub = usePublication(animal.id);
   const [editing, setEditing] = useState<{ version: number; draft: Draft } | null>(null);
   const [feedback, setFeedback] = useState<Feedback>(null);
+  const focus = useInlineFormFocus<'edit'>(editing ? 'edit' : null);
 
   if (pub.isPending) return <Spinner label="Carregando publicação…" />;
   if (pub.isError) return <Alert tone="error">{toAppError(pub.error).message}</Alert>;
@@ -73,10 +75,10 @@ export function PublicationTab({ animal, isManager }: { animal: AnimalDetail; is
   const finalState = animal.care_status !== 'in_care' || animal.archived_at !== null;
 
   return (
-    <div className="space-y-4">
+    <div data-inline-forms={focus.scope} className="space-y-4">
       {feedback && <Alert tone={feedback.tone}>{feedback.text}</Alert>}
       <Card className="space-y-3">
-        <div className="flex flex-wrap gap-2" aria-label="Situação de exposição">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Situação de exposição">
           <Badge tone={p.published ? 'success' : 'neutral'}>{p.published ? 'Publicado' : 'Não publicado'}</Badge>
           <Badge tone={p.exposable ? 'success' : 'neutral'}>
             {p.exposable ? 'Elegível para exposição' : 'Não elegível'}
@@ -104,7 +106,13 @@ export function PublicationTab({ animal, isManager }: { animal: AnimalDetail; is
           <p className="text-sm text-slate-700">Ainda não há conteúdo público aprovado para este animal.</p>
         )}
         {!finalState && !editing && !p.pending_approval_id && (
-          <Button onClick={() => setEditing({ version: p.animal_version, draft: draftFrom(p, animal) })}>
+          <Button
+            data-opens="edit"
+            onClick={() => {
+              focus.willOpen();
+              setEditing({ version: p.animal_version, draft: draftFrom(p, animal) });
+            }}
+          >
             {isManager ? 'Editar publicação' : 'Propor publicação'}
           </Button>
         )}
@@ -144,7 +152,7 @@ function PublicationForm({
   const photos = useAnimalPhotos(animalId);
   const set = useSetPublication(animalId);
   const submit = useSubmitApproval();
-  const intent = useIntentKey();
+  const intent = useIntentKey(`publication:${isManager ? 'direct' : 'proposal'}:${animalId}`);
   const busy = set.isPending || submit.isPending;
   const update = (patch: Partial<Draft>) => setD((prev) => ({ ...prev, ...patch }));
 
@@ -178,6 +186,7 @@ function PublicationForm({
                 payload,
                 key,
                 expectedVersion: initial.version,
+                renewKey: intent.renew,
               });
               intent.reset();
               onDone('Proposta enviada para aprovação do gestor.');
@@ -187,12 +196,15 @@ function PublicationForm({
           }
         }}
       >
+        <h3 data-form-title tabIndex={-1} className="scroll-mt-4 font-semibold outline-none">
+          {isManager ? 'Editar publicação' : 'Propor publicação'}
+        </h3>
         <fieldset className="space-y-2">
           <legend className="text-sm font-medium text-slate-800">Exposição</legend>
           <label className="flex min-h-11 items-center gap-2 text-sm">
             <input
               type="checkbox"
-              className="size-5"
+              className="size-6 shrink-0"
               checked={d.adoption_available}
               onChange={(e) =>
                 update({ adoption_available: e.target.checked, published: e.target.checked && d.published })
@@ -203,7 +215,7 @@ function PublicationForm({
           <label className="flex min-h-11 items-center gap-2 text-sm">
             <input
               type="checkbox"
-              className="size-5"
+              className="size-6 shrink-0"
               checked={d.published}
               disabled={!d.adoption_available}
               onChange={(e) => update({ published: e.target.checked })}
@@ -292,7 +304,7 @@ function PublicationForm({
                       <span className="flex min-h-9 items-center gap-2">
                         <input
                           type="checkbox"
-                          className="size-5"
+                          className="size-6 shrink-0"
                           checked={checked}
                           onChange={() =>
                             update({

@@ -17,6 +17,7 @@ import {
 import { AdoptionsView, RequestsView } from '@/features/approvals/AdoptionsPage';
 import { toAppError } from '@/lib/errors';
 import { useFirstValue } from '@/lib/use-first-value';
+import { useInlineFormFocus } from '@/lib/use-inline-form-focus';
 import type { AnimalDetail } from './api';
 import { institutionToday } from './labels';
 
@@ -44,6 +45,11 @@ export function SituationTab({
   );
   const [feedback, setFeedback] = useState<Feedback>(null);
   const pub = usePublication(animal.id);
+  const focus = useInlineFormFocus<'death' | 'adoption' | 'lift'>(form === 'none' ? null : form);
+  const open = (next: 'death' | 'adoption' | 'lift') => {
+    focus.willOpen();
+    setForm(next);
+  };
   const active = animal.care_status === 'in_care' && animal.archived_at === null;
   const done = (text: string) => {
     setForm('none');
@@ -51,7 +57,7 @@ export function SituationTab({
   };
 
   return (
-    <div className="space-y-6">
+    <div data-inline-forms={focus.scope} className="space-y-6">
       {feedback && <Alert tone={feedback.tone}>{feedback.text}</Alert>}
       {animal.publication_suspended && (
         <Alert>
@@ -72,19 +78,20 @@ export function SituationTab({
           </p>
           <div className="flex flex-wrap gap-2">
             <Button
+              data-opens="adoption"
               variant="outline"
               onClick={() => {
                 setChosen(null);
-                setForm('adoption');
+                open('adoption');
               }}
             >
               {isManager ? 'Registrar adoção' : 'Propor adoção'}
             </Button>
-            <Button variant="outline" onClick={() => setForm('death')}>
+            <Button data-opens="death" variant="outline" onClick={() => open('death')}>
               {isManager ? 'Registrar óbito' : 'Comunicar óbito'}
             </Button>
             {isManager && animal.publication_suspended && !pub.data?.pending_death && (
-              <Button variant="outline" onClick={() => setForm('lift')}>
+              <Button data-opens="lift" variant="outline" onClick={() => open('lift')}>
                 Remover suspensão preventiva
               </Button>
             )}
@@ -116,8 +123,7 @@ export function SituationTab({
             active
               ? (row: AdoptionRequestRow) => {
                   setChosen({ row });
-                  setForm('adoption');
-                  window.scrollTo({ top: 0 });
+                  open('adoption');
                 }
               : undefined
           }
@@ -141,7 +147,7 @@ function DeathForm({ animalId, isManager, onCancel, onDone }: FormProps) {
   const [error, setError] = useState<string | null>(null);
   const confirm = useConfirmDeath(animalId);
   const submit = useSubmitApproval();
-  const intent = useIntentKey();
+  const intent = useIntentKey(`death:${isManager ? 'direct' : 'proposal'}:${animalId}`);
 
   return (
     <Card>
@@ -163,7 +169,7 @@ function DeathForm({ animalId, isManager, onCancel, onDone }: FormProps) {
               intent.reset();
               onDone('Óbito registrado. O animal foi retirado da exposição e os interesses abertos foram encerrados.');
             } else {
-              await submit.mutateAsync({ type: 'death', animalId, payload, key });
+              await submit.mutateAsync({ type: 'death', animalId, payload, key, renewKey: intent.renew });
               intent.reset();
               onDone('Comunicação enviada. A exposição pública foi suspensa até a decisão do gestor.');
             }
@@ -172,7 +178,9 @@ function DeathForm({ animalId, isManager, onCancel, onDone }: FormProps) {
           }
         }}
       >
-        <h3 className="font-semibold">{isManager ? 'Registrar óbito' : 'Comunicar óbito'}</h3>
+        <h3 data-form-title tabIndex={-1} className="scroll-mt-4 font-semibold outline-none">
+          {isManager ? 'Registrar óbito' : 'Comunicar óbito'}
+        </h3>
         <p className="text-sm text-slate-700">
           {isManager
             ? 'O óbito é uma situação final: ao confirmar, o animal sai da vitrine e os pedidos de interesse abertos são encerrados. Não é o mesmo que arquivar o registro.'
@@ -193,7 +201,7 @@ function DeathForm({ animalId, isManager, onCancel, onDone }: FormProps) {
         <label className="flex min-h-11 items-center gap-2 text-sm">
           <input
             type="checkbox"
-            className="size-5"
+            className="size-6"
             checked={unknownDate}
             onChange={(e) => setUnknownDate(e.target.checked)}
           />
@@ -308,7 +316,7 @@ function AdoptionFormFields({
   const [error, setError] = useState<string | null>(null);
   const confirm = useConfirmAdoption(animalId);
   const submit = useSubmitApproval();
-  const intent = useIntentKey();
+  const intent = useIntentKey(`adoption:${isManager ? 'direct' : 'proposal'}:${animalId}`);
   const requests = approved.data?.rows ?? [];
 
   return (
@@ -347,6 +355,7 @@ function AdoptionFormFields({
                 payload,
                 key,
                 expectedVersion: request?.version ?? null,
+                renewKey: intent.renew,
               });
               intent.reset();
               onDone('Proposta de adoção enviada para aprovação do gestor.');
@@ -356,7 +365,9 @@ function AdoptionFormFields({
           }
         }}
       >
-        <h3 className="font-semibold">{isManager ? 'Registrar adoção' : 'Propor adoção'}</h3>
+        <h3 data-form-title tabIndex={-1} className="scroll-mt-4 font-semibold outline-none">
+          {isManager ? 'Registrar adoção' : 'Propor adoção'}
+        </h3>
         <Field label="Origem" required hint="Solicitações precisam estar aprovadas para serem vinculadas.">
           {(p) => (
             <Select
@@ -460,7 +471,9 @@ function LiftForm({
           }
         }}
       >
-        <h3 className="font-semibold">Remover suspensão preventiva</h3>
+        <h3 data-form-title tabIndex={-1} className="scroll-mt-4 font-semibold outline-none">
+          Remover suspensão preventiva
+        </h3>
         <p className="text-sm text-slate-600">
           Confirme que o animal segue elegível. A remoção não republica o animal. Veja também a{' '}
           <Link to="/app/pendencias" className="text-brand-700 underline underline-offset-4">

@@ -6,6 +6,7 @@ import { Spinner } from '@/components/ui/feedback';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useLogoUrl } from '@/features/settings/api';
 import { applyBrandTheme } from '@/lib/institution';
+import { SkipLink } from '@/components/layout/SkipLink';
 import { cn } from '@/lib/utils';
 import { usePortalConfig } from './api';
 import { PORTAL_SECTIONS, PortalContext, type EnabledConfig } from './context';
@@ -135,6 +136,7 @@ function PortalShell({ config }: { config: EnabledConfig }) {
 
   return (
     <div className="flex min-h-dvh flex-col">
+      <SkipLink />
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-canvas/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
           <Link
@@ -183,7 +185,15 @@ function PortalShell({ config }: { config: EnabledConfig }) {
         )}
       </header>
       {/* A página inicial ocupa a largura toda (faixas de seção); as demais páginas usam a coluna central. */}
-      <main className={pathname === '/' ? 'w-full flex-1' : 'mx-auto w-full max-w-6xl flex-1 p-4 md:p-8'}>
+      <main
+        id="conteudo"
+        tabIndex={-1}
+        data-title-suffix={config.name}
+        className={cn(
+          'outline-none',
+          pathname === '/' ? 'w-full flex-1' : 'mx-auto w-full max-w-6xl flex-1 p-4 md:p-8',
+        )}
+      >
         <Outlet />
       </main>
       <PortalFooter config={config} items={items} />

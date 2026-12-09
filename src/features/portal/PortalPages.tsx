@@ -540,15 +540,19 @@ function BigMetric({
   note?: string;
 }) {
   return (
-    <div className="flex items-start gap-4 rounded-3xl border border-slate-200 bg-white p-5">
-      <span className={cn('grid size-11 shrink-0 place-items-center rounded-xl', METRIC_TONE[tone])}>
-        <Icon className="size-5" aria-hidden="true" />
-      </span>
-      <div className="min-w-0">
-        <dt className="text-sm text-slate-600">{label}</dt>
-        <dd className="text-2xl font-bold tracking-tight text-slate-900">{value}</dd>
-        {note && <dd className="text-sm text-slate-600">{note}</dd>}
-      </div>
+    // Dentro de <dl>, o <div> só pode conter <dt>/<dd>: o ícone fica dentro do <dt>, posicionado à esquerda.
+    <div className="relative min-w-0 rounded-3xl border border-slate-200 bg-white p-5 pl-20">
+      <dt className="text-sm text-slate-600">
+        <span
+          className={cn('absolute top-5 left-5 grid size-11 place-items-center rounded-xl', METRIC_TONE[tone])}
+          aria-hidden="true"
+        >
+          <Icon className="size-5" />
+        </span>
+        {label}
+      </dt>
+      <dd className="text-2xl font-bold tracking-tight text-slate-900">{value}</dd>
+      {note && <dd className="text-sm text-slate-600">{note}</dd>}
     </div>
   );
 }

@@ -39,7 +39,7 @@ export function AnimalLinkField({
       <label className="flex min-h-11 items-center gap-2 text-sm font-medium text-slate-800">
         <input
           type="checkbox"
-          className="size-4"
+          className="size-6"
           checked={linked}
           disabled={disabled}
           onChange={(e) => {

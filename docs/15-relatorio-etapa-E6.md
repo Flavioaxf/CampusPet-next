@@ -348,7 +348,7 @@ Data: 08/12/2026. Branches locais, sem push:
 - `feat/e6-a05-acessibilidade`, criada a partir da `develop` (`e70de49`): 592c23c, 6dadc78, fb1fe0a e 0b3ae77;
 - `feat/e6-b18-intencoes`, sobre a anterior: e070040, 6c3208b, 9b91c9d e 797e611.
 
-Situação: **E6 aceita pelo responsável em 08/12/2026** (ver P4.13). Ficam para a próxima decisão a integração na `develop` e na `main`, o push e o início da E7. A questão do nome ficou de fora, por decisão do responsável.
+Situação: **E6 aceita pelo responsável em 08/12/2026** (ver P4.13) e **integrada na `develop`** no mesmo dia, com push autorizado (ver P4.14). Ficam para a próxima decisão a integração na `main` e o início da E7. A questão do nome ficou de fora, por decisão do responsável.
 
 Restrições mantidas:
 - dados fictícios;
@@ -588,5 +588,13 @@ O responsável deu o **aceite final da E6** depois do teste manual no aparelho (
 - **Fotos do portal na hospedagem:** conferir que `APP_PUBLIC_API_URL` aponta para o endereço HTTPS da API (A-06; P4.11).
 - **B-24:** proposta de lançamento do voluntário no Financeiro com a mesma proteção de envio incerto da B-18.
 
-**Para a próxima decisão do responsável:** integração das branches na `develop` e na `main`, push e início da E7. Nada disso foi feito.
+**Para a próxima decisão do responsável:** integração das branches na `develop` e na `main`, push e início da E7. Nada disso foi feito até o aceite; a integração na `develop` veio depois (P4.14).
 
+## P4.14 Integração na `develop` (08/12/2026)
+
+Por autorização do responsável:
+- `feat/e6-b18-intencoes` foi integrada na `develop` com um único merge (`--no-ff`, como nas integrações anteriores da E6), preservando os commits;
+- essa branch já continha `feat/e6-a05-acessibilidade`, a `develop` anterior (`e70de49`) e o commit de aceite `7f86395`;
+- a `develop` foi enviada ao repositório privado.
+
+O resultado do envio e do CI está no resumo ao responsável. A integração na `main` e o início da E7 ficam para a próxima decisão.

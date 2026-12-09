@@ -2,7 +2,7 @@
 
 Documento vivo, atualizado ao fim de cada etapa. Reúne o que precisa chegar aos futuros integrantes e à consolidação final da documentação de Engenharia de Software (arquivos DOCX editáveis, ainda não produzidos). Não substitui os documentos 01–08 nem os relatórios de etapa; aponta para eles.
 
-Última atualização: 05/12/2026 (decisões do encerramento da E4 aplicadas; implementação da E5, antes da validação do responsável; itens da E5 marcados como propostos; proposta B-23 da aparência do portal, pré-E6). Atualizado em 06/12/2026: B-23 aceita para commit (Configurações em abas incluídas) e C-14. Atualizado em 08/12/2026: A-06 parcial após a PWA da E6; fechamento da E6 (A-05, B-01 a B-06, B-10, B-16, B-18, B-19, B-24 e C-10); decisões do responsável sobre B-18, B-24 e C-10 (08/12/2026); aceite final da E6 pelo responsável (08/12/2026), com as correções de fechamento em branches locais aguardando integração.
+Última atualização: 05/12/2026 (decisões do encerramento da E4 aplicadas; implementação da E5, antes da validação do responsável; itens da E5 marcados como propostos; proposta B-23 da aparência do portal, pré-E6). Atualizado em 06/12/2026: B-23 aceita para commit (Configurações em abas incluídas) e C-14. Atualizado em 08/12/2026: A-06 parcial após a PWA da E6; fechamento da E6 (A-05, B-01 a B-06, B-10, B-16, B-18, B-19, B-24 e C-10); decisões do responsável sobre B-18, B-24 e C-10 (08/12/2026); aceite final da E6 pelo responsável (08/12/2026); correções de fechamento integradas na `develop` em 08/12/2026, ainda fora da `main`.
 
 ## 1. Critérios
 

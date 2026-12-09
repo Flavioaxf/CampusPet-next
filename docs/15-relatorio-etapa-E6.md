@@ -500,3 +500,30 @@ Na primeira tentativa, o E2E de desenvolvimento e o da PWA não rodaram, sem fal
 - **C-10:** aceita como limitação conhecida para encerrar a E6. Orientação registrada: se a confirmação de um envio se perder e a página já tiver sido recarregada, consultar a central de pendências ou a lista de lançamentos antes de reenviar, e reenviar só se o registro não estiver lá.
 - **Aceite final da E6:** pendente do teste manual do responsável no celular, com a prévia atual (interface e TalkBack) e com uma prévia do build de produção em contexto seguro, no ambiente isolado (instalação e uso sem conexão).
 - **Integração das branches, push e início da E7:** ficam para a decisão seguinte.
+
+## P4.10 Teste manual com TalkBack e correção do foco dos formulários embutidos (08/12/2026)
+
+**Resultado do responsável (aparelho real, Android, Chrome com TalkBack, prévia http 5175, isolado):**
+- Na ficha da Luna, ele abriu "Comunicar óbito", chegou a "Cancelar, botão" e deu dois toques.
+- O formulário fechou, e o TalkBack anunciou "Luna, CampusPet, visualização da web". O esperado era voltar a "Comunicar óbito, botão".
+- A confirmação depois do envio ainda não foi testada com TalkBack.
+
+**Diagnóstico.** "Comunicar óbito" abre um formulário embutido na aba Situação, e não um `<Dialog>`. Por isso a devolução de foco dos diálogos, coberta na auditoria, não se aplicava. O formulário sumia levando junto o botão focado, e o foco ia para o `body`, que é a raiz da página anunciada pelo TalkBack. Reproduzido no navegador (Chromium, celular de 390 px) por teclado e por toque. O mesmo padrão aparecia em:
+- adoção e remoção da suspensão, na mesma aba;
+- edição da publicação, na aba Publicação, em que o botão também some enquanto o formulário está aberto.
+
+**Correção (`src/lib/use-inline-form-focus.ts`, em `SituationTab.tsx` e `PublicationTab.tsx`):**
+- ao abrir pelo botão, o foco vai ao título do formulário (`tabIndex={-1}`), que o leitor de tela anuncia;
+- ao cancelar ou concluir, o foco volta ao botão que abriu, inclusive quando o botão foi recriado;
+- se a pessoa já moveu o foco para outro lugar, ele não é tirado de lá;
+- o formulário de publicação ganhou o título "Editar publicação" ou "Propor publicação".
+
+**Verificações executadas:**
+- tipos e lint sem erros;
+- unidade 341/341, com 5 casos novos em `use-inline-form-focus.test.tsx`;
+- script no navegador, por teclado e por toque. Depois de abrir, o foco fica em "h3 Comunicar óbito" e "h3 Propor publicação". Depois de cancelar, fica em "button Comunicar óbito" e "button Propor publicação".
+
+**Pendente:**
+- **Novo caso do E2E** (`tests/e2e/acessibilidade.spec.ts`): ainda não foi executado. A preparação do E2E zera o isolado e troca a senha fictícia do voluntário, o que interromperia o teste em andamento no celular. Fica para depois que o responsável terminar.
+- **Reteste com TalkBack no aparelho:** é do responsável.
+- **Revisão do Codex:** a correção não passou por ela, porque o limite de ciclos da E6 já foi atingido.

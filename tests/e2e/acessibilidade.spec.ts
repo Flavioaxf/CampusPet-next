@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { readLocalEnv, signedInClient } from '../support/local-supabase';
 
 // A-05 (RNF-05, T11): verificações automáticas de acessibilidade e responsividade nas telas principais.
 // O axe cobre parte dos critérios WCAG 2.2 A/AA (nomes, papéis, contraste de texto, estrutura); teclado,
@@ -114,4 +115,35 @@ test('diálogo: foco entra, fica preso, Esc fecha e o foco volta ao botão que a
   await page.keyboard.press('Escape');
   await expect(dialogo).toBeHidden();
   await expect(abrir).toBeFocused();
+});
+
+test('formulário embutido: o foco vai ao título ao abrir e volta ao botão ao cancelar', async ({ page }) => {
+  // Achado no teste com TalkBack (08/12/2026): ao cancelar "Comunicar óbito", o foco caía na raiz da
+  // página e o leitor anunciava só a página. Animal fictício criado pelo próprio teste.
+  const { client } = await signedInClient(readLocalEnv(), managerEmail(), managerPassword());
+  const nome = `Foco A-05 ${Date.now().toString(36)}`;
+  const { data: id, error } = await client.rpc('animal_create', { p_name: nome, p_species: 'dog' });
+  if (error) throw error;
+  await login(page);
+  await page.goto(`/app/animais/${id as string}`);
+  await page.getByRole('tab', { name: 'Situação' }).click();
+
+  const abrir = page.getByRole('button', { name: 'Registrar óbito' });
+  await abrir.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Registrar óbito', level: 3 })).toBeFocused();
+  await page.getByRole('button', { name: 'Cancelar' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Registrar óbito', level: 3 })).toBeHidden();
+  await expect(abrir).toBeFocused();
+
+  // Publicação: o botão some enquanto o formulário está aberto e volta como outro elemento.
+  await page.getByRole('tab', { name: 'Publicação' }).click();
+  const editar = page.getByRole('button', { name: 'Editar publicação' });
+  await editar.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Editar publicação', level: 3 })).toBeFocused();
+  await page.getByRole('button', { name: 'Cancelar' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Editar publicação' })).toBeFocused();
 });

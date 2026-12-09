@@ -592,9 +592,13 @@ O responsável deu o **aceite final da E6** depois do teste manual no aparelho (
 
 ## P4.14 Integração na `develop` (08/12/2026)
 
-Por autorização do responsável:
-- `feat/e6-b18-intencoes` foi integrada na `develop` com um único merge (`--no-ff`, como nas integrações anteriores da E6), preservando os commits;
-- essa branch já continha `feat/e6-a05-acessibilidade`, a `develop` anterior (`e70de49`) e o commit de aceite `7f86395`;
-- a `develop` foi enviada ao repositório privado.
+Por autorização do responsável, o fechamento da E6 foi integrado na `develop` em uma única integração, preservando os commits:
+- `feat/e6-b18-intencoes` já continha `feat/e6-a05-acessibilidade`, a `develop` anterior (`e70de49`) e o commit de aceite `7f86395`;
+- o push direto na `develop` foi recusado pela regra do repositório que exige pull request; nenhum conteúdo chegou ao remoto por esse caminho, e o merge local feito antes foi descartado;
+- a branch foi enviada e o responsável abriu e integrou o PR #4; a `develop` remota ficou em `f722a84`, com o mesmo conteúdo da branch (`669e3b3`), e a `develop` local foi alinhada a ela.
 
-O resultado do envio e do CI está no resumo ao responsável. A integração na `main` e o início da E7 ficam para a próxima decisão.
+**CI (GitHub Actions):** sucesso no PR #4 (`669e3b3`) e no push do merge na `develop` (`f722a84`). Os jobs não foram conferidos um a um, por limite da API sem login.
+
+**Visibilidade:** o repositório `Flavioaxf/CampusPet-next` está público desde 06/12/2026, por decisão do responsável, para que a avaliação do projeto de ensino possa consultá-lo. A menção a "repositório privado" em 07 §1 é anterior a essa decisão.
+
+A integração na `main` e o início da E7 ficam para a próxima decisão.

@@ -527,3 +527,24 @@ Na primeira tentativa, o E2E de desenvolvimento e o da PWA não rodaram, sem fal
 - **Novo caso do E2E** (`tests/e2e/acessibilidade.spec.ts`): ainda não foi executado. A preparação do E2E zera o isolado e troca a senha fictícia do voluntário, o que interromperia o teste em andamento no celular. Fica para depois que o responsável terminar.
 - **Reteste com TalkBack no aparelho:** aprovado pelo responsável (08/12/2026, Android, prévia 5175). Na ficha da Luna, ao cancelar o formulário, o TalkBack voltou ao botão "Comunicar óbito". A confirmação falada depois do envio segue sem teste manual.
 - **Revisão do Codex:** a correção não passou por ela, porque o limite de ciclos da E6 já foi atingido.
+
+## P4.11 Instalação e uso sem conexão em contexto seguro, no aparelho real (08/12/2026)
+
+**Ambiente de teste (fora do Git, só com o Supabase isolado e dados fictícios):**
+- prévia do build de produção em HTTPS na rede local (`https://192.168.1.3:5179`);
+- a API do isolado passa pela mesma origem, por proxy da prévia;
+- o certificado foi emitido por uma autoridade local de teste, com validade de 30 dias, e a chave dela foi apagada logo após a emissão;
+- o responsável instalou essa autoridade no Android como certificado CA de usuário.
+
+**Resultado do responsável (Android, Chrome com os avisos de segurança ativos): aprovado.**
+- **Conexão:** a página abriu sem o aviso "Sua conexão não é particular".
+- **Instalação:** o app foi instalado sem nenhuma opção de teste do Chrome e abre em tela própria, sem a barra do navegador.
+- **Sem conexão:** em modo avião, aberto pelo ícone, mostra a faixa "Sem conexão" no alto e nenhum dado na tela.
+
+**Observações do ambiente de teste (não são defeitos do produto):**
+- **Primeira autoridade recusada:** a primeira autoridade, restrita por *name constraints* ao IP 192.168.1.3 (porta 5178), não foi aceita pelo Chrome do Android ("Sua conexão não é particular"). O certificado entregue estava correto e passava na verificação do OpenSSL. A segunda autoridade, sem essa restrição, funcionou.
+- **Fotos do painel:** na prévia http (5175), elas não carregavam até o isolado ser recriado com a origem da rede local liberada nas funções.
+- **Fotos do portal:** o isolado aceita um único endereço público para elas, hoje o http da rede local. Por isso não aparecem nas prévias HTTPS.
+- **Restaurar o isolado:** antes da próxima bateria, ele volta à configuração dos testes (endereço público `http://127.0.0.1:55321`).
+
+**Pendente:** a confirmação falada pelo TalkBack depois de um envio.

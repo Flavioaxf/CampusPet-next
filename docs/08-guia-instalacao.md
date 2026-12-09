@@ -61,7 +61,7 @@ Verificados em 04/12/2026 no mesmo ambiente de §2.1, somente no stack local.
 
 - A E2 acrescenta a migração `20261204000300_animals_health.sql` (aplicada por `start`, `db:reset` e pelos scripts de teste) e a Edge Function `animal-photos`. **Depois de criar ou renomear uma Edge Function, reinicie o stack** (`npx supabase stop` e `npx supabase start -x imgproxy,vector,logflare`); sem isso a função responde 404 `Function not found`.
 - O bucket privado `animal-photos` (5 MB, JPEG/PNG) é criado pela migração e **não tem política em `storage.objects` para clientes**: envio e leitura de fotos internas passam pela função `animal-photos`, que revalida conta ativa e corte de sessão a cada requisição e usa a chave de servidor só depois disso. Não crie políticas de leitura nesse bucket: elas permitiriam emitir URL assinada reutilizável.
-- Allowlist de origens CORS das funções `team-admin` e `animal-photos`: variável `APP_ALLOWED_ORIGINS` (lista separada por vírgulas), padronizada na E3. O nome da E1, `TEAM_ADMIN_ALLOWED_ORIGINS`, continua aceito só como alternativa de compatibilidade quando `APP_ALLOWED_ORIGINS` não está definida. Sem nenhuma das duas, valem as origens locais `http://127.0.0.1:5173` e `http://localhost:5173`.
+- Allowlist de origens CORS das funções `team-admin` e `animal-photos`: variável `APP_ALLOWED_ORIGINS` (lista separada por vírgulas), padronizada na E3. O nome da E1, `TEAM_ADMIN_ALLOWED_ORIGINS`, deixou de ser aceito na E7 (B-12): quem o usava precisa renomeá-lo para `APP_ALLOWED_ORIGINS`. Sem a variável, valem só as origens locais `http://127.0.0.1:5173` e `http://localhost:5173`.
 - O teste E2E de fotos usa o canvas do Chromium; o cliente remove do cabeçalho JPEG os segmentos APPn/COM (inclusive o perfil ICC sRGB que o navegador insere) antes do envio, pois o servidor recusa metadados.
 
 ### 2.3 Acréscimos verificados em E3
@@ -164,6 +164,12 @@ Na E6, o build e a prévia foram executados com `npx vite build --outDir <pasta>
   - app aberto sem rede, que volta sozinho;
   - operação sem rede que não aparece como concluída nem é enviada depois;
   - saída da conta sem sessão nem dados.
+
+### 2.8 Acréscimos verificados em E7
+
+- A migração `20261209000100_team_status_history.sql` é aplicada por `start`, `db:reset` e pelos scripts de teste. Ela cria o histórico de ativação de membros e substitui `team_set_active` e `audit_list`, com a mesma assinatura. Não há Edge Function nova, e o stack não precisa ser reiniciado.
+- **Motivo da desativação e da reativação (B-13):** passa a ficar só no histórico de ativação. A auditoria guarda a referência (`history_id`), e a tela de Auditoria continua mostrando o motivo. Eventos anteriores à migração conservam o motivo na própria auditoria.
+- **Origens CORS (B-12):** só `APP_ALLOWED_ORIGINS` é lida; o nome antigo `TEAM_ADMIN_ALLOWED_ORIGINS` foi removido.
 
 ## 3. Implantação piloto Supabase Cloud
 

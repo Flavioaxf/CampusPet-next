@@ -12,18 +12,15 @@ describe('parseAllowedOrigins', () => {
     ]);
   });
 
-  it('prefere o nome novo ao nome da E1', () => {
+  it('o nome da E1 não é mais aceito (B-12): sem APP_ALLOWED_ORIGINS, só as origens locais', () => {
+    expect(parseAllowedOrigins(env({ TEAM_ADMIN_ALLOWED_ORIGINS: 'https://antigo.test' }))).toEqual(
+      DEFAULT_ALLOWED_ORIGINS.split(','),
+    );
     expect(
       parseAllowedOrigins(
         env({ APP_ALLOWED_ORIGINS: 'https://novo.test', TEAM_ADMIN_ALLOWED_ORIGINS: 'https://antigo.test' }),
       ),
     ).toEqual(['https://novo.test']);
-  });
-
-  it('aceita o nome da E1 como compatibilidade e cai nas origens locais sem configuração', () => {
-    expect(parseAllowedOrigins(env({ TEAM_ADMIN_ALLOWED_ORIGINS: 'https://antigo.test' }))).toEqual([
-      'https://antigo.test',
-    ]);
     expect(parseAllowedOrigins(env({}))).toEqual(DEFAULT_ALLOWED_ORIGINS.split(','));
   });
 });

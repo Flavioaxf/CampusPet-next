@@ -140,3 +140,44 @@ Numa execução da integração completa, rodada junto com os testes de avaliaç
 - **Timeout do Financeiro (P2.5):** registrado como ocorrência que passou na repetição, com a carga como hipótese.
 - **Integração:** o registro da avaliação vai à `develop` por PR, depois de conferir que o diff contém só a documentação prevista.
 
+# Parte 3: B-12 e B-13 (09/12/2026)
+
+Branch `feat/e7-b12-b13`, criada a partir da `develop` (`001fc35`). Mesmas restrições da Parte 1: só dados fictícios, testes só no Supabase isolado, demonstração conferida antes e depois de cada execução destrutiva e intacta em todas, nenhum acesso remoto.
+
+## P3.1 O que mudou
+
+- **B-12 (origens CORS):**
+  - `supabase/functions/_shared/origins.ts` deixa de aceitar o nome antigo `TEAM_ADMIN_ALLOWED_ORIGINS`; só `APP_ALLOWED_ORIGINS` é lida.
+  - Sem a variável, valem só as origens locais de desenvolvimento, ou seja, quem usava o nome antigo passa a ter acesso negado fora do ambiente local até renomeá-lo.
+  - `docs/08` §2.2 e nova §2.8 atualizadas.
+- **B-13 (motivo fora da auditoria):** migração `20261209000100_team_status_history.sql`.
+  - Cria `app_private.profile_status_history`, append-only, com RLS e sem acesso dos papéis da API.
+  - `team_set_active` grava o motivo livre só nesse histórico; a auditoria guarda `{active, history_id}` e `reason` nulo, como na E2 (RN-15, 05 §7).
+  - `audit_list` mostra ao gestor o motivo lido do histórico referenciado, só para eventos de ativação do mesmo perfil.
+  - Eventos anteriores à migração conservam o motivo gravado na própria auditoria, que é append-only e não foi alterada.
+  - Assinaturas, dono e permissões das funções mantidos; a tela de Auditoria não mudou.
+
+## P3.2 Testes executados (Supabase isolado)
+
+- **pgTAP:** 326/326, com 10 casos novos em `01_identity_security`:
+  - motivo só no histórico, na desativação e na reativação;
+  - histórico append-only e inacessível aos papéis da API;
+  - evento no formato legado preservado;
+  - lista sem duplicação.
+- **Unitários:** 364/364. Os dois casos do nome antigo viraram um só, que confirma a recusa.
+- **Integração:**
+  - **Rodada completa final:** 114/115, com um caso novo em `identity.test.ts`. A falha foi um tempo esgotado (30 s) no caso de envios concorrentes do formulário público, em `portal.test.ts`, que não usa nada do que mudou.
+  - **Rodadas anteriores, com a máquina sob carga:** tempos esgotados em `bundle` e `portal`, e uma falha do Auth local ao criar usuário de teste.
+  - **Repetidos isoladamente:** `portal` e `bundle` com 20/20, e convite com 4/4.
+- **E2E:** identidade e acessibilidade com 15/15 na rodada final. As anteriores falharam por espera esgotada, com a tela em "Carregando…", com 0,3 a 0,8 GB de memória livre.
+- **Lint e tipos:** sem erros.
+
+## P3.3 Revisão independente (Codex, `adversarial-review`): 2 ciclos
+
+- **Ciclo 1:** um apontamento médio. Os testes cobriam só uma desativação nova: não protegiam o motivo legado nem a reativação. Corrigido com os casos de pgTAP acima.
+- **Ciclo 2:** aprovado, sem apontamentos.
+
+## P3.4 Para decisão do responsável
+
+- **Ocorrência:** tempo esgotado no teste de concorrência do portal, na rodada completa, com a máquina com pouca memória livre. A hipótese é a carga. O mesmo arquivo passou isoladamente.
+- **Efeito da B-12 numa instalação existente:** quem tiver só `TEAM_ADMIN_ALLOWED_ORIGINS` configurada precisa renomeá-la. Ainda não há ambiente configurado fora do local.

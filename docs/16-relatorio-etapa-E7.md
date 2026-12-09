@@ -1,7 +1,7 @@
 # Relatório da etapa E7 — Parte 1: B-24 (proposta de lançamento do voluntário)
 
 Data: 09/12/2026. Responsável pela execução: Claude Code. Revisor independente: Codex (somente leitura).
-Situação: **aguardando validação do responsável.** Branch local `feat/e7-b24-financeiro`, criada a partir da `develop` (`88ba280`), sem push.
+Situação: **B-24 aprovada pelo responsável em 09/12/2026** (commit `b938dc8`), com integração na `develop` autorizada por PR (ver P1.6). Branch `feat/e7-b24-financeiro`, criada a partir da `develop` (`88ba280`).
 
 Restrições observadas:
 - **Dados:** só dados fictícios.
@@ -38,7 +38,7 @@ Sem migração nova: a RPC `approval_submit_intent` da B-18 já aceitava lançam
 
 | Camada | Resultado |
 |---|---|
-| Unidade (`--project unit`) | 365/365. Numa das execuções intermediárias houve 1 falha que não se repetiu nas 12 seguintes; o teste não foi identificado. |
+| Unidade (`--project unit`) | 365/365. Numa das execuções intermediárias houve 1 falha que não se repetiu nas 12 seguintes; **o teste não foi identificado** e a falha fica registrada assim. |
 | Lint e tipos | Sem erros (4 avisos anteriores, fora da B-24) |
 | Integração (isolado) | 114/114, incluindo 4 casos novos: proposta rejeitada e cancelada reencontradas com a chave antiga, chave nova reutilizando o comprovante, proposta aprovada sem duplicar o lançamento, chave de outra pessoa |
 | E2E (isolado): Financeiro, intenções, aprovações, Visão geral | 20/20 |
@@ -64,3 +64,12 @@ Não houve apontamento descartado.
 1. **Correção do ciclo 3 sem revisão do Codex:** aceitar com os testes apresentados, ou pedir outra forma de revisão.
 2. **B-25 (nova, proposta):** as propostas de óbito, adoção e publicação (B-18) têm a mesma fragilidade de retomadas simultâneas que a B-24 corrigiu no Financeiro. No backend, pendências críticas incompatíveis para o mesmo animal não coexistem, o que limita o efeito. Corrigir agora ou deixar registrada.
 3. **Integração:** quando validada, a branch vai à `develop` por PR, como na E6.
+
+## P1.6 Decisões do responsável (09/12/2026)
+
+- **B-24 aprovada** no commit `b938dc8`.
+- **Correção do ciclo 3 (preservação do comprovante) aceita** com base no teste específico e nas baterias executadas, com a ressalva de que ficou sem nova revisão independente.
+- **Falha unitária intermediária:** mantida registrada como não identificada.
+- **Integração:** push da `feat/e7-b24-financeiro`, PR para a `develop` e merge autorizados, depois de conferir o diff e as verificações do PR.
+- **B-25:** registrada separadamente para avaliação na E7, antes do piloto. A avaliação deve mostrar o efeito para o voluntário: se as tentativas simultâneas preservam a proposta correta e qual mensagem aparece. A prioridade será decidida depois disso; a correção não está autorizada.
+

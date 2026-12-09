@@ -60,7 +60,7 @@ Atualizado em 08/12/2026.
 | E5 | Portal público e personalização institucional | Na `main`, aguardando validação final do responsável |
 | Pré-E6 | Ajustes de interface, aparência do portal, melhorias no financeiro e validação de imagens | Na `develop`, aguardando validação final do responsável; ainda fora da `main` |
 | E6 | Indicadores, relatórios e PWA | **Concluída e validada pelo responsável (08/12/2026).** Visão geral por perfil, relatórios com CSV, PWA e as correções de fechamento (acessibilidade e responsividade, central de pendências com valores, envio sem duplicidade nas propostas de óbito, adoção e publicação, foco dos formulários embutidos, proteção do banco nos testes) na `develop` desde 08/12/2026; ainda fora da `main` |
-| E7 | Integração, correções e entrega | Em andamento desde 09/12/2026: B-24 (envio sem duplicidade na proposta de lançamento do voluntário) implementada em branch local, testada no ambiente isolado e aguardando validação do responsável |
+| E7 | Integração, correções e entrega | Em andamento desde 09/12/2026: B-24 (envio sem duplicidade na proposta de lançamento do voluntário) aprovada pelo responsável em 09/12/2026 e integrada na `develop`; ainda fora da `main` |
 
 - **Apresentação do repositório:** nova abertura do README, com banner e logo provisória (cão envolvendo gato) e resumo do produto, na `main` desde 08/12/2026. Os ícones da PWA já usam a nova logo (na `develop`); o nome segue provisório.
 - **Validação com uma instituição:** pendente. Até lá, o sistema usa somente dados fictícios.

@@ -525,5 +525,5 @@ Na primeira tentativa, o E2E de desenvolvimento e o da PWA não rodaram, sem fal
 
 **Pendente:**
 - **Novo caso do E2E** (`tests/e2e/acessibilidade.spec.ts`): ainda não foi executado. A preparação do E2E zera o isolado e troca a senha fictícia do voluntário, o que interromperia o teste em andamento no celular. Fica para depois que o responsável terminar.
-- **Reteste com TalkBack no aparelho:** é do responsável.
+- **Reteste com TalkBack no aparelho:** aprovado pelo responsável (08/12/2026, Android, prévia 5175). Na ficha da Luna, ao cancelar o formulário, o TalkBack voltou ao botão "Comunicar óbito". A confirmação falada depois do envio segue sem teste manual.
 - **Revisão do Codex:** a correção não passou por ela, porque o limite de ciclos da E6 já foi atingido.

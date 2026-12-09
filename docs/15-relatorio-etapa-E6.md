@@ -524,7 +524,7 @@ Na primeira tentativa, o E2E de desenvolvimento e o da PWA não rodaram, sem fal
 - script no navegador, por teclado e por toque. Depois de abrir, o foco fica em "h3 Comunicar óbito" e "h3 Propor publicação". Depois de cancelar, fica em "button Comunicar óbito" e "button Propor publicação".
 
 **Pendente:**
-- **Novo caso do E2E** (`tests/e2e/acessibilidade.spec.ts`): ainda não foi executado. A preparação do E2E zera o isolado e troca a senha fictícia do voluntário, o que interromperia o teste em andamento no celular. Fica para depois que o responsável terminar.
+- **Novo caso do E2E** (`tests/e2e/acessibilidade.spec.ts`): executado depois dos testes no celular, com autorização do responsável. Antes, as prévias foram encerradas, e o isolado voltou à configuração de testes e foi zerado. Resultado em P4.12.
 - **Reteste com TalkBack no aparelho:** aprovado pelo responsável (08/12/2026, Android, prévia 5175). Na ficha da Luna, ao cancelar o formulário, o TalkBack voltou ao botão "Comunicar óbito". A confirmação falada depois do envio segue sem teste manual.
 - **Revisão do Codex:** a correção não passou por ela, porque o limite de ciclos da E6 já foi atingido.
 
@@ -548,3 +548,25 @@ Na primeira tentativa, o E2E de desenvolvimento e o da PWA não rodaram, sem fal
 - **Restaurar o isolado:** antes da próxima bateria, ele volta à configuração dos testes (endereço público `http://127.0.0.1:55321`).
 
 **Pendente:** a confirmação falada pelo TalkBack depois de um envio.
+
+## P4.12 E2E depois da correção de foco (08/12/2026, Supabase isolado)
+
+**Preparação:**
+- as três prévias foram encerradas;
+- o isolado voltou à configuração de testes: origens só locais e `APP_PUBLIC_API_URL` = `http://127.0.0.1:55321`;
+- o stack foi recriado;
+- a demonstração foi conferida antes e depois de cada execução e ficou intacta: 9 animais, 3 contas, 16 objetos, 9 lançamentos.
+
+| Execução | Resultado |
+|---|---|
+| E2E de desenvolvimento, todas as specs | 48 passaram, 1 falhou e 6 não rodaram. A falha foi o primeiro caso do arquivo de acessibilidade (painel no celular): o primeiro login depois da recriação do stack ainda estava em "Entrando…" quando o tempo de espera de 5 s acabou. Como esse arquivo roda em série, os outros 6 casos dele foram pulados. |
+| E2E de acessibilidade, repetido com o stack já aquecido | 7/7, incluindo "formulário embutido: o foco vai ao título ao abrir e volta ao botão ao cancelar" |
+
+**Leitura:**
+- Somadas, as duas execuções cobrem todos os 55 casos do E2E de desenvolvimento na versão atual, sem falha de produto.
+- A falha da primeira execução vem do tempo de espera do teste na partida a frio. Não foi alterada; fica registrada como fragilidade do teste.
+- Ao final, o isolado foi repovoado com dados fictícios e credenciais novas. As anteriores, usadas no celular, deixaram de valer.
+
+**Continua pendente:**
+- **Confirmação falada após o envio:** sem teste manual com TalkBack.
+- **Fotos do portal:** a observação sobre elas nas prévias HTTPS ficou registrada em A-06, para conferência na hospedagem antes do piloto.

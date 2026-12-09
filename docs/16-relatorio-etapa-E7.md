@@ -73,3 +73,70 @@ Não houve apontamento descartado.
 - **Integração:** push da `feat/e7-b24-financeiro`, PR para a `develop` e merge autorizados, depois de conferir o diff e as verificações do PR.
 - **B-25:** registrada separadamente para avaliação na E7, antes do piloto. A avaliação deve mostrar o efeito para o voluntário: se as tentativas simultâneas preservam a proposta correta e qual mensagem aparece. A prioridade será decidida depois disso; a correção não está autorizada.
 
+# Parte 2: avaliação da B-25 (09/12/2026)
+
+Autorizada pelo responsável para decidir a prioridade. Nenhuma mudança no produto.
+
+## P2.1 Como foi avaliado
+
+- **Banco real (Supabase isolado):**
+  - para óbito, adoção e publicação, a sequência de chaves que a tela gera hoje foi reproduzida com o token de uma voluntária;
+  - as mensagens são as que a tela mostraria para cada resposta (`toAppError`).
+- **Tela (teste de unidade):**
+  - o registro de intenções e o envio reais (`useIntentKey` e `useSubmitApproval`), com dois formulários montados para o mesmo animal e o mesmo conteúdo;
+  - as respostas do banco usadas são as observadas no isolado.
+- **Testes de avaliação:** não foram versionados. Ficaram fora do repositório, como evidência local.
+- **Demonstração:** intacta antes e depois (9 animais, 3 contas, 16 objetos, 9 lançamentos). O isolado foi repovoado ao final.
+
+## P2.2 Cenário avaliado: duas retomadas simultâneas na mesma aba
+
+Pré-condições, todas necessárias:
+1. a confirmação de um envio se perde;
+2. o gestor rejeita ou cancela a proposta;
+3. o voluntário reenvia o mesmo conteúdo duas vezes ao mesmo tempo (por exemplo, sai da ficha com o envio em andamento, volta e envia de novo).
+
+| | Óbito | Adoção | Publicação |
+|---|---|---|---|
+| Chaves que a tela gera | duas novas e diferentes | duas novas e diferentes | duas novas e diferentes |
+| Propostas pendentes ao final | 1, com o conteúdo enviado | 1, com o conteúdo enviado | 1, com o conteúdo enviado |
+| Tentativa que chega primeiro | "Comunicação enviada. A exposição pública foi suspensa até a decisão do gestor." | "Proposta de adoção enviada para aprovação do gestor." | "Proposta enviada para aprovação do gestor." |
+| A outra tentativa | "Já existe uma pendência incompatível para este animal. Aguarde a decisão ou cancele-a." | a mesma mensagem | a mesma mensagem |
+
+**Efeito para o voluntário:**
+- **A proposta correta é preservada e não há duplicidade:** o banco recusa a segunda (RN-14).
+- **A mensagem engana:** a pendência "incompatível" é a própria proposta que ele acabou de enviar.
+- Se a tentativa bem-sucedida foi a do formulário que ele deixou para trás, ele pode ver **só** a mensagem de erro.
+- Um novo envio do mesmo conteúdo mostra a mesma mensagem enquanto a proposta estiver pendente, porque a tela guarda a chave da tentativa recusada.
+
+## P2.3 Observação ligada: confirmação perdida e proposta já aprovada
+
+Este caso não exige simultaneidade: basta um reenvio depois da aprovação. A tela faz um novo envio com chave nova (na B-24, o Financeiro deixou de fazer isso).
+
+| | Óbito | Adoção | Publicação |
+|---|---|---|---|
+| Resultado no banco | recusado, sem nova proposta | recusado, sem nova proposta | recusado, sem nova proposta |
+| Mensagem | "O animal não está mais em acompanhamento." | "O animal não está mais em acompanhamento." | "Os dados foram alterados por outra pessoa. Recarregue e tente novamente." |
+
+Também não há duplicidade, mas a mensagem não diz que a proposta do voluntário foi aprovada.
+
+## P2.4 Leitura e proposta de prioridade
+
+- **Integridade:** sem risco. Em todos os casos sobra no máximo uma proposta, com o conteúdo certo, e nenhum efeito é aplicado em dobro.
+- **Experiência:** a mensagem pode enganar o voluntário em situações raras. Ele pode achar que algo deu errado, ou que outra pessoa abriu uma pendência.
+- **Correção possível, pequena e já testada na B-24:**
+  - aplicar a `useIntentKey` a sucessora única por chave encerrada e o encerramento condicionado à chave (`src/lib/intent-keys.ts`);
+  - não reenviar quando a proposta reencontrada já estiver aprovada, mostrando que ela já foi aprovada.
+- **Sugestão:** prioridade **baixa a média**. Não bloqueia o piloto. Pode entrar antes dele, se houver folga, junto com os acertos técnicos. A decisão é do responsável.
+
+## P2.5 Ocorrência durante a avaliação
+
+Numa execução da integração completa, rodada junto com os testes de avaliação, o teste existente "envios concorrentes com a mesma chave geram um único lançamento (gestor) e uma única pendência (voluntário)" estourou o tempo de 30 s. Repetido junto com o arquivo do Financeiro, passou (33/33). Fica registrado como ocorrência que passou na repetição, com a carga simultânea como hipótese (não confirmada), sem mudança no produto.
+
+## P2.6 Decisão do responsável (09/12/2026)
+
+- **Avaliação da B-25 aceita.**
+- **Prioridade: média, de usabilidade.** Nos casos testados, a proposta correta foi preservada, mas a mensagem pode induzir o voluntário a cancelar um pedido válido.
+- **Situação:** a B-25 permanece aberta e não bloqueia o piloto. Se houver folga antes do piloto, será retomada em alteração separada.
+- **Timeout do Financeiro (P2.5):** registrado como ocorrência que passou na repetição, com a carga como hipótese.
+- **Integração:** o registro da avaliação vai à `develop` por PR, depois de conferir que o diff contém só a documentação prevista.
+

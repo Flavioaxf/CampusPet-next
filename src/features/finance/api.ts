@@ -120,24 +120,86 @@ export function useAnimalCosts(animalId: string) {
 }
 
 /**
+ * Resultado do envio de um lançamento: `confirmed` (gestor, efetivado), `pending` (proposta na
+ * central) ou `approved` (a chave de um envio incerto reencontrou a proposta já aprovada).
+ */
+export type CreateEntryOutcome = 'confirmed' | 'pending' | 'approved';
+
+/**
  * Lançamento: o gestor confirma direto; o voluntário envia proposta à central (mesma efetivação
  * no backend). A chave de intenção torna o reenvio idempotente.
  */
+/** Sessão que iniciou um envio: as chamadas dele usam sempre esta credencial. */
+export type OriginSession = { userId: string; bearer: string };
+
+/** Captura a sessão no início do envio, antes de qualquer espera (comprovantes, RPC). */
+export async function originSession(): Promise<OriginSession> {
+  const { data } = await supabase.auth.getSession();
+  const session = data.session;
+  if (!session) throw new AppError('not_authenticated');
+  return { userId: session.user.id, bearer: `Bearer ${session.access_token}` };
+}
+
+/** A conta da aba ainda é a que iniciou o envio; se mudou, nenhuma etapa seguinte é executada. */
+async function assertSameAccount(origin: OriginSession) {
+  const { data } = await supabase.auth.getSession();
+  if (data.session?.user.id !== origin.userId) throw new AppError('not_authenticated');
+}
+
 export function useCreateEntry(isManager: boolean) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (v: { payload: Record<string, unknown>; key: string }) => {
-      const { data, error } = isManager
-        ? await supabase.rpc('finance_entry_create', { p_payload: v.payload as Json, p_request_key: v.key })
-        : await supabase.rpc('approval_submit', {
+    mutationFn: async (v: {
+      payload: Record<string, unknown>;
+      key: string;
+      /** Sessão capturada no início do envio, antes dos comprovantes. */
+      origin: OriginSession;
+      /** Chave nova para o mesmo conteúdo depois que `closed` reencontrou a proposta encerrada. */
+      renewKey: (closed: string) => string;
+    }): Promise<{ outcome: CreateEntryOutcome; key: string }> => {
+      // Troca de conta durante a preparação ou o envio dos comprovantes: nada é enviado.
+      await assertSameAccount(v.origin);
+      if (isManager) {
+        const { error } = await supabase
+          .rpc('finance_entry_create', { p_payload: v.payload as Json, p_request_key: v.key })
+          .setHeader('Authorization', v.origin.bearer);
+        if (error) throw toAppError(error);
+        return { outcome: 'confirmed', key: v.key };
+      }
+      // Mesmo padrão das propostas de óbito, adoção e publicação (B-18, B-24): as chamadas usam a
+      // credencial da sessão que iniciou o envio, e a RPC informa na mesma transação se a chave
+      // criou a proposta ou a reencontrou, com a situação lida sob trava.
+      const send = async (key: string) => {
+        const { data, error } = await supabase
+          .rpc('approval_submit_intent', {
             p_operation_type: 'financial_entry',
             // Lançamento financeiro não ocupa a vaga de pendência do animal (o animal vai no conteúdo).
             p_animal_id: null as unknown as string,
             p_payload: v.payload as Json,
-            p_request_key: v.key,
-          });
-      if (error) throw toAppError(error);
-      return data;
+            p_request_key: key,
+          })
+          .setHeader('Authorization', v.origin.bearer);
+        if (error) throw toAppError(error);
+        const row = data?.[0];
+        if (!row) throw toAppError({ message: 'approval_submit_intent sem resposta' });
+        return row;
+      };
+      let key = v.key;
+      let row = await send(key);
+      // A sucessora de uma chave encerrada pode já ter sido usada por outra retomada e também estar
+      // encerrada; a cadeia é seguida por poucos passos, e cada resposta é avaliada.
+      for (let renewals = 0; ; renewals++) {
+        if (!row.replayed || row.status === 'pending') return { outcome: 'pending', key };
+        // Proposta reencontrada já aprovada: o lançamento existe. Um novo envio do mesmo conteúdo
+        // criaria outra proposta e, se aprovada, um lançamento em dobro; nada é reenviado.
+        if (row.status === 'approved') return { outcome: 'approved', key };
+        if (renewals === 3) throw new AppError('unexpected');
+        // Cancelada ou rejeitada antes do reenvio: este envio explícito é uma intenção nova, com
+        // chave nova. Conta trocada durante a resposta: nenhum envio novo.
+        await assertSameAccount(v.origin);
+        key = v.renewKey(key);
+        row = await send(key);
+      }
     },
     onSettled: () => invalidateFinance(queryClient),
   });
@@ -175,11 +237,13 @@ export function useAttachments(target: { entryId?: string; approvalId?: string }
 }
 
 /** Envia um comprovante pelo proxy autenticado; o servidor valida tipo real e limites. */
-export async function uploadAttachment(file: Blob): Promise<string> {
+export async function uploadAttachment(file: Blob, origin?: OriginSession): Promise<string> {
   const form = new FormData();
   form.set('file', file, 'comprovante');
   const { data, error } = await supabase.functions.invoke<{ attachment_id: string }>('financial-attachments', {
     body: form,
+    // Envio de lançamento: o comprovante fica com a conta que iniciou o envio (B-24).
+    ...(origin ? { headers: { Authorization: origin.bearer } } : {}),
   });
   if (error) {
     if (error instanceof FunctionsHttpError) {

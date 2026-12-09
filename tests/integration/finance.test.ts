@@ -627,3 +627,91 @@ describe('comprovantes', () => {
     ).toThrow();
   });
 });
+
+describe('envio com intenção da proposta financeira (B-24)', () => {
+  type Intent = { approval_id: string; replayed: boolean; status: string };
+  async function intent(actor: Actor, payload: Record<string, unknown>, requestKey: string) {
+    const { data, error } = await actor.client.rpc('approval_submit_intent', {
+      p_operation_type: 'financial_entry',
+      p_animal_id: null as unknown as string,
+      p_payload: payload,
+      p_request_key: requestKey,
+    });
+    if (error) throw error;
+    return (data as Intent[])[0]!;
+  }
+
+  it('rejeitada: a chave antiga a reencontra encerrada; chave nova com o mesmo comprovante cria nova pendência', async () => {
+    const a1 = await uploadOk(vol1);
+    const payload = expense({ amount: '31.00', description: 'B-24 rejeitada (fictícia)', attachment_ids: [a1] });
+    const k1 = key();
+    const first = await intent(vol1, payload, k1);
+    expect(first).toMatchObject({ replayed: false, status: 'pending' });
+    expect(await intent(vol1, payload, k1)).toEqual({ ...first, replayed: true });
+    const rejected = await manager.client.rpc('approval_decide', {
+      p_approval_id: first.approval_id,
+      p_approve: false,
+      p_reason: 'Comprovante ilegível (fictício)',
+    });
+    expect(rejected.error).toBeNull();
+    // Confirmação perdida e reenvio depois da rejeição: a resposta diz que a proposta está encerrada.
+    expect(await intent(vol1, payload, k1)).toEqual({
+      approval_id: first.approval_id,
+      replayed: true,
+      status: 'rejected',
+    });
+    // Chave nova: o comprovante, liberado pela rejeição, vai para a nova pendência.
+    const second = await intent(vol1, payload, key());
+    expect(second).toMatchObject({ replayed: false, status: 'pending' });
+    expect(second.approval_id).not.toBe(first.approval_id);
+    const files = await manager.client.rpc('finance_attachment_list', { p_approval_id: second.approval_id });
+    expect((files.data as unknown[]).length).toBe(1);
+  });
+
+  it('cancelada: a chave antiga a reencontra encerrada, sem criar pendência', async () => {
+    const payload = expense({ amount: '32.00', description: 'B-24 cancelada (fictícia)' });
+    const k = key();
+    const first = await intent(vol1, payload, k);
+    const cancelled = await manager.client.rpc('approval_cancel', {
+      p_approval_id: first.approval_id,
+      p_reason: 'Teste B-24 (fictício)',
+    });
+    expect(cancelled.error).toBeNull();
+    const before = localSql(
+      `select count(*) from app_private.approvals where submitted_by = '${vol1.id}' and payload ->> 'amount' = '32.00';`,
+    ).trim();
+    expect(await intent(vol1, payload, k)).toEqual({
+      approval_id: first.approval_id,
+      replayed: true,
+      status: 'cancelled',
+    });
+    const after = localSql(
+      `select count(*) from app_private.approvals where submitted_by = '${vol1.id}' and payload ->> 'amount' = '32.00';`,
+    ).trim();
+    expect(after).toBe(before);
+  });
+
+  it('aprovada: a chave antiga a reencontra aprovada e o lançamento não é duplicado', async () => {
+    const payload = expense({ amount: '33.00', description: 'B-24 aprovada (fictícia)' });
+    const k = key();
+    const first = await intent(vol1, payload, k);
+    expect(
+      (await manager.client.rpc('approval_decide', { p_approval_id: first.approval_id, p_approve: true })).error,
+    ).toBeNull();
+    expect(await intent(vol1, payload, k)).toEqual({
+      approval_id: first.approval_id,
+      replayed: true,
+      status: 'approved',
+    });
+    expect((await entries(manager)).filter((r) => r.amount === '33.00')).toHaveLength(1);
+  });
+
+  it('outra pessoa não reencontra a proposta pela chave', async () => {
+    const payload = expense({ amount: '34.00', description: 'B-24 chave de outra pessoa (fictícia)' });
+    const k = key();
+    const mine = await intent(vol1, payload, k);
+    const theirs = await intent(vol2, payload, k);
+    expect(theirs.approval_id).not.toBe(mine.approval_id);
+    expect(theirs.replayed).toBe(false);
+  });
+});

@@ -130,5 +130,13 @@ Também não há duplicidade, mas a mensagem não diz que a proposta do voluntá
 
 ## P2.5 Ocorrência durante a avaliação
 
-Numa execução da integração completa, rodada junto com os testes de avaliação, o teste existente "envios concorrentes com a mesma chave geram um único lançamento (gestor) e uma única pendência (voluntário)" estourou o tempo de 30 s. Repetido junto com o arquivo do Financeiro, passou (33/33). Fica registrado como sensibilidade a carga, sem mudança no produto.
+Numa execução da integração completa, rodada junto com os testes de avaliação, o teste existente "envios concorrentes com a mesma chave geram um único lançamento (gestor) e uma única pendência (voluntário)" estourou o tempo de 30 s. Repetido junto com o arquivo do Financeiro, passou (33/33). Fica registrado como ocorrência que passou na repetição, com a carga simultânea como hipótese (não confirmada), sem mudança no produto.
+
+## P2.6 Decisão do responsável (09/12/2026)
+
+- **Avaliação da B-25 aceita.**
+- **Prioridade: média, de usabilidade.** Nos casos testados, a proposta correta foi preservada, mas a mensagem pode induzir o voluntário a cancelar um pedido válido.
+- **Situação:** a B-25 permanece aberta e não bloqueia o piloto. Se houver folga antes do piloto, será retomada em alteração separada.
+- **Timeout do Financeiro (P2.5):** registrado como ocorrência que passou na repetição, com a carga como hipótese.
+- **Integração:** o registro da avaliação vai à `develop` por PR, depois de conferir que o diff contém só a documentação prevista.
 

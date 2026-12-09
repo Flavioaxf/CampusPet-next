@@ -7,7 +7,7 @@ import { institutionToday } from '@/features/animals/labels';
 import { toAppError } from '@/lib/errors';
 import { parseMoneyInput, parseQuantityInput } from '@/lib/money';
 import { AnimalLinkField, type LinkedAnimal } from './AnimalLinkField';
-import { uploadAttachment, useCategories, useCreateEntry } from './api';
+import { originSession, uploadAttachment, useCategories, useCreateEntry } from './api';
 import {
   addPicked,
   createPicked,
@@ -18,7 +18,7 @@ import {
   updatePicked,
   type PickedFile,
 } from './attachments';
-import { contentHash, intentKeyFor, settleIntent, uploadOnce } from './intents';
+import { contentHash, intentGeneration, intentKeyFor, renewIntentKey, settleIntent, uploadOnce } from './intents';
 import {
   ATTACHMENT_ACCEPT,
   categoryKindOf,
@@ -189,6 +189,10 @@ export function EntryDialog({
         setErrors({ files: 'Aguarde a preparação dos comprovantes e tente de novo.' });
         return;
       }
+      // Sessão capturada antes de qualquer espera: comprovantes e envio usam a mesma conta, e uma
+      // troca de usuário no meio do caminho interrompe o envio (B-24).
+      const generation = intentGeneration();
+      const origin = await originSession();
       const hashes = await Promise.all(uploads.map((blob) => contentHash(blob)));
       if (new Set(hashes).size !== hashes.length) {
         setErrors({ files: 'O mesmo arquivo foi selecionado mais de uma vez.' });
@@ -196,13 +200,29 @@ export function EntryDialog({
       }
       const ids: string[] = [];
       for (const [index, blob] of uploads.entries()) {
-        ids.push(await uploadOnce(hashes[index]!, () => uploadAttachment(blob)));
+        ids.push(await uploadOnce(hashes[index]!, () => uploadAttachment(blob, origin), generation));
       }
       const payload = { ...checked.payload, attachment_ids: ids };
-      await create.mutateAsync({ payload, key: intentKeyFor(payload) });
-      settleIntent(payload, hashes);
+      const { outcome, key } = await create.mutateAsync({
+        payload,
+        key: intentKeyFor(payload),
+        origin,
+        renewKey: (closed) =>
+          renewIntentKey(
+            payload,
+            closed,
+            hashes.map((hash, index) => ({ hash, id: ids[index]! })),
+          ),
+      });
+      settleIntent(payload, hashes, key);
       onClose();
-      onDone(isManager ? 'Lançamento confirmado.' : 'Lançamento enviado para aprovação do gestor.');
+      onDone(
+        outcome === 'confirmed'
+          ? 'Lançamento confirmado.'
+          : outcome === 'approved'
+            ? 'Este lançamento já tinha sido enviado e aprovado pelo gestor. Nada novo foi criado.'
+            : 'Lançamento enviado para aprovação do gestor.',
+      );
     } catch (err) {
       setFailure(toAppError(err).message);
     } finally {

@@ -1,7 +1,15 @@
 // Intenções de lançamento com resultado incerto (04 §4.1). A chave vem do repositório comum de
 // intenções (src/lib/intent-keys.ts), em memória na aba e fora dos componentes; aqui ficam só os
 // comprovantes enviados, para que a retomada reutilize o mesmo arquivo e, logo, a mesma chave.
-import { clearIntentKeys, intentKeyFor as sharedKeyFor, onIntentKeysCleared, settleIntentKey } from '@/lib/intent-keys';
+import {
+  clearIntentKeys,
+  intentGeneration,
+  intentKeyFor as sharedKeyFor,
+  onIntentKeysCleared,
+  renewIntentKey as sharedRenew,
+  settleIntentKey,
+} from '@/lib/intent-keys';
+import { AppError } from '@/lib/errors';
 
 const SCOPE = 'finance.entry';
 // Envio do comprovante por conteúdo, inclusive em andamento: uma retomada (outro diálogo, depois
@@ -15,16 +23,43 @@ export function intentKeyFor(payload: unknown): string {
 }
 
 /** Resultado recebido: a intenção deixa de ser incerta; os comprovantes já estão vinculados. */
-export function settleIntent(payload: unknown, contentHashes: string[]) {
-  settleIntentKey(SCOPE, payload);
+export function settleIntent(payload: unknown, contentHashes: string[], key?: string) {
+  // Resposta atrasada de uma tentativa já sucedida: a intenção e os comprovantes continuam com a
+  // tentativa mais recente, que ainda pode ser retomada.
+  if (!settleIntentKey(SCOPE, payload, key)) return;
   for (const hash of contentHashes) uploadedByHash.delete(hash);
+}
+
+export { intentGeneration };
+
+/**
+ * A chave `closed` reencontrou a proposta já encerrada (cancelada ou rejeitada): o mesmo conteúdo
+ * recebe uma chave nova, a mesma para todas as retomadas dessa chave. Os comprovantes continuam os
+ * mesmos (B-24).
+ */
+export function renewIntentKey(
+  payload: unknown,
+  closed: string,
+  attachments: { hash: string; id: string }[] = [],
+): string {
+  // A chave nova continua com os mesmos comprovantes: se outra retomada já tiver concluído e
+  // liberado o cache, ele volta a apontar para eles, para que a retomada da sucessora reutilize o
+  // mesmo conteúdo e, logo, a mesma chave.
+  for (const { hash, id } of attachments) {
+    if (!uploadedByHash.has(hash)) uploadedByHash.set(hash, Promise.resolve(id));
+  }
+  return sharedRenew(SCOPE, payload, closed);
 }
 
 /**
  * Comprovante do conteúdo (SHA-256): reutiliza o envio concluído ou em andamento; uma falha libera
  * o conteúdo para nova tentativa.
  */
-export function uploadOnce(hash: string, upload: () => Promise<string>): Promise<string> {
+export function uploadOnce(hash: string, upload: () => Promise<string>, generation?: number): Promise<string> {
+  // Envio iniciado antes de uma troca de usuário: não usa nem repovoa os comprovantes da conta atual.
+  if (generation !== undefined && generation !== intentGeneration()) {
+    return Promise.reject(new AppError('not_authenticated'));
+  }
   let pending = uploadedByHash.get(hash);
   if (!pending) {
     pending = upload();

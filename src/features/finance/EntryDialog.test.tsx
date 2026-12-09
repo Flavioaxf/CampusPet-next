@@ -38,6 +38,7 @@ const create = vi.fn();
 vi.mock('./api', () => ({
   useCategories: () => ({ data: [{ id: 'cat-vet', name: 'Veterinário', kind: 'expense', active: true }] }),
   useCreateEntry: () => ({ mutateAsync: create, isPending: false }),
+  originSession: async () => ({ userId: 'user-a', bearer: 'Bearer token-a' }),
   uploadAttachment: vi.fn(),
 }));
 
@@ -57,7 +58,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   create.mockReset();
-  create.mockResolvedValue('entry-1');
+  create.mockImplementation(async (v: { key: string }) => ({ outcome: 'confirmed', key: v.key }));
   animalSearches.length = 0;
   inFlight.clear();
   previous = undefined;
@@ -287,5 +288,46 @@ describe('Novo lançamento: vínculo da despesa com animal', () => {
     fireEvent.change(q.getByLabelText(/Descrição/), { target: { value: 'Consulta (fictícia) ' } });
     expect(listed(q)).toHaveLength(20);
     expect(q.queryByText('Nenhum animal encontrado.')).toBeNull();
+  });
+});
+
+describe('Novo lançamento do voluntário: aviso conforme o resultado do envio (B-24)', () => {
+  function renderVolunteer() {
+    const onClose = vi.fn();
+    const onDone = vi.fn();
+    render(<EntryDialog isManager={false} onClose={onClose} onDone={onDone} />);
+    const q = within(screen.getByRole('dialog', { name: 'Novo lançamento' }));
+    fireEvent.change(q.getByLabelText(/Categoria/), { target: { value: 'cat-vet' } });
+    fireEvent.change(q.getByLabelText(/Descrição/), { target: { value: 'Consulta (fictícia)' } });
+    fireEvent.change(q.getByLabelText(/Valor \(R\$\)/), { target: { value: '80,00' } });
+    fireEvent.change(q.getByLabelText(/Forma de pagamento/), { target: { value: 'pix' } });
+    fireEvent.click(q.getByRole('button', { name: 'Enviar para aprovação' }));
+    return { onDone };
+  }
+
+  it('proposta nova: avisa que foi para aprovação e entrega ao envio um modo de renovar a chave', async () => {
+    create.mockImplementation(async (v: { key: string }) => ({ outcome: 'pending', key: v.key }));
+    const { onDone } = renderVolunteer();
+    await waitFor(() => expect(onDone).toHaveBeenCalledWith('Lançamento enviado para aprovação do gestor.'));
+    const sent = create.mock.calls[0]![0] as {
+      key: string;
+      origin: unknown;
+      renewKey: (closed: string) => string;
+    };
+    expect(sent.origin).toEqual({ userId: 'user-a', bearer: 'Bearer token-a' });
+    const renewed = sent.renewKey(sent.key);
+    expect(renewed).not.toBe(sent.key);
+    // Outra retomada da mesma chave encerrada recebe a mesma sucessora.
+    expect(sent.renewKey(sent.key)).toBe(renewed);
+  });
+
+  it('proposta reencontrada já aprovada: avisa que nada novo foi criado', async () => {
+    create.mockImplementation(async (v: { key: string }) => ({ outcome: 'approved', key: v.key }));
+    const { onDone } = renderVolunteer();
+    await waitFor(() =>
+      expect(onDone).toHaveBeenCalledWith(
+        'Este lançamento já tinha sido enviado e aprovado pelo gestor. Nada novo foi criado.',
+      ),
+    );
   });
 });

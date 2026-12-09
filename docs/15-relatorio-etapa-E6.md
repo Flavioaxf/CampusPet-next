@@ -348,7 +348,7 @@ Data: 08/12/2026. Branches locais, sem push:
 - `feat/e6-a05-acessibilidade`, criada a partir da `develop` (`e70de49`): 592c23c, 6dadc78, fb1fe0a e 0b3ae77;
 - `feat/e6-b18-intencoes`, sobre a anterior: e070040, 6c3208b, 9b91c9d e 797e611.
 
-Situação: **aguardando aceite do responsável.** Ficam para depois do aceite a integração na `develop` e na `main`, o push e o início da E7. A questão do nome ficou de fora, por decisão do responsável.
+Situação: **E6 aceita pelo responsável em 08/12/2026** (ver P4.13). Ficam para a próxima decisão a integração na `develop` e na `main`, o push e o início da E7. A questão do nome ficou de fora, por decisão do responsável.
 
 Restrições mantidas:
 - dados fictícios;
@@ -570,3 +570,23 @@ Na primeira tentativa, o E2E de desenvolvimento e o da PWA não rodaram, sem fal
 **Continua pendente:**
 - **Confirmação falada após o envio:** sem teste manual com TalkBack.
 - **Fotos do portal:** a observação sobre elas nas prévias HTTPS ficou registrada em A-06, para conferência na hospedagem antes do piloto.
+
+## P4.13 Aceite final da E6 (responsável, 08/12/2026)
+
+O responsável deu o **aceite final da E6** depois do teste manual no aparelho (TalkBack, instalação e uso sem conexão) e do E2E de P4.12. A autorização cobre só o encerramento documental da etapa.
+
+**Situação das entregas:**
+- Visão geral, relatórios com CSV e PWA estão na `develop`.
+- As correções de fechamento (A-05, B-16, B-18, foco dos formulários embutidos e proteção do reset) estão nas branches locais `feat/e6-a05-acessibilidade` e `feat/e6-b18-intencoes`, aguardando integração.
+
+**Ficam registrados:**
+- **Sem teste manual:** a confirmação falada pelo TalkBack depois de um envio.
+- **Fragilidade do E2E:** o login de `tests/e2e/acessibilidade.spec.ts` espera 5 s pela "Visão geral" e falhou uma vez logo após recriar o stack (P4.12).
+- **Correções sem nova revisão do Codex:** ciclo 3 da B-18 e foco dos formulários embutidos (P4.9 e P4.10), aceitas pelo responsável com os testes apresentados.
+
+**Para a E7, antes do piloto:**
+- **Fotos do portal na hospedagem:** conferir que `APP_PUBLIC_API_URL` aponta para o endereço HTTPS da API (A-06; P4.11).
+- **B-24:** proposta de lançamento do voluntário no Financeiro com a mesma proteção de envio incerto da B-18.
+
+**Para a próxima decisão do responsável:** integração das branches na `develop` e na `main`, push e início da E7. Nada disso foi feito.
+

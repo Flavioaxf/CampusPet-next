@@ -394,6 +394,8 @@ Decisão do responsável (11/12/2026): 120 chamadas de fotos e 60 de logotipo po
   - e2e 56/56;
   - e2e da PWA 6/6.
 - **Situação dos critérios:**
-  - **cobertos:** T02, T03, T04, T05, T06, T08 e T09;
-  - **parciais:** T01, T07, T10, T11, T12 e T13. As lacunas estão listadas na matriz.
+  - **cobertos:** T02, T03, T04, T05, T08 e T09;
+  - **parciais:** T01, T06, T07, T10, T11, T12 e T13. As lacunas estão listadas na matriz.
+- **T06:** a repetição depois de 24 h é requisito de aceite (07 §5).
+- **T11:** os testes manuais da E6 (P4.10 e P4.11) estão vinculados à matriz.
 - **Testes:** nenhum foi alterado nesta parte. Os testes direcionados para as lacunas dependem de autorização do responsável.

@@ -113,7 +113,7 @@ E2E: "gestor cadastra, edita, registra e corrige saúde, envia foto e consulta a
 
 ### T06 — Financeiro (RF-09/10/11)
 
-**Situação:** coberto.
+**Situação:** parcial. Falta o teste da repetição depois de 24 h, que é requisito de aceite.
 
 Evidências (integração `finance.test.ts`):
 - categoria: "categoria inativada depois do envio impede a aprovação…", "voluntário vê só ativas…";
@@ -130,7 +130,7 @@ Também cobrem o critério:
 
 **Saldo inicial:** ausente por decisão, e nenhuma função o aceita.
 
-**Lacuna:** não há teste que repita uma operação financeira depois de passar a janela pública de 24 horas. A chave fica guardada sem prazo na pendência (migração `20261204000500_finance.sql`, "idempotência pela chave da pendência (durável)"), mas o cenário de 07 §5 ainda não está escrito como teste.
+**Lacuna (requisito de aceite):** o texto do T06 em 07 §5 inclui "repetir operação financeira após janela pública de 24 h sem duplicar". O cenário faz parte do critério de aceite, não é cobertura complementar. Reforça isso a restrição do CLAUDE.md: "proteção durável para adoção efetivada e operações financeiras". Hoje não há teste que repita uma operação financeira depois de passar a janela pública de 24 horas. A chave fica guardada sem prazo na pendência (migração `20261204000500_finance.sql`, "idempotência pela chave da pendência (durável)"), mas o cenário de 07 §5 ainda não está escrito como teste.
 
 ### T07 — Aprovações e auditoria (RF-12/13; RN-13/14/15)
 
@@ -188,7 +188,7 @@ Também cobrem o critério:
 - **Bundle sem segredos:** `bundle.test.ts`.
 - **Banco:** pgTAP 01 a 10 (RLS, grants e funções da chave de servidor).
 
-**Lacuna:** "anonimização autorizada sem duplicar PII em auditoria/idempotência" (07 §5). Não há função de anonimização implementada, e nenhum RF a exige diretamente. O critério depende de uma decisão: registrar o cenário como fora do MVP ou implementá-lo.
+**Lacuna:** "anonimização autorizada sem duplicar PII em auditoria/idempotência" (07 §5). Não há função de anonimização implementada. Para esta rodada, ela fica registrada como **funcionalidade ausente, com decisão de escopo pendente** (responsável, 11/12/2026).
 
 ### T11 — Telas, acessibilidade e PWA (RNF-05/06)
 
@@ -205,10 +205,21 @@ Também cobrem o critério:
   - logout sem cache privado;
 - unitários `sw-routing` e `pwa-cache-headers`.
 
+**Testes manuais já feitos pelo responsável** (Android real, 08/12/2026; relatório da E6, docs/15):
+- **P4.10, TalkBack no Chrome** (prévia http 5175, isolado):
+  - **Primeiro teste:** na ficha da Luna, "Comunicar óbito" foi aberto e cancelado em "Cancelar, botão". O TalkBack anunciou "Luna, CampusPet, visualização da web", e não o botão de origem.
+  - **Correção:** o foco dos formulários embutidos foi corrigido (`use-inline-form-focus`).
+  - **Reteste:** aprovado. Ao cancelar, o TalkBack voltou ao botão "Comunicar óbito".
+- **P4.11, instalação e uso sem conexão** (build de produção em HTTPS na rede local, com autoridade de teste instalada no aparelho, Chrome com os avisos de segurança ativos): aprovado.
+  - A página abriu sem o aviso "Sua conexão não é particular".
+  - O app foi instalado sem opções de teste do Chrome e abre em tela própria.
+  - Em modo avião, aberto pelo ícone, mostra a faixa "Sem conexão" e nenhum dado.
+
 **Lacunas:**
-- Instalação em aparelho real e atualização do app instalado.
-- Zoom de 200%.
-- Leitor de tela real: é inspeção manual, fica no roteiro do responsável e na validação com pessoas (A-11).
+- **Confirmação falada pelo TalkBack depois de um envio:** pendente de teste manual (P4.10, P4.11 e P4.13 da E6).
+- **Fonte do sistema do Android e zoom do Chrome:** não há observação registrada no aparelho. A E6 registrou essa verificação como não feita por Claude e deixada no roteiro do responsável (docs/15, P4.2 e P4.8). Nem P4.10, nem P4.11, nem o histórico das conversas trazem o resultado. A cobertura atual é só automática: reflow em 320 px e fonte base de 16, 18 e 20 px em navegador com tela simulada (docs/15, seção 3, Leiaute).
+- **Atualização do app já instalado:** não testada no aparelho. O e2e da PWA cobre a revalidação do service worker.
+- **Validação com pessoas:** pendente (A-11).
 
 ### T12 — Operação (RNF-07/08/09/10)
 
@@ -246,7 +257,7 @@ Também cobrem o critério:
   Todas são permissivas e compatíveis com MIT.
 
 **Lacunas:**
-- **Licença do projeto:** MIT pretendida e não efetivada. Não há arquivo `LICENSE`, e `package.json` está como `private`. Efetivar exige autorização explícita.
+- **Licença do projeto:** MIT pretendida e não efetivada. Não há arquivo `LICENSE`, e `package.json` está como `private`. Fica pendente da confirmação de titularidade e de autorização específica (responsável, 11/12/2026).
 - **Titularidade do reaproveitamento do legado:** registrada no inventário da E0 (09), sem nova conferência nesta etapa.
 - **Licenças das dependências de desenvolvimento:** não fazem parte do que é distribuído e não foram levantadas.
 
@@ -261,12 +272,12 @@ O repositório está público por decisão do responsável, para a avaliação d
 | T03 | coberto (retificação excepcional adiada, A-01, fora de escopo) |
 | T04 | coberto |
 | T05 | coberto; proxy real no piloto (A-08) |
-| T06 | coberto, exceto a repetição depois de 24 h, sem teste escrito |
+| T06 | parcial: a repetição depois de 24 h é requisito de aceite e ainda não tem teste escrito |
 | T07 | parcial: falha da auditoria revertendo o efeito e DELETE na auditoria sem teste |
 | T08 | coberto |
 | T09 | coberto |
 | T10 | parcial: anonimização autorizada não implementada (decisão pendente) |
-| T11 | parcial: instalação real, zoom e leitor de tela são inspeção manual (A-06, A-11) |
+| T11 | parcial: TalkBack (cancelamento), instalação e uso sem conexão aprovados no Android; confirmação falada após o envio e fonte e zoom no aparelho sem registro |
 | T12 | parcial: volume e paginação (A-10); backup e restauração no piloto (A-08) |
 | T13 | parcial: licença MIT não efetivada (depende de autorização) |
 
@@ -277,8 +288,8 @@ O repositório está público por decisão do responsável, para a avaliação d
 4. Expiração natural do token de acesso (T01).
 5. Paginação das listas (A-10, T12).
 
-**Dependem de decisão ou de outro ambiente:**
+**Dependem de decisão ou de outro ambiente (situação em 11/12/2026):**
 - anonimização autorizada (T10);
-- piloto: SMTP, proxy, backup e restauração (A-08, A-09);
+- piloto: e-mail real, proxy, backup e restauração (A-08, A-09), por decisão do responsável;
 - inspeção manual da PWA e validação com pessoas (A-06, A-11);
 - licença (T13).

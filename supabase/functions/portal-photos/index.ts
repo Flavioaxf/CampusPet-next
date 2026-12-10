@@ -12,8 +12,10 @@
 //   gestor. O banco só devolve o caminho se a escolha ainda for pública (mesma versão da
 //   publicação, animal elegível, portal e vitrine ativos); senão a resposta traz `cover: null` e o
 //   portal usa a capa padrão.
+// - Limite de pedidos (B-19): toda chamada conta, antes de ler o corpo, na cota própria de fotos
+//   por endereço (independente do logotipo e do formulário; sem limite global). Excedida, 429.
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
-import { jsonReply, noPersist, preflight, readLimited, serverConfig, UUID_RE } from '../_shared/http.ts';
+import { clientOrigin, jsonReply, noPersist, preflight, readLimited, serverConfig, UUID_RE } from '../_shared/http.ts';
 
 const METHODS = 'POST, OPTIONS';
 const BUCKET = 'animal-photos';
@@ -37,6 +39,23 @@ Deno.serve(async (req) => {
   const reply = (status: number, body: Record<string, unknown>) => jsonReply(origin, METHODS, status, body);
   if (req.method === 'OPTIONS') return preflight(origin, METHODS);
   if (req.method !== 'POST') return reply(405, { error: 'invalid_request' });
+
+  const config = serverConfig();
+  if (!config) {
+    console.error('portal-photos missing configuration');
+    return reply(500, { error: 'unexpected' });
+  }
+  const server = createClient(config.url, config.serviceKey, { auth: noPersist });
+  const address = clientOrigin(req);
+  // Sem endereço do proxy confiável, as chamadas dividem uma cota (C-12): aviso sem dado pessoal,
+  // para a conferência do proxy no piloto (A-08).
+  if (!address) console.warn('portal-photos origin unavailable');
+  const hit = await server.rpc('portal_asset_rate_hit', { p_kind: 'photos', p_origin: address });
+  if (hit.error) {
+    console.error('portal-photos rate limit failure', hit.error.code);
+    return reply(503, { error: 'unavailable' });
+  }
+  if (hit.data !== true) return reply(429, { error: 'rate_limited' });
 
   const raw = await readLimited(req, 8 * 1024);
   if (raw === 'too_large') return reply(413, { error: 'invalid_request' });
@@ -67,12 +86,6 @@ Deno.serve(async (req) => {
     return reply(400, { error: 'invalid_request' });
   }
 
-  const config = serverConfig();
-  if (!config) {
-    console.error('portal-photos missing configuration');
-    return reply(500, { error: 'unexpected' });
-  }
-  const server = createClient(config.url, config.serviceKey, { auth: noPersist });
   if (cover) return coverReply(server, publicApiBase(config.url), reply);
   const args = { p_publication_ids: ids, p_all: all };
 

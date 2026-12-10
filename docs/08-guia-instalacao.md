@@ -101,6 +101,25 @@ Verificados em 05/12/2026 no mesmo ambiente de §2.1, somente no stack local.
   docker exec supabase_db_campuspet-next psql -U postgres -c "update app_private.public_rate_limit_rules set max_hits = 10 where scope = 'origin';"
   ```
 
+- Limite das fotos do portal e do logotipo público (E7, B-19): 120 chamadas a `portal-photos` e 60 a `institution-brand?audience=public` por endereço a cada 600 s (regras `photos_origin` e `logo_origin` da mesma tabela).
+  - As contagens são independentes entre si e do formulário, e não há limite global nessas duas funções.
+  - Toda chamada conta, inclusive pedido inválido. A leitura do logotipo pela equipe (`audience=staff`) não entra na cota.
+  - Excedida a cota, a função responde 429. O portal continua navegável: os cards e a capa aparecem sem foto, e o cabeçalho sem o logotipo.
+  - Se a contagem falhar no banco, a função responde 503.
+  - Para ajustar no stack local:
+
+  ```powershell
+  docker exec supabase_db_campuspet-next psql -U postgres -c "update app_private.public_rate_limit_rules set max_hits = 120 where scope = 'photos_origin';"
+  ```
+
+  - Sem endereço informado pelo proxy, as chamadas dividem uma cota para as fotos e outra para o logotipo (decisão do responsável, 11/12/2026). As funções registram um aviso sem dado pessoal (`origin unavailable`).
+  - No piloto (A-08), com autorização própria, conferir:
+    - se o endereço recebido pelo proxy é o do visitante;
+    - com que frequência ele vem ausente;
+    - se visitantes no Wi-Fi da instituição recebem 429 durante o uso normal.
+
+    Com isso se decide se os valores precisam subir.
+
 - Fuso institucional: definido em Configurações (padrão `America/Fortaleza`, 03 RN-12). Substitui o fuso provisório `America/Sao_Paulo` em todas as validações de data.
 - O portal nasce **desligado**: todas as seções públicas começam desativadas, e o gestor as liga em Configurações → Seções públicas.
 

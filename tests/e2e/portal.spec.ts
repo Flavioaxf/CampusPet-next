@@ -145,6 +145,53 @@ test('visitante sem conta filtra a vitrine, abre o perfil e envia interesse', as
   await expect(page.getByText('Saldo das movimentações registradas')).toBeVisible();
 });
 
+test('portal continua navegável quando fotos e logotipo recebem 429 (B-19)', async ({ page }) => {
+  // Logotipo cadastrado, para o portal pedir a versão pública.
+  const { session } = await signedInClient(env, managerEmail(), managerPassword());
+  const form = new FormData();
+  form.set('file', new Blob([Buffer.from(makePng(32, 32))], { type: 'image/png' }), 'logo');
+  const up = await fetch(`${env.apiUrl}/functions/v1/institution-brand`, {
+    method: 'POST',
+    headers: { apikey: env.publishableKey, Authorization: `Bearer ${session.access_token}` },
+    body: form,
+  });
+  expect(up.status).toBe(200);
+
+  // As duas funções respondem como quando a cota do endereço se esgota.
+  const limited = { status: 429, contentType: 'application/json', body: JSON.stringify({ error: 'rate_limited' }) };
+  let photoCalls = 0;
+  let logoCalls = 0;
+  await page.route('**/functions/v1/portal-photos', (route) => {
+    photoCalls += 1;
+    return route.fulfill(limited);
+  });
+  await page.route('**/functions/v1/institution-brand?audience=public', (route) => {
+    logoCalls += 1;
+    return route.fulfill(limited);
+  });
+
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: institution, level: 1 })).toBeVisible();
+  await expect(page.locator('header img')).toHaveCount(0);
+  await page.getByRole('navigation', { name: 'Navegação do portal' }).getByRole('link', { name: 'Adoção' }).click();
+  await page.getByRole('link', { name: 'Ver todos os animais' }).click();
+  await expect(page.getByRole('heading', { name: 'Animais para adoção' })).toBeVisible();
+  const card = page.getByRole('link', { name: new RegExp(animalName) });
+  await expect(card).toBeVisible();
+  await expect(card.getByRole('img', { name: `Foto de ${animalName}` })).toHaveCount(0);
+  await card.click();
+  await expect(page.getByRole('heading', { name: animalName })).toBeVisible();
+  await expect(page.getByText('Gatinha brincalhona (descrição fictícia).')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Enviar interesse' })).toBeVisible();
+  await page
+    .getByRole('navigation', { name: 'Navegação do portal' })
+    .getByRole('link', { name: 'Transparência' })
+    .click();
+  await expect(page.getByRole('heading', { name: 'Transparência', level: 2 })).toBeFocused();
+  expect(photoCalls).toBeGreaterThan(0);
+  expect(logoCalls).toBeGreaterThan(0);
+});
+
 test('equipe recebe a solicitação; portal desligado retira as seções públicas', async ({ page, browser }) => {
   await login(page);
   await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Adoções' }).click();

@@ -403,7 +403,7 @@ Decisão do responsável (10/12/2026): 120 chamadas de fotos e 60 de logotipo po
 - **Ajustes pedidos pelo responsável (10/12/2026), antes da publicação:**
   - T11 vinculado aos testes manuais P4.10 e P4.11 da E6, com o que foi observado no Android;
   - a confirmação falada depois do envio segue pendente de teste manual;
-  - a observação sobre fonte do sistema e zoom do Chrome não está registrada no relatório da E6 nem nas conversas, e foi pedida ao responsável;
+  - relato do responsável sobre fonte do sistema e zoom do Chrome no Android registrado na matriz (T11);
   - T06: a repetição depois de 24 h é requisito de aceite.
 
 # Parte 8 — Testes das lacunas de aceite (branch `test/e7-lacunas-aceite`)
@@ -467,3 +467,15 @@ Decisão do responsável (10/12/2026): 120 chamadas de fotos e 60 de logotipo po
   - Correção: a limpeza fica registrada antes do envio e tenta desvincular e apagar o arquivo em etapas independentes.
   - A integração passou com a correção, e o bucket ficou vazio.
 - **Descartados:** nenhum.
+
+## P8.5 Decisões do responsável (10/12/2026)
+
+- **Correção do ciclo 3 aceita**, com a ressalva de que ficou sem nova revisão do Codex.
+- **Teste lento de expiração:** passou em execução separada (`RUN_SLOW_TOKEN_EXPIRY=1`, 969 s). Ele não faz parte da bateria nem do CI.
+- **Timeouts intermitentes da integração:** a causa continua em aberto.
+- **Publicação:** autorizados o push desta branch e o PR para a develop, depois da integração da branch de documentação.
+- **B-26:** correção autorizada em PR separado.
+- **Mantidos para esta rodada:**
+  - T10: funcionalidade ausente, com decisão de escopo pendente;
+  - T13: aguardando a confirmação de titularidade e a autorização específica para a MIT;
+  - e-mail real, proxy, backup e restauração: no piloto.

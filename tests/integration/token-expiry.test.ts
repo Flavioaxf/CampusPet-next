@@ -73,13 +73,18 @@ describe('expiração natural do token de acesso (T01)', () => {
     },
   );
 
-  // Falha de produto registrada (E7, docs/17 T01), sem correção nesta rodada: `institution-brand`
-  // dispensa a verificação de JWT no gateway (atende também o logotipo público) e não mapeia a
-  // recusa do PostgREST (PGRST303) — responde 500 em vez de 401. O acesso continua negado.
-  describe.runIf(Boolean(env.jwtSecret))('institution-brand (logotipo da equipe)', () => {
+  // B-26 (E7): `institution-brand` dispensa a verificação de JWT no gateway (atende também o logotipo
+  // público) e respondia 500 quando o PostgREST recusava a sessão. Regressão: sessão vencida ou
+  // inválida recebe 401 nas operações da equipe; sessão válida funciona; o visitante vê o logotipo
+  // quando o portal permite.
+  describe.runIf(Boolean(env.jwtSecret))('institution-brand (B-26)', () => {
     let token = '';
     let now = 0;
-    let client: Awaited<ReturnType<typeof signedInClient>>['client'] | null = null;
+    let uploadStatus = 0;
+    let portalWas = '';
+    let previousLogo = '';
+    let objectsBefore = 0;
+    let previousRow = '';
     let objectPath = '';
     const currentLogoPath = () => {
       try {
@@ -88,48 +93,135 @@ describe('expiração natural do token de acesso (T01)', () => {
         return '';
       }
     };
+    const upload = (bearer: string) => {
+      const form = new FormData();
+      form.set('file', new Blob([Buffer.from(makePng(8, 8))], { type: 'image/png' }), 'logotipo.png');
+      return fetch(`${env.apiUrl}/functions/v1/institution-brand`, {
+        method: 'POST',
+        headers: { apikey: env.publishableKey, Authorization: `Bearer ${bearer}` },
+        body: form,
+      });
+    };
+    const publicLogo = (bearer?: string) =>
+      fetch(`${env.apiUrl}/functions/v1/institution-brand?audience=public`, {
+        headers: { apikey: env.publishableKey, ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}) },
+      });
+    const expired = () => resign(token, { iat: now - 1000, exp: now - 60 });
+    const bucketCount = () => localSql(`select count(*) from storage.objects where bucket_id = 'institution-brand'`);
 
     beforeAll(async () => {
       const signed = await signedInClient(env, managerCreds.email, managerCreds.password);
-      client = signed.client;
       token = signed.session.access_token;
       now = Math.floor(Date.now() / 1000);
-      const form = new FormData();
-      form.set('file', new Blob([Buffer.from(makePng(8, 8))], { type: 'image/png' }), 'logotipo.png');
-      const res = await fetch(`${env.apiUrl}/functions/v1/institution-brand`, {
-        method: 'POST',
-        headers: { apikey: env.publishableKey, Authorization: `Bearer ${token}` },
-        body: form,
-      });
-      objectPath = currentLogoPath();
-      expect(res.status).toBe(200);
+      portalWas = localSql('select portal_enabled from app_private.institution_settings where id = 1');
+      // Vínculo anterior (de outro arquivo de teste, se houver) guardado para ser restaurado: a
+      // fixture só se torna dona de um caminho NOVO, e a limpeza nunca apaga um objeto anterior.
+      previousLogo = localSql(`select coalesce(logo_path, '') from app_private.institution_settings where id = 1`);
+      previousRow = localSql(`select row_to_json(s)::text from (select logo_path, logo_mime, logo_updated_at
+                                from app_private.institution_settings where id = 1) s`);
+      objectsBefore = Number(bucketCount());
+      const res = await upload(token);
+      uploadStatus = res.status;
+      const created = currentLogoPath();
+      if (created !== '' && created !== previousLogo) objectPath = created;
       expect(objectPath).not.toBe('');
+      expect(Number(bucketCount())).toBe(objectsBefore + 1);
     });
 
-    // Limpeza registrada antes do envio: desvincula e apaga o objeto em etapas independentes
-    // (uma falha não impede a outra) e só depois confere os dois resultados.
+    // Limpeza: desvincula e apaga o objeto em etapas independentes (uma falha não impede a outra),
+    // restaura o portal e só depois confere os resultados.
     afterAll(async () => {
-      const path = objectPath || currentLogoPath();
-      const unlink = client ? await client.rpc('institution_logo_remove') : { error: null };
-      const removed = path
-        ? await adminClient(env).storage.from('institution-brand').remove([path])
-        : { data: [], error: null };
-      expect(unlink.error).toBeNull();
-      expect(removed.error).toBeNull();
-      if (path) expect(removed.data).toHaveLength(1);
+      try {
+        // Restaura exatamente o vínculo anterior (ou nenhum) e apaga só o objeto desta fixture.
+        if (previousRow) {
+          localSql(`update app_private.institution_settings s set logo_path = p.logo_path, logo_mime = p.logo_mime,
+                      logo_updated_at = p.logo_updated_at
+                    from json_populate_record(null::app_private.institution_settings, '${previousRow.replaceAll("'", "''")}'::json) p
+                    where s.id = 1`);
+        }
+        const removed = objectPath
+          ? await adminClient(env).storage.from('institution-brand').remove([objectPath])
+          : { data: [], error: null };
+        expect(removed.error).toBeNull();
+        if (objectPath) expect(removed.data).toHaveLength(1);
+        expect(currentLogoPath()).toBe(previousLogo);
+      } finally {
+        if (portalWas) {
+          localSql(`update app_private.institution_settings set portal_enabled = ${portalWas === 't'} where id = 1`);
+        }
+      }
     });
 
-    it('controle: com token válido a rota devolve o logotipo', async () => {
+    it('sessão válida: envia e lê o logotipo da equipe', async () => {
+      expect(uploadStatus).toBe(200);
+      expect(await brandStaff(token)).toBe(200);
       expect(await brandStaff(resign(token, { iat: now - 60, exp: now + 600 }))).toBe(200);
     });
 
-    it('falha conhecida: com token vencido a rota recusa, mas com 500 (não 401)', async () => {
-      expect(await brandStaff(resign(token, { iat: now - 1000, exp: now - 60 }))).toBe(500);
+    it('token vencido ou inválido recebe 401 na leitura da equipe', async () => {
+      const headers = { apikey: env.publishableKey, Authorization: `Bearer ${expired()}` };
+      const res = await fetch(`${env.apiUrl}/functions/v1/institution-brand?audience=staff`, { headers });
+      expect(res.status).toBe(401);
+      expect(await res.json()).toEqual({ error: 'not_authenticated' });
+      expect(await brandStaff('abc.def.ghi')).toBe(401);
+      // Assinatura de outra chave: recusada pelo PostgREST como inválida (PGRST301).
+      const [head, body] = token.split('.');
+      expect(await brandStaff(`${head}.${body}.assinatura-invalida`)).toBe(401);
     });
 
-    // Requisito: 401. `it.fails` passa enquanto a falha existir e avisa quando ela for corrigida.
-    it.fails('requisito: com token vencido a rota responde 401', async () => {
-      expect(await brandStaff(resign(token, { iat: now - 1000, exp: now - 60 }))).toBe(401);
+    it('token vencido ou inválido recebe 401 no envio, e o logotipo não muda', async () => {
+      for (const bearer of [expired(), 'abc.def.ghi']) {
+        const res = await upload(bearer);
+        expect(res.status).toBe(401);
+        expect(await res.json()).toEqual({ error: 'not_authenticated' });
+      }
+      expect(currentLogoPath()).toBe(objectPath);
+      expect(Number(bucketCount())).toBe(objectsBefore + 1); // nenhum objeto novo ficou no bucket
+    });
+
+    it('sessão recusada no registro, depois do envio do arquivo: 401 e o objeto novo é removido', async () => {
+      // A recusa da sessão só no registro (token vencido entre a verificação e o registro) não é
+      // reproduzível de forma determinística pelo gateway. Um gatilho temporário, só no isolado e só
+      // durante este teste, faz o PostgREST responder ao `institution_logo_set` exatamente como na
+      // sessão vencida (PGRST303, 401), depois de a verificação e o envio ao Storage terem passado.
+      let res: Response;
+      try {
+        // Instalação atômica: função, permissão e gatilho entram juntos ou nada entra.
+        localSql(`begin;
+                  create function app_private.e7_b26_reject_session() returns trigger language plpgsql as $f$
+                  begin
+                    raise sqlstate 'PGRST' using message = '{"code":"PGRST303","message":"JWT expired"}',
+                      detail = '{"status":401,"headers":{}}';
+                  end $f$;
+                  grant execute on function app_private.e7_b26_reject_session() to app_api_owner;
+                  create trigger e7_b26_reject_session before update of logo_path on app_private.institution_settings
+                    for each row when (new.logo_path is distinct from old.logo_path)
+                    execute function app_private.e7_b26_reject_session();
+                  commit;`);
+        res = await upload(token);
+      } finally {
+        localSql(`drop trigger if exists e7_b26_reject_session on app_private.institution_settings;
+                  drop function if exists app_private.e7_b26_reject_session();`);
+        expect(
+          localSql(`select (select count(*) from pg_trigger where tgname = 'e7_b26_reject_session')
+                         + (select count(*) from pg_proc where proname = 'e7_b26_reject_session')`),
+        ).toBe('0');
+      }
+      expect(res.status).toBe(401);
+      expect(await res.json()).toEqual({ error: 'not_authenticated' });
+      expect(currentLogoPath()).toBe(objectPath);
+      expect(Number(bucketCount())).toBe(objectsBefore + 1); // o arquivo enviado nesta chamada foi removido
+    });
+
+    it('visitante vê o logotipo só quando o portal permite, mesmo com sessão vencida no navegador', async () => {
+      localSql('update app_private.institution_settings set portal_enabled = false where id = 1');
+      expect((await publicLogo()).status).toBe(404);
+      expect((await publicLogo(expired())).status).toBe(404);
+      localSql('update app_private.institution_settings set portal_enabled = true where id = 1');
+      const visitor = await publicLogo();
+      expect(visitor.status).toBe(200);
+      expect(visitor.headers.get('content-type')).toBe('image/png');
+      expect((await publicLogo(expired())).status).toBe(200);
     });
   });
 

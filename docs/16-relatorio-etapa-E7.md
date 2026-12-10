@@ -479,3 +479,30 @@ Decisão do responsável (10/12/2026): 120 chamadas de fotos e 60 de logotipo po
   - T10: funcionalidade ausente, com decisão de escopo pendente;
   - T13: aguardando a confirmação de titularidade e a autorização específica para a MIT;
   - e-mail real, proxy, backup e restauração: no piloto.
+
+# Parte 9 — Correção da B-26 (branch `fix/b26-institution-brand`)
+
+- **Autorização:** dada pelo responsável em 10/12/2026, em PR separado.
+- **Correção** (`supabase/functions/institution-brand/index.ts` e o novo `_shared/session.ts`):
+  - chamadas com a sessão do usuário (`institution_logo_staff`, `institution_logo_check`, `institution_logo_set`): a recusa da sessão pelo PostgREST (`PGRST301`, `PGRST302`, `PGRST303`) vira 401 `not_authenticated`;
+  - leitura pública com a credencial do servidor (`portal_logo`): mantém 5xx e registro no log;
+  - sessão recusada no registro, depois do envio ao Storage: o arquivo novo é removido.
+- **Testes:**
+  - a falha esperada (`it.fails`) foi trocada por verificações de regressão em `token-expiry.test.ts`, bloco "institution-brand (B-26)";
+  - unidade `session-rejection.test.ts`: reconhecimento dos códigos de sessão recusada.
+- **Execuções (isolado; demonstração intacta):**
+  - unidade 374/374;
+  - integração 141 aprovados e 1 pulado (o teste lento);
+  - build e lint sem erros.
+- **Testes de mutação** (função alterada só no isolado, com o runtime de funções reiniciado):
+  - sem o mapeamento para 401, os dois testes de 401 falham;
+  - sem a remoção do arquivo, o teste do registro recusado falha.
+- **Observação:** o runtime de funções local mantém a versão anterior em cache. Sem reiniciá-lo, a primeira mutação não teve efeito.
+- **Ciclos do Codex:**
+  - **Ciclo 1:** 3 apontamentos, corrigidos.
+    - O 401 se aplicava também à credencial do servidor.
+    - O arquivo ficava órfão quando a sessão era recusada no registro.
+    - A limpeza do teste podia apagar um logotipo anterior.
+  - **Ciclo 2:** 1 apontamento, corrigido. A unidade da compensação não provava o comportamento da função. Ela foi trocada por um teste do fluxo real, com um gatilho temporário no isolado.
+  - **Ciclo 3:** 1 apontamento, corrigido **sem nova revisão**, porque o limite de ciclos foi atingido. A instalação do gatilho temporário passou a ser atômica e a ficar dentro do bloco de limpeza, que confere a remoção.
+- **Limite:** as funções de fotos e de comprovantes não foram alteradas. A recusa da sessão no registro, depois do envio, continua tratada nelas como resultado ambíguo, e o arquivo fica para a limpeza de órfãos.

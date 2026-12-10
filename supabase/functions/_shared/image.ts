@@ -638,10 +638,14 @@ function skipScan(b: Uint8Array, offset: number): number {
 class BitReader {
   private bits = 0;
   private count = 0;
-  constructor(
-    private readonly b: Uint8Array,
-    public pos: number,
-  ) {}
+  // Campos declarados à parte (sem propriedades de parâmetro), para o Node carregar este arquivo
+  // direto do TypeScript na avaliação de arquivos armazenados (B-21).
+  private readonly b: Uint8Array;
+  public pos: number;
+  constructor(b: Uint8Array, pos: number) {
+    this.b = b;
+    this.pos = pos;
+  }
 
   bit(): number {
     if (this.count === 0) {

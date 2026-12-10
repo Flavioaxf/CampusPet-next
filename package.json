@@ -26,6 +26,7 @@
     "db:types": "supabase gen types typescript --local --schema public > src/types/database.ts",
     "admin:bootstrap": "node scripts/admin/bootstrap-manager.mjs",
     "admin:storage-cleanup": "node scripts/admin/storage-cleanup.mjs",
+    "admin:storage-audit": "node scripts/admin/storage-audit.mjs",
     "demo:seed": "node scripts/demo/seed-demo.mjs"
   },
   "dependencies": {

@@ -25,6 +25,7 @@
     "db:reset": "supabase db reset --local",
     "db:types": "supabase gen types typescript --local --schema public > src/types/database.ts",
     "admin:bootstrap": "node scripts/admin/bootstrap-manager.mjs",
+    "admin:storage-cleanup": "node scripts/admin/storage-cleanup.mjs",
     "demo:seed": "node scripts/demo/seed-demo.mjs"
   },
   "dependencies": {

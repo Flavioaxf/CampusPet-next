@@ -10,7 +10,7 @@ describe('auditoria legível (B-03)', () => {
   it('toda ação e todo tipo de registro gravados pelo banco têm rótulo em português', () => {
     const actions = new Set<string>();
     const pattern =
-      /'((?:team|animal|animal_photo|health_event|approval|adoption|adoption_request|portal|publication|financial_entry|financial_category|financial_attachment|institution_settings|portal_appearance)\.[a-z_]+)'/g;
+      /'((?:team|animal|animal_photo|health_event|approval|adoption|adoption_request|portal|publication|financial_entry|financial_category|financial_attachment|institution_settings|portal_appearance|storage_cleanup)\.[a-z_]+)'/g;
     for (const m of migrations.matchAll(pattern)) actions.add(m[1]!);
     expect(actions.size).toBeGreaterThan(20);
     expect([...actions].filter((a) => !ACTION_LABEL[a])).toEqual([]);
@@ -61,5 +61,20 @@ describe('auditoria legível (B-03)', () => {
     expect(describeChanges('animal_photo.added', { animal_id: 'x', mime_type: 'image/jpeg', size_bytes: 40153 })).toBe(
       'Formato: JPEG · Tamanho: 39 KB',
     );
+  });
+
+  it('limpeza de arquivos (A-07): carência e contagens legíveis, sem JSON', () => {
+    expect(describeChanges('storage_cleanup.planned', { grace_hours: 168, groups: [{}, {}] })).toBe(
+      'Carência (horas): 168 · Grupos de arquivos: 2',
+    );
+    const text = describeChanges('storage_cleanup.executed', {
+      counts: { removed: 3, skipped: 1, failed: 1 },
+      complete: false,
+    });
+    expect(text).toBe('Arquivos: 3 removidos, 1 mantidos, 1 com falha · Concluída: não');
+    expect(describeChanges('storage_cleanup.claimed', { claimed: 4, skipped: 2 })).toBe(
+      'Reservados para remoção: 4 · Mantidos: 2',
+    );
+    expect(text).not.toContain('{');
   });
 });

@@ -181,3 +181,85 @@ Branch `feat/e7-b12-b13`, criada a partir da `develop` (`001fc35`). Mesmas restr
 
 - **Ocorrência:** tempo esgotado no teste de concorrência do portal, na rodada completa, com a máquina com pouca memória livre. A hipótese é a carga. O mesmo arquivo passou isoladamente.
 - **Efeito da B-12 numa instalação existente:** quem tiver só `TEAM_ADMIN_ALLOWED_ORIGINS` configurada precisa renomeá-la. Ainda não há ambiente configurado fora do local.
+
+# Parte 4: A-07 e C-08, limpeza de arquivos órfãos (10/12/2026)
+
+Branch `feat/e7-a07-orfaos`, criada a partir da `develop` (`c29f0eb`). Mesmas restrições das partes anteriores: só dados fictícios, testes só no Supabase isolado, demonstração conferida antes e depois de cada execução destrutiva e intacta em todas, nenhum acesso remoto.
+
+## P4.1 O que mudou
+
+- **Migração `20261210000100_storage_cleanup.sql`:**
+  - **Registro da limpeza:** planos e itens em tabelas técnicas, sem dado pessoal, com RLS e sem acesso dos papéis da API. Nada é apagado delas.
+  - **Funções do operador:** simular, listar em páginas, reservar em lotes, tentar de novo, relatar e encerrar. Só a chave de servidor executa.
+  - **O que é órfão** (docs/08 §5.1):
+    - foto sem registro;
+    - comprovante sem registro, ou nunca vinculado e não citado por nenhuma pendência (C-08);
+    - qualquer objeto da marca que não seja o logotipo atual.
+  - **Corrida com envios:** trava por caminho compartilhada com o registro de foto, comprovante e logotipo. O caminho reservado é recusado pelo registro, e o comprovante reservado não pode ser vinculado nem citado.
+  - **Funções substituídas:** as três de registro e a validação dos comprovantes. O corpo é o mesmo, só com a trava e a recusa acrescentadas.
+- **Script do operador:** `scripts/admin/storage-cleanup.mjs` (`npm run admin:storage-cleanup`), com a biblioteca `storage-cleanup-lib.mjs`.
+  - A simulação não remove nada.
+  - A execução exige `--confirm` e remove pela API do Storage, nunca por DELETE direto.
+- **Auditoria:** registra a simulação, cada reserva e cada encerramento, com rótulos em português na tela de Auditoria.
+- **Guia de instalação:** nova §5.1 e acréscimo na §2.8.
+
+## P4.2 Testes executados (Supabase isolado)
+
+- **pgTAP:** 374/374, com 48 casos novos em `09_storage_cleanup`.
+- **Unitários:** 365/365.
+- **Integração:** 122/122, com 7 casos novos em `storage-cleanup.test.ts`:
+  - remoção real pela API do Storage;
+  - plano com 1.005 itens;
+  - execução interrompida;
+  - lote só de itens mantidos;
+  - duas sessões travando em ordens inversas;
+  - plano vencido com um executor anterior parado.
+
+  O caso das ordens inversas falha com a ordem antiga das travas; isso foi conferido.
+- **Comandos do operador:** simulação, recusa sem `--confirm`, recusa de carência inválida e execução, rodados no stack isolado.
+- **Lint e tipos:** sem erros.
+- **Ocorrência:** numa rodada intermediária, com o código do ciclo 1, o teste de envios simultâneos do portal esgotou o tempo de novo (o mesmo da Parte 3). As rodadas seguintes passaram.
+
+## P4.3 Revisão independente (Codex, `adversarial-review`): 3 de 3 ciclos
+
+- **Ciclo 1:** três apontamentos, todos corrigidos.
+  - **Grave:** limite de 1.000 linhas da API na listagem e na execução. Corrigido com paginação e lotes.
+  - **Médio:** execução sem auditoria se o processo caísse. Corrigido com auditoria na reserva e retomada.
+  - **Médio:** ordem de travas diferente da dos envios financeiros. Corrigido com ordem crescente por id do comprovante.
+- **Ciclo 2:** três apontamentos médios, todos corrigidos.
+  - Lote só de itens mantidos encerrava a execução cedo.
+  - Registro concorrente podia mudar a ordem das travas.
+  - Retomada após o vencimento do plano.
+- **Ciclo 3:** dois apontamentos, corrigidos **sem nova revisão** (limite atingido).
+  - **Grave:** liberar reservas de plano vencido podia deixar um executor parado apagar um arquivo que voltou a ser referenciado. Correção: reservas nunca são liberadas. Seguem bloqueadas e removíveis, e o vencimento só impede reservas novas.
+  - **Médio:** planos sobrepostos podiam travar caminhos em ordens diferentes. Correção: uma reserva por vez em toda a instalação (trava global).
+
+## P4.4 Para decisão do responsável
+
+- **Correções do ciclo 3 sem revisão do Codex:** o ciclo 3 foi o último. Pela regra de colaboração, a etapa só se encerra com decisão do responsável.
+- **Divergência entre os ciclos 2 e 3:**
+  - **Ciclo 2:** pediu que um plano vencido não removesse mais nada sem nova aprovação.
+  - **Ciclo 3:** mostrou que liberar as reservas, como resultado disso, pode apagar um arquivo referenciado.
+  - **Prevaleceu a segurança dos dados:** itens já reservados dentro do prazo, depois de revalidados, seguem para remoção mesmo após as 24 h. Ninguém pôde referenciá-los desde a reserva. Só itens ainda não reservados exigem nova simulação.
+- **Propostas técnicas para validação:**
+  - **Carência:** de 24 a 8.760 h, com padrão de 168 h (7 dias).
+  - **Validade do plano:** 24 h para reservar.
+  - **Comprovantes de pendências recusadas ou canceladas:** são mantidos, por fazerem parte do histórico.
+  - **Agendamento:** manual, aceito pelo 08 §5.
+- **Pendências do T12:** teste no piloto com backup e restauração, que depende da autorização própria do piloto.
+
+## P4.5 Decisões do responsável (10/12/2026) e acréscimo pedido
+
+- **Correções do ciclo 3 aceitas** (commit `a16a8bb`), com o registro de que ficaram sem nova revisão independente.
+- **Aprovados:**
+  - carência padrão de 7 dias, ajustável;
+  - validade de 24 h para novas reservas;
+  - preservação dos comprovantes de propostas recusadas ou canceladas.
+- **Pedido: retomada após o vencimento coberta por teste.** Cobertura no pgTAP `09_storage_cleanup`, seção 7b, e na integração (`storage-cleanup.test.ts`, caso "plano vence com um executor anterior parado"):
+  - arquivo com reserva válida e sem vínculo é processado;
+  - item ainda não reservado fica de fora e só volta numa nova simulação.
+- **Lacuna encontrada e corrigida: reserva com referência.** Um item reservado com referência ainda seria removido sem nova conferência.
+  - **Correção:** todo item reservado, de plano válido ou vencido, é conferido de novo antes de ir à remoção (`storage_path_referenced`). Com referência, o arquivo é preservado, continua bloqueado, fica registrado como falha por referência (`reference_found`) e a preservação é auditada.
+  - **Testes:** 6 casos novos no pgTAP (380/380 no total). Unitários 365/365 e integração 122/122, no isolado.
+  - **Revisão:** este acréscimo também não passou por revisão do Codex, cujo limite de ciclos já tinha sido atingido.
+- **Piloto:** a execução da limpeza fica para autorização própria, com simulação conferida e restauração testada dos arquivos e de seus vínculos.

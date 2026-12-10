@@ -112,7 +112,7 @@ Verificados em 05/12/2026 no mesmo ambiente de §2.1, somente no stack local.
   docker exec supabase_db_campuspet-next psql -U postgres -c "update app_private.public_rate_limit_rules set max_hits = 120 where scope = 'photos_origin';"
   ```
 
-  - Sem endereço informado pelo proxy, as chamadas dividem uma cota para as fotos e outra para o logotipo (decisão do responsável, 11/12/2026). As funções registram um aviso sem dado pessoal (`origin unavailable`).
+  - Sem endereço informado pelo proxy, as chamadas dividem uma cota para as fotos e outra para o logotipo (decisão do responsável, 10/12/2026). As funções registram um aviso sem dado pessoal (`origin unavailable`).
   - No piloto (A-08), com autorização própria, conferir:
     - se o endereço recebido pelo proxy é o do visitante;
     - com que frequência ele vem ausente;

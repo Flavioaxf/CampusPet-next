@@ -1,6 +1,6 @@
 # 17 — Conferência dos critérios de aceite T01–T13 (E7)
 
-Documento de trabalho da E7. A conferência foi autorizada pelo responsável em 11/12/2026.
+Documento de trabalho da E7. A conferência foi autorizada pelo responsável em 10/12/2026.
 
 ## 1. Como foi feita
 
@@ -16,7 +16,7 @@ Documento de trabalho da E7. A conferência foi autorizada pelo responsável em 
 
 ## 2. Baterias executadas
 
-Rodada de 11/12/2026, no commit `98e0d69`:
+Rodada de 10/12/2026, no commit `98e0d69`:
 
 | Bateria | Resultado |
 |---|---|
@@ -188,7 +188,7 @@ Também cobrem o critério:
 - **Bundle sem segredos:** `bundle.test.ts`.
 - **Banco:** pgTAP 01 a 10 (RLS, grants e funções da chave de servidor).
 
-**Lacuna:** "anonimização autorizada sem duplicar PII em auditoria/idempotência" (07 §5). Não há função de anonimização implementada. Para esta rodada, ela fica registrada como **funcionalidade ausente, com decisão de escopo pendente** (responsável, 11/12/2026).
+**Lacuna:** "anonimização autorizada sem duplicar PII em auditoria/idempotência" (07 §5). Não há função de anonimização implementada. Para esta rodada, ela fica registrada como **funcionalidade ausente, com decisão de escopo pendente** (responsável, 10/12/2026).
 
 ### T11 — Telas, acessibilidade e PWA (RNF-05/06)
 
@@ -214,10 +214,14 @@ Também cobrem o critério:
   - A página abriu sem o aviso "Sua conexão não é particular".
   - O app foi instalado sem opções de teste do Chrome e abre em tela própria.
   - Em modo avião, aberto pelo ícone, mostra a faixa "Sem conexão" e nenhum dado.
+- **Fonte do sistema e zoom do Chrome** (Android real; relato do responsável registrado em 10/12/2026, com as palavras dele): "Aumentei o tamanho da fonte nas configurações do celular e não percebi mudança dentro do CampusPet. Com o zoom do Chrome em 150%, as letras e os números da Visão geral aumentaram. Consegui abrir o menu e trocar o mês do resumo."
+  - **Zoom do Chrome em 150%:** aprovado. O conteúdo ampliou, e o menu e o seletor de mês continuaram utilizáveis.
+  - **Fonte do sistema:** não teve efeito perceptível dentro do app. A causa não foi investigada (configuração do Chrome no aparelho ou comportamento da página). Registrado como observação, sem conclusão de defeito.
 
 **Lacunas:**
 - **Confirmação falada pelo TalkBack depois de um envio:** pendente de teste manual (P4.10, P4.11 e P4.13 da E6).
-- **Fonte do sistema do Android e zoom do Chrome:** não há observação registrada no aparelho. A E6 registrou essa verificação como não feita por Claude e deixada no roteiro do responsável (docs/15, P4.2 e P4.8). Nem P4.10, nem P4.11, nem o histórico das conversas trazem o resultado. A cobertura atual é só automática: reflow em 320 px e fonte base de 16, 18 e 20 px em navegador com tela simulada (docs/15, seção 3, Leiaute).
+- **Zoom de 200%:** o teste no aparelho foi feito a 150%. A cobertura automática é de reflow em 320 px e de fonte base de 16, 18 e 20 px em navegador com tela simulada (docs/15, seção 3, Leiaute).
+- **Fonte do sistema sem efeito no app:** observação em aberto, sem investigação.
 - **Atualização do app já instalado:** não testada no aparelho. O e2e da PWA cobre a revalidação do service worker.
 - **Validação com pessoas:** pendente (A-11).
 
@@ -257,7 +261,7 @@ Também cobrem o critério:
   Todas são permissivas e compatíveis com MIT.
 
 **Lacunas:**
-- **Licença do projeto:** MIT pretendida e não efetivada. Não há arquivo `LICENSE`, e `package.json` está como `private`. Fica pendente da confirmação de titularidade e de autorização específica (responsável, 11/12/2026).
+- **Licença do projeto:** MIT pretendida e não efetivada. Não há arquivo `LICENSE`, e `package.json` está como `private`. Fica pendente da confirmação de titularidade e de autorização específica (responsável, 10/12/2026).
 - **Titularidade do reaproveitamento do legado:** registrada no inventário da E0 (09), sem nova conferência nesta etapa.
 - **Licenças das dependências de desenvolvimento:** não fazem parte do que é distribuído e não foram levantadas.
 
@@ -277,7 +281,7 @@ O repositório está público por decisão do responsável, para a avaliação d
 | T08 | coberto |
 | T09 | coberto |
 | T10 | parcial: anonimização autorizada não implementada (decisão pendente) |
-| T11 | parcial: TalkBack (cancelamento), instalação e uso sem conexão aprovados no Android; confirmação falada após o envio e fonte e zoom no aparelho sem registro |
+| T11 | parcial: no Android, aprovados o retorno do foco ao cancelar (TalkBack), a instalação, o uso sem conexão e o zoom do Chrome em 150%; a fonte do sistema não teve efeito perceptível; a confirmação falada após o envio segue sem teste manual |
 | T12 | parcial: volume e paginação (A-10); backup e restauração no piloto (A-08) |
 | T13 | parcial: licença MIT não efetivada (depende de autorização) |
 
@@ -288,7 +292,7 @@ O repositório está público por decisão do responsável, para a avaliação d
 4. Expiração natural do token de acesso (T01).
 5. Paginação das listas (A-10, T12).
 
-**Dependem de decisão ou de outro ambiente (situação em 11/12/2026):**
+**Dependem de decisão ou de outro ambiente (situação em 10/12/2026):**
 - anonimização autorizada (T10);
 - piloto: e-mail real, proxy, backup e restauração (A-08, A-09), por decisão do responsável;
 - inspeção manual da PWA e validação com pessoas (A-06, A-11);

@@ -318,7 +318,7 @@ Autorizada pelo responsável em 10/12/2026 ("Pode seguir"), na branch `feat/e7-b
 
 # Parte 6 — Limite de pedidos das fotos do portal e do logotipo (B-19)
 
-Decisão do responsável (11/12/2026): 120 chamadas de fotos e 60 de logotipo por endereço a cada 10 minutos, valores iniciais; contagens independentes entre si e do formulário; sem limite global nessas duas funções; valores ajustáveis por SQL. Branch `feat/e7-b19-limites`, a partir da develop `4f7bd31`.
+Decisão do responsável (10/12/2026): 120 chamadas de fotos e 60 de logotipo por endereço a cada 10 minutos, valores iniciais; contagens independentes entre si e do formulário; sem limite global nessas duas funções; valores ajustáveis por SQL. Branch `feat/e7-b19-limites`, a partir da develop `4f7bd31`.
 
 ## P6.1 O que foi feito
 
@@ -377,14 +377,14 @@ Decisão do responsável (11/12/2026): 120 chamadas de fotos e 60 de logotipo po
   - responder 503 tiraria fotos e logotipo de todos os visitantes sempre que o proxy falhasse;
   - a falha passa a gerar aviso no log;
   - a origem entregue pelo proxy é conferida no piloto (A-08) antes de liberar o portal.
-- **Decisão do responsável (11/12/2026):** B-19 aprovada no commit `90c8b05`.
+- **Decisão do responsável (10/12/2026):** B-19 aprovada no commit `90c8b05`.
   - Sem endereço informado pelo proxy, mantém-se uma cota compartilhada para as fotos e outra para o logotipo.
   - No piloto, conferir com que frequência o endereço vem ausente e se visitantes no Wi-Fi da instituição recebem 429 durante o uso normal.
 - **Correção do ciclo 3 aceita:** o teste confere que a leitura do logotipo pela equipe preserva a cota pública. Ele passou na bateria final (integração 130/130), e a alteração ficou sem nova revisão independente.
 
 # Parte 7 — Conferência dos critérios de aceite T01–T13
 
-- **Autorização:** dada pelo responsável em 11/12/2026 ("Pode seguir").
+- **Autorização:** dada pelo responsável em 10/12/2026 ("Pode seguir").
 - **Matriz completa:** docs/17-matriz-de-aceite.md, com as evidências por cenário, as lacunas e o resultado das baterias no commit `98e0d69`.
 - **Baterias** (todas passaram):
   - build;
@@ -398,4 +398,5 @@ Decisão do responsável (11/12/2026): 120 chamadas de fotos e 60 de logotipo po
   - **parciais:** T01, T06, T07, T10, T11, T12 e T13. As lacunas estão listadas na matriz.
 - **T06:** a repetição depois de 24 h é requisito de aceite (07 §5).
 - **T11:** os testes manuais da E6 (P4.10 e P4.11) estão vinculados à matriz.
+- **Relato do responsável sobre o Android (10/12/2026):** registrado na matriz. O zoom do Chrome em 150% ampliou a Visão geral, com o menu e o seletor de mês utilizáveis. A fonte do sistema não teve efeito perceptível no app. A confirmação falada após o envio segue sem teste manual.
 - **Testes:** nenhum foi alterado nesta parte. Os testes direcionados para as lacunas dependem de autorização do responsável.

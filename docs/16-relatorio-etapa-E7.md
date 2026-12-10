@@ -315,3 +315,66 @@ Autorizada pelo responsável em 10/12/2026 ("Pode seguir"), na branch `feat/e7-b
   - recusar o `--output` quando o Git não confirma a raiz do checkout;
   - o teste confirma que a remoção concorrente aconteceu.
 - **Decisão do responsável (10/12/2026):** aceitou as duas correções do ciclo 3 sem nova revisão independente e autorizou publicar a branch.
+
+# Parte 6 — Limite de pedidos das fotos do portal e do logotipo (B-19)
+
+Decisão do responsável (11/12/2026): 120 chamadas de fotos e 60 de logotipo por endereço a cada 10 minutos, valores iniciais; contagens independentes entre si e do formulário; sem limite global nessas duas funções; valores ajustáveis por SQL. Branch `feat/e7-b19-limites`, a partir da develop `4f7bd31`.
+
+## P6.1 O que foi feito
+
+- **Migração `20261211000100_portal_asset_rate_limits.sql`:**
+  - regras `photos_origin` e `logo_origin` na tabela de regras existente;
+  - função `portal_asset_rate_hit(tipo, endereço)`, só para a chave de servidor, com o endereço pseudonimizado pelo mesmo HMAC; sem regra, o pedido é recusado;
+  - `portal_rate_hit` (formulário) passa a ler só as próprias regras;
+  - a retenção curta passou para `public_rate_limits_expire()`: lote de até 100 janelas vencidas, por índice, pulando linhas travadas, sem prender um fluxo à limpeza de outro.
+- **Funções:**
+  - `portal-photos` conta toda chamada antes de ler o corpo;
+  - `institution-brand` conta só a leitura pública;
+  - acima da cota, a resposta é 429; se a contagem falhar, 503;
+  - sem endereço do proxy, um aviso de log sem dado pessoal ajuda a conferência do piloto.
+- **Portal:** sem mudança. Com 429, os cards e a capa aparecem sem foto, o cabeçalho sem o logotipo, e a navegação segue (verificado no e2e).
+- **Guia:** docs/08 §2.8 traz valores, comportamento e o comando de ajuste. O registro de continuidade (B-19 e A-08) traz a conferência do piloto.
+
+## P6.2 Testes (Supabase isolado, dados fictícios, demonstração intacta)
+
+- **pgTAP `10_portal_asset_rate_limit` (17 casos):**
+  - valores iniciais e ausência de regra global;
+  - permissões;
+  - cota de fotos esgotada sem bloquear o logotipo nem o formulário;
+  - endereços com cotas próprias;
+  - período seguinte;
+  - ajuste por SQL e ausência de regra;
+  - limpeza em lote.
+- **Integração (`portal.test.ts`, bloco B-19, 5 testes):**
+  - fotos com 429 após a cota, logotipo e formulário seguem e as fotos voltam após o período;
+  - cota própria do logotipo, que a leitura da equipe não consome;
+  - pedido inválido conta;
+  - só HMAC, sem contagem global;
+  - linha vencida travada em outra sessão não segura nenhum dos três fluxos. Confirmado que esse teste falha com a limpeza antiga.
+- **E2E (`portal.spec.ts`):** portal navegável com 429 nas fotos e no logotipo.
+- **Bateria final:**
+  - pgTAP 397/397;
+  - unitários 365/365;
+  - integração 130/130;
+  - e2e do portal 8/8;
+  - lint e tipos sem erros (4 avisos anteriores).
+  - Antes da última correção de teste, o e2e completo passou 56/56 com as cotas padrão.
+
+## P6.3 Revisão do Codex (adversarial-review), 3 de 3 ciclos
+
+- **Ciclo 1:**
+  - limpeza acoplada entre os fluxos, corrigida;
+  - origem ausente vira cota compartilhada: não aplicado, ver P6.4.
+- **Ciclo 2:** o teste de concorrência podia passar sem a trava. Corrigido, e conferido que o teste detecta a regressão.
+- **Ciclo 3:** o teste não detectava se a leitura da equipe consumisse a cota pública. Corrigido (ordem das leituras), sem nova revisão independente por causa do limite de ciclos.
+
+## P6.4 Divergência para decisão do responsável: origem ausente
+
+- **Situação:** se o proxy não entregar o endereço do visitante, as chamadas sem endereço dividem uma única cota por recurso. Depois de 120 fotos ou 60 logotipos, os demais visitantes nessa condição recebem 429 até o período seguinte.
+- **Posição do Codex:** isso contraria a ideia de cota por endereço, e a função deveria responder 503 nesse caso.
+- **Posição adotada:**
+  - manter o comportamento já registrado em C-12 para o formulário;
+  - responder 503 tiraria fotos e logotipo de todos os visitantes sempre que o proxy falhasse;
+  - a falha passa a gerar aviso no log;
+  - a origem entregue pelo proxy é conferida no piloto (A-08) antes de liberar o portal.
+- **Decisão:** cabe ao responsável.

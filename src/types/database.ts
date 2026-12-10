@@ -225,6 +225,9 @@ export type Database = {
 "portal_appearance_update":
 { Args: { "p_appearance": Json,"p_expected_version": number }; Returns: number
                            },
+"portal_asset_rate_hit":
+{ Args: { "p_kind": string,"p_origin": string }; Returns: boolean
+                           },
 "portal_config":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },

@@ -1,6 +1,8 @@
 // Logotipo institucional (RF-16, RN-17/18; docs/05 §6). Bucket privado `institution-brand`.
 // - GET ?audience=public: sem conta; só com `portal_enabled = true` (independe da seção
-//   institucional). Com o portal desativado não há novo acesso público à marca.
+//   institucional). Com o portal desativado não há novo acesso público à marca. Limite de pedidos
+//   (B-19): cota própria de logotipo por endereço, independente das fotos e do formulário, sem
+//   limite global; excedida, 429. A leitura da equipe não entra nessa cota.
 // - GET ?audience=staff: integrante ativo (JWT próprio, revalidado no banco); independe do portal.
 // - POST (multipart `file`): somente gestor ativo, autorizado ANTES de ler o corpo; leitura com
 //   limite rígido; validação no servidor (JPEG/PNG até 5 MB, sem metadados); caminho aleatório
@@ -8,7 +10,15 @@
 // Bytes servidos com `no-store`, `nosniff` e CSP restritiva; nunca SVG/HTML.
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 import { shouldRemoveAfterRegisterError } from '../_shared/compensation.ts';
-import { corsHeaders, jsonReply, noPersist, preflight, readLimited, serverConfig } from '../_shared/http.ts';
+import {
+  clientOrigin,
+  corsHeaders,
+  jsonReply,
+  noPersist,
+  preflight,
+  readLimited,
+  serverConfig,
+} from '../_shared/http.ts';
 import { MAX_IMAGE_BYTES, validateImage } from '../_shared/image.ts';
 
 const METHODS = 'GET, POST, OPTIONS';
@@ -44,6 +54,15 @@ Deno.serve(async (req) => {
     const audience = new URL(req.url).searchParams.get('audience');
     let rows: Array<{ object_path: string; mime_type: string }> | null;
     if (audience === 'public') {
+      const address = clientOrigin(req);
+      // Sem endereço do proxy confiável, as chamadas dividem uma cota (C-12): aviso sem dado pessoal (A-08).
+      if (!address) console.warn('institution-brand origin unavailable');
+      const hit = await server.rpc('portal_asset_rate_hit', { p_kind: 'logo', p_origin: address });
+      if (hit.error) {
+        console.error('institution-brand rate limit failure', hit.error.code);
+        return reply(503, { error: 'unavailable' });
+      }
+      if (hit.data !== true) return reply(429, { error: 'rate_limited' });
       const res = await server.rpc('portal_logo');
       if (res.error) return rpcFailure(res.error);
       rows = res.data as typeof rows;

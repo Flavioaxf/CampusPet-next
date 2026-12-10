@@ -3,7 +3,7 @@
 // vitrine, URLs assinadas de 300 s, formulário com honeypot, rate limit persistente e idempotência
 // de 24 h, transparência agregada. Invariantes internos ficam em supabase/tests/database/05_portal.test.sql.
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { inject } from 'vitest';
 import { makeJpeg, makePng } from '../support/images';
 import { localSql, localSqlAsync } from '../support/local-sql';
@@ -150,6 +150,13 @@ function setOriginLimit(maxHits: number) {
             delete from app_private.public_rate_limits;`);
 }
 
+/** Cotas das fotos e do logotipo (B-19), por endereço; zera as contagens. */
+function setAssetLimits(limits: { photos: number; logo: number }) {
+  localSql(`update app_private.public_rate_limit_rules set max_hits = ${limits.photos} where scope = 'photos_origin';
+            update app_private.public_rate_limit_rules set max_hits = ${limits.logo} where scope = 'logo_origin';
+            delete from app_private.public_rate_limits;`);
+}
+
 beforeAll(async () => {
   const m = await signedInClient(env, managerCreds.email, managerCreds.password);
   manager = m.client;
@@ -169,10 +176,12 @@ beforeAll(async () => {
   // Todas as requisições desta suíte vêm da mesma origem local: limite amplo, exceto no teste
   // específico do rate limit.
   setOriginLimit(10_000);
+  setAssetLimits({ photos: 10_000, logo: 10_000 });
 });
 
 afterAll(() => {
   setOriginLimit(10);
+  setAssetLimits({ photos: 120, logo: 60 });
 });
 
 describe('configuração institucional (RF-16)', () => {
@@ -746,5 +755,123 @@ describe('aparência e capa do portal (B-23)', () => {
   it('pedido de capa combinado com outros campos é recusado', async () => {
     expect((await cover({ cover: true, all: true })).status).toBe(400);
     expect((await cover({ cover: 'sim' })).status).toBe(400);
+  });
+});
+
+describe('limite de pedidos das fotos e do logotipo (B-19)', () => {
+  let a: { id: string; publicationId: string };
+  const publicLogo = () =>
+    fetch(`${FN}/institution-brand?audience=public`, { headers: { apikey: env.publishableKey } });
+  const staffLogo = () =>
+    fetch(`${FN}/institution-brand?audience=staff`, {
+      headers: { apikey: env.publishableKey, Authorization: `Bearer ${volunteerToken}` },
+    });
+
+  beforeAll(async () => {
+    await setSettings(OPEN);
+    a = await publishedAnimal('Cota B-19');
+    // O logotipo é enviado no bloco do logotipo; aqui só se confere que continua disponível.
+    expect((await publicLogo()).status).toBe(200);
+  });
+
+  afterEach(() => {
+    setOriginLimit(10_000);
+    setAssetLimits({ photos: 10_000, logo: 10_000 });
+  });
+
+  it('cota das fotos esgotada não bloqueia logotipo nem formulário; após o período, as fotos voltam', async () => {
+    setAssetLimits({ photos: 2, logo: 10_000 });
+    setOriginLimit(10_000);
+    expect((await photos([a.publicationId])).status).toBe(200);
+    expect((await photos([a.publicationId])).status).toBe(200);
+    const blocked = await photos([a.publicationId]);
+    expect(blocked.status).toBe(429);
+    expect(blocked.body).toEqual({ error: 'rate_limited' });
+
+    expect((await publicLogo()).status).toBe(200);
+    expect(await interest(interestBody(a.publicationId))).toEqual({ status: 200, body: { status: 'received' } });
+    expect((await photos([a.publicationId])).status).toBe(429);
+
+    // Período seguinte (janela atual deslocada para trás): as fotos voltam a carregar.
+    localSql(`update app_private.public_rate_limits set window_start = window_start - interval '10 minutes'
+              where scope_key like 'photos:%'`);
+    const back = await photos([a.publicationId]);
+    expect(back.status).toBe(200);
+    expect(back.body.photos[a.publicationId]?.length).toBeGreaterThan(0);
+  });
+
+  it('cota do logotipo é própria e a leitura da equipe não conta nela', async () => {
+    setAssetLimits({ photos: 10_000, logo: 1 });
+    // A leitura da equipe vem antes: se contasse, a primeira leitura pública já seria recusada.
+    expect((await staffLogo()).status).toBe(200);
+    expect((await staffLogo()).status).toBe(200);
+    expect((await publicLogo()).status).toBe(200);
+    const blocked = await publicLogo();
+    expect(blocked.status).toBe(429);
+    expect(await blocked.json()).toEqual({ error: 'rate_limited' });
+    // Cota pública esgotada não bloqueia a equipe nem as fotos.
+    expect((await staffLogo()).status).toBe(200);
+    expect((await photos([a.publicationId])).status).toBe(200);
+  });
+
+  it('pedido de fotos inválido também conta na cota', async () => {
+    setAssetLimits({ photos: 1, logo: 10_000 });
+    const invalid = await fetch(`${FN}/portal-photos`, {
+      method: 'POST',
+      headers: { apikey: env.publishableKey, 'Content-Type': 'application/json' },
+      body: '{"x":1}',
+    });
+    expect(invalid.status).toBe(400);
+    expect((await photos([a.publicationId])).status).toBe(429);
+  });
+
+  it('limpeza de janelas vencidas presa em outra sessão não segura fotos, logotipo nem formulário', async () => {
+    const stuck = `logo:${'a'.repeat(64)}`;
+    localSql(`insert into app_private.public_rate_limits (scope_key, window_start, hits)
+              values ('${stuck}', now() - interval '3 days', 1)`);
+    let cancelled = false;
+    const holder = localSqlAsync(`set application_name = 'b19_gate'; begin;
+      select 1 from app_private.public_rate_limits where scope_key = '${stuck}' for update;
+      select pg_sleep(60); commit;`).catch((error: unknown) => {
+      // Só o cancelamento feito no fim do teste é esperado; qualquer outra falha derruba o teste.
+      if (cancelled) return 'cancelado';
+      throw error;
+    });
+    const release = () => {
+      cancelled = true;
+      localSql(`select count(pg_cancel_backend(pid)) from pg_stat_activity where application_name = 'b19_gate'`);
+    };
+    try {
+      // A sessão precisa estar no pg_sleep, já com a linha vencida travada.
+      let locked = false;
+      for (let i = 0; i < 100 && !locked; i++) {
+        locked =
+          localSql(`select count(*) from pg_locks l join pg_stat_activity s on s.pid = l.pid
+                    where s.application_name = 'b19_gate' and s.query like '%pg_sleep%'
+                      and l.relation = 'app_private.public_rate_limits'::regclass and l.mode = 'RowShareLock'`) === '1';
+        if (!locked) await new Promise((r) => setTimeout(r, 100));
+      }
+      expect(locked).toBe(true);
+      const started = Date.now();
+      expect((await photos([a.publicationId])).status).toBe(200);
+      expect((await publicLogo()).status).toBe(200);
+      expect((await interest(interestBody(a.publicationId))).status).toBe(200);
+      expect(Date.now() - started).toBeLessThan(10_000);
+      // A linha travada continua lá: foi pulada, não apagada.
+      expect(localSql(`select count(*) from app_private.public_rate_limits where scope_key = '${stuck}'`)).toBe('1');
+    } finally {
+      release();
+      await holder;
+    }
+  });
+
+  it('endereço guardado só como HMAC, sem contagem global para fotos e logotipo', async () => {
+    setAssetLimits({ photos: 10_000, logo: 10_000 });
+    await photos([a.publicationId]);
+    await publicLogo();
+    expect(
+      localSql(`select count(*) from app_private.public_rate_limits where scope_key ~ '^(photos|logo):[0-9a-f]{64}$'`),
+    ).toBe('2');
+    expect(localSql(`select count(*) from app_private.public_rate_limits where scope_key = 'installation'`)).toBe('0');
   });
 });

@@ -2,13 +2,30 @@
 // preparar cenários que, nesta etapa, não têm superfície na API — por exemplo a recepção de
 // interesse, cujo endpoint público com honeypot e rate limit chega na E5.
 import { execFile, execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { ISOLATED } from './reset-guard';
 
+let verified = false;
+
+/**
+ * Só o banco ISOLADO (também no CI, que usa a mesma identidade): o nome do contêiner é fixo e não
+ * depende da pasta de execução nem de SUPABASE_WORKDIR, então a demonstração nunca é alcançada.
+ * Antes da primeira sessão, confere que esse contêiner publica a porta do banco isolado; se não,
+ * recusa sem abrir sessão. (A proteção completa do destino fica no reset da preparação dos testes.)
+ */
 function containerName() {
-  const config = readFileSync('supabase/config.jsonc', 'utf8');
-  const id = config.match(/"project_id"\s*:\s*"([a-z0-9-]+)"/)?.[1];
-  if (!id) throw new Error('project_id ausente em supabase/config.jsonc');
-  return `supabase_db_${id}`;
+  if (!verified) {
+    let port: string;
+    try {
+      port = execFileSync('docker', ['port', ISOLATED.container, '5432/tcp'], { encoding: 'utf8' });
+    } catch {
+      port = '';
+    }
+    if (port.match(/:(\d+)\s*$/m)?.[1] !== ISOLATED.dbPort) {
+      throw new Error(`SQL administrativo RECUSADO: ${ISOLATED.container} não publica a porta ${ISOLATED.dbPort}.`);
+    }
+    verified = true;
+  }
+  return ISOLATED.container;
 }
 
 export function localSql(sql: string): string {

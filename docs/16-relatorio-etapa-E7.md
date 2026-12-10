@@ -314,4 +314,4 @@ Autorizada pelo responsável em 10/12/2026 ("Pode seguir"), na branch `feat/e7-b
 - **Ciclo 3, 2 apontamentos, corrigidos sem nova revisão independente** (limite de ciclos):
   - recusar o `--output` quando o Git não confirma a raiz do checkout;
   - o teste confirma que a remoção concorrente aconteceu.
-- **Pendente de decisão do responsável:** aceitar as duas correções do ciclo 3 sem nova revisão.
+- **Decisão do responsável (10/12/2026):** aceitou as duas correções do ciclo 3 sem nova revisão independente e autorizou publicar a branch.

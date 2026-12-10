@@ -377,4 +377,7 @@ Decisão do responsável (11/12/2026): 120 chamadas de fotos e 60 de logotipo po
   - responder 503 tiraria fotos e logotipo de todos os visitantes sempre que o proxy falhasse;
   - a falha passa a gerar aviso no log;
   - a origem entregue pelo proxy é conferida no piloto (A-08) antes de liberar o portal.
-- **Decisão:** cabe ao responsável.
+- **Decisão do responsável (11/12/2026):** B-19 aprovada no commit `90c8b05`.
+  - Sem endereço informado pelo proxy, mantém-se uma cota compartilhada para as fotos e outra para o logotipo.
+  - No piloto, conferir com que frequência o endereço vem ausente e se visitantes no Wi-Fi da instituição recebem 429 durante o uso normal.
+- **Correção do ciclo 3 aceita:** o teste confere que a leitura do logotipo pela equipe preserva a cota pública. Ele passou na bateria final (integração 130/130), e a alteração ficou sem nova revisão independente.

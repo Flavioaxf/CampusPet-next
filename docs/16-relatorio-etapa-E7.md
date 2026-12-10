@@ -381,3 +381,19 @@ Decisão do responsável (11/12/2026): 120 chamadas de fotos e 60 de logotipo po
   - Sem endereço informado pelo proxy, mantém-se uma cota compartilhada para as fotos e outra para o logotipo.
   - No piloto, conferir com que frequência o endereço vem ausente e se visitantes no Wi-Fi da instituição recebem 429 durante o uso normal.
 - **Correção do ciclo 3 aceita:** o teste confere que a leitura do logotipo pela equipe preserva a cota pública. Ele passou na bateria final (integração 130/130), e a alteração ficou sem nova revisão independente.
+
+# Parte 7 — Conferência dos critérios de aceite T01–T13
+
+- **Autorização:** dada pelo responsável em 11/12/2026 ("Pode seguir").
+- **Matriz completa:** docs/17-matriz-de-aceite.md, com as evidências por cenário, as lacunas e o resultado das baterias no commit `98e0d69`.
+- **Baterias** (todas passaram):
+  - build;
+  - unitários 365/365;
+  - pgTAP 397/397;
+  - integração 130/130;
+  - e2e 56/56;
+  - e2e da PWA 6/6.
+- **Situação dos critérios:**
+  - **cobertos:** T02, T03, T04, T05, T06, T08 e T09;
+  - **parciais:** T01, T07, T10, T11, T12 e T13. As lacunas estão listadas na matriz.
+- **Testes:** nenhum foi alterado nesta parte. Os testes direcionados para as lacunas dependem de autorização do responsável.

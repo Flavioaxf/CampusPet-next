@@ -1,0 +1,284 @@
+# 17 — Conferência dos critérios de aceite T01–T13 (E7)
+
+Documento de trabalho da E7. A conferência foi autorizada pelo responsável em 11/12/2026.
+
+## 1. Como foi feita
+
+- **Base conferida:** `develop` no commit `98e0d69`.
+- **Critérios:** os da matriz de 07 §5.
+- **Ligação com os testes:** cada critério foi ligado aos testes automatizados que já existem. O nome de cada teste aparece entre aspas, como está no arquivo.
+- **Ambiente:** todas as baterias rodaram no Supabase isolado, com dados fictícios. A demonstração foi conferida antes e depois de cada rodada.
+- **Situações usadas:**
+  - **Coberto:** todos os cenários do critério têm teste automatizado que passou nesta rodada.
+  - **Parcial:** parte dos cenários tem teste; o que falta está em "Lacunas".
+  - **Depende do piloto:** só pode ser verificado no ambiente Cloud, com autorização própria (07 §3; A-08, A-09).
+- **Fora de escopo:** o que foi adiado por decisão registrada (por exemplo, A-01) não conta como lacuna. Aparece apenas como "fora de escopo".
+
+## 2. Baterias executadas
+
+Rodada de 11/12/2026, no commit `98e0d69`:
+
+| Bateria | Resultado |
+|---|---|
+| Build de produção | sem erros |
+| Lint e tipos | sem erros (4 avisos anteriores) |
+| Unitários | 365/365 (44 arquivos) |
+| Banco (pgTAP) | 397/397 (10 arquivos) |
+| Integração | 130/130 (10 arquivos) |
+| E2E | 56/56 |
+| E2E da PWA | 6/6 |
+
+A demonstração ficou intacta em todas as rodadas (9 animais, 3 contas, 16 objetos, 9 lançamentos).
+
+Os unitários, o build, o lint e os tipos foram rodados antes de o Docker ser religado. As baterias que dependem do Supabase foram rodadas depois.
+
+A primeira tentativa do e2e da PWA não executou nenhum teste ("No tests found"): o Playwright foi carregado de duas pastas diferentes. Com a configuração copiada para a worktree, os 6 testes rodaram e passaram.
+
+## 3. Matriz
+
+### T01 — Autenticação, sessão e equipe (RF-01/02; RNF-01/02)
+
+**Situação:** parcial. Os cenários locais estão cobertos. O e-mail real (SMTP) depende do piloto.
+
+| Cenário | Evidência |
+|---|---|
+| Login válido e inválido, rota interna exige sessão | e2e `identity.spec.ts`: "credenciais inválidas recebem mensagem genérica", "rota interna exige sessão" |
+| Convite | integração `identity.test.ts`: "cria conta sem senha compartilhada, registra perfil e envia e-mail de convite"; e2e: "gestor convida voluntário, que ativa o acesso com perfil restrito" |
+| Recuperação de senha | e2e: "recuperação de senha não revela contas e redefine a senha pelo link", "link ausente ou expirado não libera troca de senha da sessão já aberta" |
+| Logout | e2e: "logout encerra a sessão e não reexibe dados internos"; e2e PWA: "sair da conta: sessão e dados descartados" |
+| Perfil desativado com token existente | integração: "bloqueia RPC com JWT ainda válido, impede renovação e novo login; reativação restaura"; e2e: "desativação durante o uso encerra a sessão aberta do voluntário" |
+| Download autenticado com JWT de conta desativada | integração `animals.test.ts`: "conta desativada com JWT válido e sessão anterior à reativação não leem fotos" |
+| Promover voluntário falha | integração: "não lista equipe, não se promove e não usa RPC administrativa" |
+| Realtime desativado | integração: bloco "Realtime" ("não permite inscrição em canais"); pgTAP 01: "nenhuma tabela do projeto em publicação Realtime" |
+| Duas desativações concorrentes preservam um gestor | integração: "duas desativações cruzadas simultâneas preservam ao menos um gestor ativo" |
+
+**Lacunas:**
+- E-mails de convite e recuperação por SMTP real, no piloto (A-09). Localmente, os e-mails vão para o servidor de teste do Supabase.
+- Expiração natural do token de acesso, sem desativação: nenhum teste espera o token vencer.
+
+### T02 — Cadastro e saúde (RF-03/04; RN-03/05)
+
+**Situação:** coberto.
+
+Evidências (integração `animals.test.ts`):
+- "cadastro mínimo não inventa dados desconhecidos e registra autoria e histórico";
+- "rejeita domínio inválido, data futura e idade sem precisão";
+- "edição interna versionada: situação no histórico, conflito e reenvio idempotente";
+- "recusa arquivo inválido, com metadados, acima do limite, sem sessão ou de papel inválido";
+- "registra todos os tipos e lista em ordem cronológica";
+- "rejeita peso não positivo, campos incompatíveis, datas inválidas e tratamento sem início";
+- "correção exige motivo, preserva o original e só o autor voluntário corrige o próprio registro";
+- "correções concorrentes do mesmo registro: exatamente uma vence".
+
+E2E: "gestor cadastra, edita, registra e corrige saúde, envia foto e consulta auditoria".
+
+### T03 — Estados críticos e pendências (RF-05/06; RN-04/06/07)
+
+**Situação:** coberto, exceto a retificação excepcional de óbito e adoção, adiada (A-01, fora de escopo).
+
+| Cenário | Evidência |
+|---|---|
+| Estado grave suspende a vitrine | integração `approvals.test.ts`: "snapshot não muda com edição interna; condição grave despublica e impede republicar" |
+| Óbito pendente não confirma óbito; rejeição e cancelamento mantêm a suspensão | "proposta suspende exposição sem confirmar; rejeição e cancelamento mantêm a suspensão"; "suspensão não é removida com pendência de óbito; aprovação confirma óbito e encerra interesses" |
+| Pendências incompatíveis | "submissões concorrentes de óbito e adoção: exatamente uma é registrada"; "óbito pendente bloqueia adoção e publicação, inclusive comandos diretos do gestor" |
+| Arquivamento bloqueado com adoção ativa | integração `approvals.test.ts` (erro `active_adoption` em `animal_set_archived`) |
+| Arquivar preserva a história | `animals.test.ts`: "voluntário não arquiva; gestor arquiva com motivo; arquivado fica só leitura e restaura" |
+| Gestor remove a suspensão sem republicar | e2e `approvals.spec.ts`: "gestor rejeita o óbito (suspensão permanece), remove a suspensão e aprova a adoção" |
+| INSERT/UPDATE nunca conserva disponibilidade em estado final | pgTAP: "INSERT de animal adotado nunca grava disponibilidade verdadeira", "UPDATE para falecido força indisponibilidade", restrição `animals_available_only_active` |
+
+### T04 — Snapshot público e URLs (RF-06/17)
+
+**Situação:** coberto.
+
+- "snapshot não muda com edição interna; condição grave despublica e impede republicar" e "gestor efetiva por solicitação aprovada: animal adotado, interesses encerrados, snapshot despublicado" (`approvals.test.ts`).
+- "perfil e lista mostram só campos autorizados, com filtros" e "URL assinada válida por 300 s, sem cache; retirada impede novas URLs, a anterior expira sozinha" (`portal.test.ts`).
+- Domínio da faixa etária: pgTAP "faixa etária fora do domínio recusada" (`invalid_age_group`).
+
+### T05 — Formulário público e adoção (RF-07/08)
+
+**Situação:** coberto. A proteção contra abuso no proxy real depende do piloto (A-08).
+
+| Cenário | Evidência |
+|---|---|
+| Sem conta, dados mínimos, resposta sem PII | `portal.test.ts`: "envio sem conta: resposta genérica sem PII; reenvio idempotente; conteúdo diferente recusado"; "validação no servidor e campos extras recusados" |
+| Spam e entrada direta bloqueados | "honeypot preenchido: mesma resposta, nada gravado"; "rate limit persistente conta tentativas inválidas e não depende de cabeçalho do cliente"; pgTAP 05 (independência da origem) |
+| Concorrência, expiração e limpeza da idempotência pública | "envios concorrentes com a mesma chave produzem uma única solicitação"; "recepção em andamento segura o lock da própria chave; a limpeza de outra recepção não a remove" |
+| Interesse aprovado não é adoção; adoção externa e por solicitação | `approvals.test.ts`: "gestor efetiva por solicitação aprovada…"; "transições permitidas, motivo obrigatório, reabertura só pelo gestor, versão conferida" |
+| Duas adoções concorrentes, só uma efetiva | "confirmações concorrentes: só uma adoção ativa; decisões concorrentes da mesma pendência: um único efeito" |
+| request_key igual e diferente | "reenvio da mesma submissão não duplica; mesma chave com outro conteúdo é recusada" |
+| Versão da solicitação alterada | "versão da solicitação alterada após a submissão gera conflito sem efeito" |
+| Autor original e confirmador distintos | "proposta do voluntário aprovada preserva autor original e gestor confirmador; voluntário não vê o adotante" |
+
+**Lacuna:** a troca de rede real no reenvio de 24 h foi coberta de forma estrutural (pgTAP 05). No stack local há uma única origem efetiva, então a conferência com o proxy real fica para o piloto (A-08).
+
+### T06 — Financeiro (RF-09/10/11)
+
+**Situação:** coberto.
+
+Evidências (integração `finance.test.ts`):
+- categoria: "categoria inativada depois do envio impede a aprovação…", "voluntário vê só ativas…";
+- valores e datas: "recusa número JSON, sinal, zero, mais de duas casas…", "recusa campos incompatíveis, chave desconhecida e data futura no fuso institucional";
+- idempotência: "reenvio com a mesma chave devolve o mesmo lançamento…", "envios concorrentes com a mesma chave geram um único lançamento…";
+- estorno: "somente gestor; único; data não futura e não anterior ao lançamento; original preservado", "estornos concorrentes do mesmo lançamento: somente um prevalece";
+- autoria: "proposta do voluntário fica fora dos totais; aprovação preserva autor original e gestor confirmador";
+- comprovantes: "acesso só do gestor e do autor; sempre como anexo; sem leitura direta do bucket", "outra pessoa não reencontra a proposta pela chave";
+- retomada após o encerramento da pendência: "rejeitada…", "cancelada…", "aprovada: a chave antiga a reencontra aprovada e o lançamento não é duplicado".
+
+Também cobrem o critério:
+- pgTAP "valor estimado só em doação material (fora do caixa)";
+- e2e `finance.spec.ts` (fluxo de despesa com comprovante, aprovação, estorno e totais sem materiais).
+
+**Saldo inicial:** ausente por decisão, e nenhuma função o aceita.
+
+**Lacuna:** não há teste que repita uma operação financeira depois de passar a janela pública de 24 horas. A chave fica guardada sem prazo na pendência (migração `20261204000500_finance.sql`, "idempotência pela chave da pendência (durável)"), mas o cenário de 07 §5 ainda não está escrito como teste.
+
+### T07 — Aprovações e auditoria (RF-12/13; RN-13/14/15)
+
+**Situação:** parcial.
+
+**Evidências:**
+- `approvals.test.ts`:
+  - "voluntário não executa comandos diretos nem decide; gestor não submete para si";
+  - rejeição, cancelamento e aprovação;
+  - "proposta obsoleta é recusada" (conflito de versão);
+  - "decisões concorrentes da mesma pendência: um único efeito";
+  - "submissões concorrentes de óbito e adoção: exatamente uma é registrada";
+  - "anônimo não alcança as RPCs; cliente não faz DML nas tabelas novas".
+- pgTAP 01: "auditoria não aceita UPDATE".
+- `animals.test.ts`: "integrante autenticado não faz DML direto nas tabelas de domínio".
+
+**Lacunas:**
+- **Falha de auditoria reverte o efeito:** não há teste que provoque a falha da gravação da auditoria e confira que a operação foi desfeita. A garantia vem da transação única de cada função (a auditoria é gravada na mesma transação), mas não está demonstrada por teste.
+- **DELETE na auditoria:** o gatilho que recusa a remoção existe (`audit_events_no_update_delete`), mas só o UPDATE é testado.
+
+### T08 — Relatórios e transparência (RF-14/15/18)
+
+**Situação:** coberto.
+
+- Exemplo da RN-12: `finance.test.ts`, "exemplo da RN-12: novembro 350, dezembro 150, saldo acumulado 500".
+- Recorte e CSV coincidentes: e2e `relatorios.spec.ts`, "gestor: receitas e despesas do mês coincidem com o Resumo e o CSV repete a tela".
+- Fórmula neutralizada: unitário `csv.test.ts`, "neutraliza texto que a planilha leria como fórmula".
+- Voluntário não lê totais: "voluntário não confirma diretamente nem consulta totais ou custos"; e2e "voluntário: sem item de menu, rota negada e consulta direta recusada".
+- Público só vê agregados: `portal.test.ts`, "usa o mesmo cálculo do resumo interno, sem pendências nem estimativas; desligada some na origem".
+
+### T09 — Personalização e portal (RF-16/17/18)
+
+**Situação:** coberto.
+
+- `portal.test.ts`:
+  - "somente o gestor lê e altera; voluntário vê só a identidade do painel";
+  - "portal desligado: nenhuma seção pública, inclusive para integrante autenticado";
+  - "formulário, vitrine e WhatsApp: habilitação independente e efeito na origem";
+  - "público só com portal ativo; equipe sempre; sem cache", que inclui o logotipo com a seção institucional desligada.
+- E2E:
+  - `portal.spec.ts`: "portal desligado por padrão…", "gestor configura identidade e seções públicas", com a cor recusada por contraste insuficiente;
+  - `settings-tabs.spec.ts` e `portal-appearance.spec.ts`.
+- Login com o portal desligado: e2e `identity.spec.ts`. O portal nasce desligado.
+
+### T10 — Matriz de acesso (RNF-01/04)
+
+**Situação:** parcial.
+
+**Evidências:**
+- **Por papel:** anônimo, voluntário, gestor e desativado, com token real, em `identity.test.ts`, `animals.test.ts`, `approvals.test.ts`, `finance.test.ts` e `portal.test.ts`.
+- **Superfícies:** REST, RPC, GraphQL, Storage e Edge Functions.
+- **Projeções de adoção sem PII para o voluntário:** "…voluntário não vê o adotante".
+- **Custos só para o gestor:** "voluntário não confirma diretamente nem consulta totais ou custos".
+- **Auditoria sem PII:** "auditoria registra as operações sem dados pessoais de interessados e adotantes".
+- **Bundle sem segredos:** `bundle.test.ts`.
+- **Banco:** pgTAP 01 a 10 (RLS, grants e funções da chave de servidor).
+
+**Lacuna:** "anonimização autorizada sem duplicar PII em auditoria/idempotência" (07 §5). Não há função de anonimização implementada, e nenhum RF a exige diretamente. O critério depende de uma decisão: registrar o cenário como fora do MVP ou implementá-lo.
+
+### T11 — Telas, acessibilidade e PWA (RNF-05/06)
+
+**Situação:** parcial. A parte automática está coberta; a inspeção manual está pendente (A-06 parcial).
+
+**Evidências:**
+- e2e `acessibilidade.spec.ts`: axe WCAG A/AA, teclado, foco em diálogos e formulários;
+- `settings-tabs.spec.ts`: teclado e celular;
+- `identity.spec.ts`: "layout móvel oferece menu acessível";
+- e2e PWA, `pwa.spec.ts`:
+  - manifest e service worker sempre revalidados;
+  - só arquivos estáticos no aparelho;
+  - funcionamento sem conexão;
+  - logout sem cache privado;
+- unitários `sw-routing` e `pwa-cache-headers`.
+
+**Lacunas:**
+- Instalação em aparelho real e atualização do app instalado.
+- Zoom de 200%.
+- Leitor de tela real: é inspeção manual, fica no roteiro do responsável e na validação com pessoas (A-11).
+
+### T12 — Operação (RNF-07/08/09/10)
+
+**Situação:** parcial.
+
+**Evidências:**
+- **Migrações do zero:** todo `db reset` desta rodada, mais o CI.
+- **Dados fictícios:** `supabase/seed.sql` e `scripts/demo/seed-demo.mjs`.
+- **Build:** nesta rodada e no CI.
+- **Erros de rede:**
+  - e2e PWA: sem conexão, a operação não aparece como concluída;
+  - e2e `finance.spec.ts`: "falha na preparação: formulário preservado…".
+- **Limpeza de órfãos:** `storage-cleanup.test.ts` e pgTAP 09, que cobrem simulação e execução sem remover arquivos referenciados.
+- **Relatórios em volume:** `reports.test.ts`, com 1.000 linhas inteiras e 1.001 recusadas.
+
+**Lacunas:**
+- Medir listas em volume documentado e testar a paginação (A-10).
+- Backup e restauração coerentes de banco e Storage, no piloto (A-08).
+
+### T13 — Publicação (RNF-11)
+
+**Situação:** parcial. A revisão foi feita; o licenciamento não está efetivado.
+
+**Evidências desta conferência:**
+- **Histórico:** busca em todo o histórico do Git por padrões de chave secreta, JWT completo, chave privada e tokens de serviços. Resultado: zero ocorrências.
+- **Arquivos de ambiente:** o único versionado é o `.env.example`, só com valores fictícios.
+- **E-mails nos arquivos:** só domínios de exemplo (`exemplo.test`) e o modelo comentado do Supabase.
+- **Bundle:** `bundle.test.ts`, "não contém chave service_role/secret nem segredo JWT".
+- **Licenças das dependências de produção:** 25 pacotes, diretos e transitivos, lidos da árvore instalada:
+  - MIT: 22;
+  - Apache-2.0: 1;
+  - ISC: 1;
+  - 0BSD: 1.
+
+  Todas são permissivas e compatíveis com MIT.
+
+**Lacunas:**
+- **Licença do projeto:** MIT pretendida e não efetivada. Não há arquivo `LICENSE`, e `package.json` está como `private`. Efetivar exige autorização explícita.
+- **Titularidade do reaproveitamento do legado:** registrada no inventário da E0 (09), sem nova conferência nesta etapa.
+- **Licenças das dependências de desenvolvimento:** não fazem parte do que é distribuído e não foram levantadas.
+
+O repositório está público por decisão do responsável, para a avaliação da bolsa.
+
+## 4. Resumo
+
+| Critério | Situação |
+|---|---|
+| T01 | parcial: SMTP real no piloto (A-09); expiração natural do token sem teste |
+| T02 | coberto |
+| T03 | coberto (retificação excepcional adiada, A-01, fora de escopo) |
+| T04 | coberto |
+| T05 | coberto; proxy real no piloto (A-08) |
+| T06 | coberto, exceto a repetição depois de 24 h, sem teste escrito |
+| T07 | parcial: falha da auditoria revertendo o efeito e DELETE na auditoria sem teste |
+| T08 | coberto |
+| T09 | coberto |
+| T10 | parcial: anonimização autorizada não implementada (decisão pendente) |
+| T11 | parcial: instalação real, zoom e leitor de tela são inspeção manual (A-06, A-11) |
+| T12 | parcial: volume e paginação (A-10); backup e restauração no piloto (A-08) |
+| T13 | parcial: licença MIT não efetivada (depende de autorização) |
+
+**Lacunas que podem ser fechadas no isolado com testes direcionados, sem mudar o produto:**
+1. Falha da auditoria reverte o efeito (T07).
+2. DELETE na auditoria recusado (T07).
+3. Repetição de operação financeira depois de 24 h sem duplicar (T06).
+4. Expiração natural do token de acesso (T01).
+5. Paginação das listas (A-10, T12).
+
+**Dependem de decisão ou de outro ambiente:**
+- anonimização autorizada (T10);
+- piloto: SMTP, proxy, backup e restauração (A-08, A-09);
+- inspeção manual da PWA e validação com pessoas (A-06, A-11);
+- licença (T13).

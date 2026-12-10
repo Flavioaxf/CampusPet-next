@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(45);
+select plan(55);
 
 -- Usuários Auth sintéticos -----------------------------------------------------------
 -- m1 já concluiu o acesso (last_sign_in_at); m2 é convite pendente até a seção 5.
@@ -175,8 +175,65 @@ select throws_ok(
 select is(
   (select count(*)::int from app_private.audit_events
    where action = 'team.member_deactivated' and entity_id = '00000000-0000-4000-8000-0000000000b1'
-     and actor_id = '00000000-0000-4000-8000-0000000000a1' and reason = 'teste'),
-  1, 'desativação auditada uma única vez com ator e motivo');
+     and actor_id = '00000000-0000-4000-8000-0000000000a1'),
+  1, 'desativação auditada uma única vez com ator');
+-- B-13: o motivo fica só no histórico; a auditoria referencia a entrada sem copiá-lo.
+select is(
+  (select count(*)::int from app_private.audit_events e
+   join app_private.profile_status_history h on h.id::text = e.changes ->> 'history_id'
+   where e.action = 'team.member_deactivated' and e.entity_id = '00000000-0000-4000-8000-0000000000b1'
+     and e.reason is null and h.profile_id = e.entity_id and h.active = false and h.reason = 'teste'
+     and h.created_by = '00000000-0000-4000-8000-0000000000a1'),
+  1, 'motivo da desativação só no histórico, referenciado pela auditoria');
+select is(
+  (select count(*)::int from app_private.profile_status_history
+   where profile_id = '00000000-0000-4000-8000-0000000000b1'),
+  1, 'repetir a mesma situação não cria nova entrada de histórico');
+select throws_ok($$ update app_private.profile_status_history set reason = 'x' $$, '42501', 'append_only',
+  'histórico de ativação não aceita UPDATE');
+select throws_ok($$ delete from app_private.profile_status_history $$, '42501', 'append_only',
+  'histórico de ativação não aceita DELETE');
+select ok(
+  not has_table_privilege('authenticated', 'app_private.profile_status_history', 'select')
+  and not has_table_privilege('anon', 'app_private.profile_status_history', 'select')
+  and not has_table_privilege('authenticated', 'app_private.profile_status_history', 'insert'),
+  'histórico de ativação inacessível aos papéis da API');
+select is(
+  (select l.reason from public.audit_list(p_entity_id => '00000000-0000-4000-8000-0000000000b1') l
+   where l.action = 'team.member_deactivated'),
+  'teste', 'a lista da auditoria mostra o motivo lido do histórico');
+-- B-13: evento no formato anterior à migração (motivo gravado na auditoria, sem history_id).
+reset role;
+insert into app_private.audit_events (actor_id, action, entity_type, entity_id, changes, reason)
+values ('00000000-0000-4000-8000-0000000000a1', 'team.member_deactivated', 'profile',
+  '00000000-0000-4000-8000-0000000000b1', '{"active": false}'::jsonb, 'motivo legado');
+-- B-13: reativação com motivo distinto.
+select pg_temp.act_as('authenticated', '00000000-0000-4000-8000-0000000000a1');
+select is(public.team_set_active('00000000-0000-4000-8000-0000000000b1', true, 2, 'reativação teste'), 3::bigint,
+  'gestor reativa voluntário com motivo');
+reset role;
+select is(
+  (select count(*)::int from app_private.audit_events e
+   join app_private.profile_status_history h on h.id::text = e.changes ->> 'history_id'
+   where e.action = 'team.member_reactivated' and e.entity_id = '00000000-0000-4000-8000-0000000000b1'
+     and e.reason is null and h.profile_id = e.entity_id and h.active and h.reason = 'reativação teste'),
+  1, 'motivo da reativação só no histórico, referenciado pela auditoria');
+create temp table b13_expected on commit drop as
+  select count(*)::int as n from app_private.audit_events where entity_id = '00000000-0000-4000-8000-0000000000b1';
+grant select on b13_expected to authenticated;
+select pg_temp.act_as('authenticated', '00000000-0000-4000-8000-0000000000a1');
+select is(
+  (select array_agg(l.action || ':' || coalesce(l.reason, '-') order by l.action, l.reason)
+   from public.audit_list(p_entity_id => '00000000-0000-4000-8000-0000000000b1') l
+   where l.action in ('team.member_deactivated', 'team.member_reactivated')),
+  array['team.member_deactivated:motivo legado', 'team.member_deactivated:teste',
+        'team.member_reactivated:reativação teste'],
+  'a lista mostra o motivo legado, o da desativação e o da reativação, cada um no seu evento');
+select is(
+  (select count(*)::int from public.audit_list(p_entity_id => '00000000-0000-4000-8000-0000000000b1', p_limit => 200)),
+  (select n from b13_expected),
+  'o histórico não duplica linhas na lista da auditoria');
+reset role;
 select ok(exists (select 1 from app_private.audit_events where action = 'team.bootstrap_manager' and actor_id is null),
   'bootstrap auditado');
 select throws_ok($$ update app_private.audit_events set reason = 'x' $$, '42501', 'append_only',

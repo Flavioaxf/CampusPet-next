@@ -263,3 +263,55 @@ Branch `feat/e7-a07-orfaos`, criada a partir da `develop` (`c29f0eb`). Mesmas re
   - **Testes:** 6 casos novos no pgTAP (380/380 no total). Unitários 365/365 e integração 122/122, no isolado.
   - **Revisão:** este acréscimo também não passou por revisão do Codex, cujo limite de ciclos já tinha sido atingido.
 - **Piloto:** a execução da limpeza fica para autorização própria, com simulação conferida e restauração testada dos arquivos e de seus vínculos.
+
+# Parte 5 — Avaliação dos arquivos armazenados (B-21)
+
+Autorizada pelo responsável em 10/12/2026 ("Pode seguir"), na branch `feat/e7-b21-avaliacao`, a partir da develop `cc33232`.
+
+## P5.1 O que foi feito
+
+- **Rotina somente leitura** (`scripts/admin/storage-audit-lib.mjs` e `scripts/admin/storage-audit.mjs`; comando `npm run admin:storage-audit`; docs/08 §2.6):
+  - aplica aos objetos dos três buckets a mesma validação das funções de envio, com os mesmos limites e a mesma escolha entre PDF e imagem dos comprovantes;
+  - confere também se a extensão do caminho bate com o tipo real;
+  - não grava nada no Storage nem no banco.
+- **Relatório:** traz só bucket, caminho, tamanho e código.
+  - Caminhos fora do formato da aplicação viram referência opaca.
+  - Erros da API viram mensagens fixas.
+  - O arquivo JSON só é gravado fora do repositório, num arquivo novo.
+- **`image.ts`:** o construtor de `BitReader` deixou de usar propriedades de parâmetro, para o Node carregar o arquivo direto do TypeScript. O comportamento é o mesmo: 95 testes da validação de imagem e as integrações de envio passaram.
+
+## P5.2 Testes (Supabase isolado, dados fictícios, demonstração intacta)
+
+- **Integração `tests/integration/storage-audit.test.ts`, 3 testes:**
+  - os resultados por caso: válidos, metadado, extensão trocada, PDF com conteúdo ativo, tipo não suportado e caminho com aparência de dado pessoal mostrado só como referência opaca;
+  - nenhuma escrita: mesmos objetos, tamanhos e datas, e nenhum evento novo de auditoria;
+  - a paginação da própria rotina com remoção concorrente confirmada entre páginas;
+  - a recusa sem a chave de servidor.
+- **Comando no isolado:** saída na tela e relatório fora do repositório. Recusados:
+  - bucket inválido;
+  - arquivo existente;
+  - junção do Windows para dentro do repositório;
+  - nome iniciado por `..`;
+  - destino no checkout principal;
+  - Git fora do PATH;
+  - chave publicável.
+- **Bateria completa, depois das correções do ciclo 3:**
+  - unitários 365/365;
+  - integração 125/125;
+  - lint e tipos sem erros (4 avisos anteriores).
+  - Sem migração: o pgTAP não foi afetado e não foi reexecutado.
+
+## P5.3 Revisão do Codex (adversarial-review), 3 de 3 ciclos
+
+- **Ciclo 1, 4 apontamentos, corrigidos:**
+  - caminhos arbitrários no relatório, resolvido com a referência opaca;
+  - proteção textual do `--output`, resolvida com caminhos reais e criação exclusiva;
+  - paginação por deslocamento podia pular objetos, resolvida com cursor;
+  - chave sem acesso gerava relatório vazio, resolvido com a confirmação do acesso administrativo.
+- **Ciclo 2, 2 apontamentos, corrigidos:**
+  - destino no checkout principal quando a rotina roda numa worktree;
+  - o teste de concorrência não passava pela rotina.
+- **Ciclo 3, 2 apontamentos, corrigidos sem nova revisão independente** (limite de ciclos):
+  - recusar o `--output` quando o Git não confirma a raiz do checkout;
+  - o teste confirma que a remoção concorrente aconteceu.
+- **Decisão do responsável (10/12/2026):** aceitou as duas correções do ciclo 3 sem nova revisão independente e autorizou publicar a branch.

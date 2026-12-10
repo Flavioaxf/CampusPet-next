@@ -133,12 +133,32 @@ Verificada em 05/12/2026 somente no stack local isolado (portas próprias, sem t
 - **Dados do JPEG.** A codificação de Huffman de cada varredura é decodificada (sem calcular pixels, também nas varreduras progressivas de refinamento): ela precisa conter exatamente os blocos da imagem, com os marcadores RST na sequência, e terminar no último bloco. Uma sequência de fim de banda (EOBRUN) não pode atravessar um reinício nem o fim da varredura, e um ZRL de refinamento precisa caber na faixa de coeficientes. Texto acrescentado no fim dos dados comprimidos e dados truncados são recusados. Antes de decodificar, a leitura estrutural limita o quadro a 2,6 milhões de blocos 8×8 e soma o trabalho de todas as varreduras (blocos visitados; nos refinamentos de AC, vezes os coeficientes da faixa): acima de 256 por bloco, a imagem é recusada sem decodificar. A progressão padrão do libjpeg fica por volta de 130; o limite impede que muitas varreduras baratas (EOBRUN) multipliquem o trabalho.
 - **O que a validação não detecta.** Informação escondida nos próprios pixels ou nos valores dos parâmetros de codificação (coeficientes, quantização, escolha das tabelas, bits de preenchimento no fim de cada intervalo), isto é, esteganografia; e corrupção que ainda forma uma imagem decodificável, com pixels errados. A validação garante que não há contêiner de metadados nem bytes fora do que forma a imagem. Recodificar no servidor (B-14) fecharia esses casos.
 - **Custo.** Medido no Node, no stack local: JPEG progressivo real de 1,5 MB (3000×2000), cerca de 150 ms; pior caso sintético aceito (8000×5000, refinamentos de toda a faixa só com EOBRUN, logo abaixo do orçamento), cerca de 70 ms com 1 componente e de 280 a 390 ms com 4 componentes (2,5 milhões de blocos); nos blocos cobertos por EOBRUN, o refinamento percorre o mapa de coeficientes por bytes, sem testar posição por posição; imagens de referência, poucos milissegundos. No Cloud, o tempo de CPU por requisição das funções é limitado: conferir no piloto (A-08). Se o limite for excedido, a requisição falha antes de gravar qualquer coisa.
-- **Arquivos já armazenados.** Esta correção não altera nem remove arquivos aceitos antes dela. Para avaliá-los sem alterar nem apagar nada (rotina proposta em B-21, ainda não implementada):
+- **Arquivos já armazenados.** Esta correção não altera nem remove arquivos aceitos antes dela. Para avaliá-los sem alterar nem apagar nada (rotina da B-21, implementada na E7):
   1. somente em ambiente autorizado (local, ou piloto com autorização específica do responsável, 07 §3);
   2. uma rotina do lado do servidor, com a chave administrativa apenas no CLI e nunca no navegador, lista os objetos dos três buckets, baixa cada um para a memória e aplica `validateImage` com o limite do bucket (5 MB para fotos e logotipo, 10 MB para comprovantes; PDFs seguem a validação própria);
   3. o relatório registra somente bucket, caminho aleatório, tamanho e código do resultado, sem conteúdo, nome original ou dado pessoal, e não é versionado;
   4. a rotina não reescreve nem apaga: para cada recusa, o gestor decide pelos fluxos normais e auditados (substituir ou despublicar a foto, trocar o logotipo; comprovantes preservam o histórico financeiro);
   5. remoções seguem a limpeza de órfãos (A-07) e a política de retenção.
+
+  Comando (verificado na E7 só no stack isolado, a partir da pasta dele, para o `--local` apontar para ele):
+
+  ```
+  npm run admin:storage-audit -- --local [--bucket animal-photos] [--output <arquivo fora do repositório>]
+  ```
+
+  - **Saída na tela:** mostra as contagens por bucket e código e lista as recusas.
+  - **Relatório completo:** com `--output`, grava o relatório em JSON num arquivo novo, sem sobrescrever um existente.
+    - O script compara caminhos reais e recusa destinos dentro do repositório, inclusive no checkout principal quando roda numa worktree.
+    - Se o Git não confirmar a raiz, o `--output` é recusado.
+  - **Caminhos:** os que estão fora do formato aleatório da aplicação aparecem como referência opaca (`opaque:` e 16 hexadecimais), nunca pelo nome.
+  - **Acesso administrativo:** confirmado antes da varredura, porque a chave publicável não enxerga os buckets. A listagem usa cursor, para que uma remoção durante a avaliação não faça pular objetos.
+  - **Fora do ambiente local:** sem `--local`, com `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` definidas fora do repositório, e só em ambiente autorizado.
+  - **Códigos:**
+    - `ok`;
+    - `image_<erro>` e `pdf_<erro>`: os mesmos erros da validação no envio;
+    - `extension_mismatch`: tipo real diferente da extensão do caminho;
+    - `download_failed` e `validation_error`.
+  - **Como funciona:** a rotina só lista e baixa para a memória (`scripts/admin/storage-audit-lib.mjs`), com a mesma validação das funções, carregada pelo Node direto do TypeScript (Node 22.18 ou mais recente; verificado com o 26).
 - **Testes.** `tests/unit/image-validation.test.ts` (matriz de casos e variações de cada bloco) e `tests/integration/image-upload.test.ts` (a mesma matriz enviada diretamente às três funções, conferindo que recusas não deixam objeto nem registro e que imagens válidas voltam iguais). As imagens de referência ficam em `tests/fixtures/images/`, geradas por `generate.py` (Pillow) com conteúdo sintético; o script não é executado pelos testes.
 
 ### 2.7 PWA (verificado em E6, só no stack local isolado)
@@ -170,6 +190,7 @@ Na E6, o build e a prévia foram executados com `npx vite build --outDir <pasta>
 - A migração `20261209000100_team_status_history.sql` é aplicada por `start`, `db:reset` e pelos scripts de teste. Ela cria o histórico de ativação de membros e substitui `team_set_active` e `audit_list`, com a mesma assinatura. Não há Edge Function nova, e o stack não precisa ser reiniciado.
 - **Motivo da desativação e da reativação (B-13):** passa a ficar só no histórico de ativação. A auditoria guarda a referência (`history_id`), e a tela de Auditoria continua mostrando o motivo. Eventos anteriores à migração conservam o motivo na própria auditoria.
 - **Origens CORS (B-12):** só `APP_ALLOWED_ORIGINS` é lida; o nome antigo `TEAM_ADMIN_ALLOWED_ORIGINS` foi removido.
+- **Avaliação dos arquivos armazenados (B-21):** `npm run admin:storage-audit` (§2.6), somente leitura. Não há migração nem Edge Function nova.
 - A migração `20261210000100_storage_cleanup.sql` acrescenta a limpeza de órfãos (A-07, C-08; ver §5). Ela substitui, com o mesmo corpo e a mesma assinatura, as funções de registro de foto, comprovante e logotipo e a validação dos comprovantes, acrescentando só a trava da limpeza. Não há Edge Function nova.
 
 ## 3. Implantação piloto Supabase Cloud

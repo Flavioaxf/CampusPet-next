@@ -247,3 +247,19 @@ Branch `feat/e7-a07-orfaos`, criada a partir da `develop` (`c29f0eb`). Mesmas re
   - **Comprovantes de pendências recusadas ou canceladas:** são mantidos, por fazerem parte do histórico.
   - **Agendamento:** manual, aceito pelo 08 §5.
 - **Pendências do T12:** teste no piloto com backup e restauração, que depende da autorização própria do piloto.
+
+## P4.5 Decisões do responsável (10/12/2026) e acréscimo pedido
+
+- **Correções do ciclo 3 aceitas** (commit `a16a8bb`), com o registro de que ficaram sem nova revisão independente.
+- **Aprovados:**
+  - carência padrão de 7 dias, ajustável;
+  - validade de 24 h para novas reservas;
+  - preservação dos comprovantes de propostas recusadas ou canceladas.
+- **Pedido: retomada após o vencimento coberta por teste.** Cobertura no pgTAP `09_storage_cleanup`, seção 7b, e na integração (`storage-cleanup.test.ts`, caso "plano vence com um executor anterior parado"):
+  - arquivo com reserva válida e sem vínculo é processado;
+  - item ainda não reservado fica de fora e só volta numa nova simulação.
+- **Lacuna encontrada e corrigida: reserva com referência.** Um item reservado com referência ainda seria removido sem nova conferência.
+  - **Correção:** todo item reservado, de plano válido ou vencido, é conferido de novo antes de ir à remoção (`storage_path_referenced`). Com referência, o arquivo é preservado, continua bloqueado, fica registrado como falha por referência (`reference_found`) e a preservação é auditada.
+  - **Testes:** 6 casos novos no pgTAP (380/380 no total). Unitários 365/365 e integração 122/122, no isolado.
+  - **Revisão:** este acréscimo também não passou por revisão do Codex, cujo limite de ciclos já tinha sido atingido.
+- **Piloto:** a execução da limpeza fica para autorização própria, com simulação conferida e restauração testada dos arquivos e de seus vínculos.

@@ -223,6 +223,7 @@ Uploads temporários recebem caminhos aleatórios, prazo de vinculação e metad
 
   - **Confirmação:** sem `--confirm`, nada é removido.
   - **Revalidação:** a execução roda em lotes. Cada item é revalidado sob trava e, se deixou de ser órfão desde a simulação, fica de fora.
+  - **Conferência antes de remover:** todo item reservado, de plano válido ou vencido, é conferido de novo antes de ir à remoção. Se houver referência (foto registrada, comprovante vinculado ou citado por pendência, logotipo atual), o arquivo é preservado, continua bloqueado e fica registrado como falha por referência.
   - **Remoção:** pela API do Storage. O banco confere que cada objeto sumiu.
   - **Falhas e quedas:** ficam registradas. Repetir o mesmo comando tenta de novo só o que falta, inclusive o que uma execução interrompida deixou reservado.
   - **Auditoria:** registra a simulação, cada reserva (na mesma transação) e cada encerramento, com as contagens.

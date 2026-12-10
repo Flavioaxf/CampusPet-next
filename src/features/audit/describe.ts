@@ -84,6 +84,7 @@ const FIELD_LABEL: Record<string, string> = {
   complete: 'Concluída',
   claimed: 'Reservados para remoção',
   skipped: 'Mantidos',
+  preserved: 'Preservados (referência encontrada)',
   adoption_available: 'Disponível para adoção',
   amount: 'Valor',
   archived: 'Arquivado',

@@ -5,7 +5,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(48);
+select plan(54);
 
 create function pg_temp.act_as(p_role text, p_sub uuid default null) returns void language plpgsql as $$
 begin
@@ -328,6 +328,38 @@ reset role;
 select ok(
   not exists (select 1 from app_private.financial_attachment_objects where name = '00000000-0000-4000-8000-00000000e7f2.pdf'),
   'reserva de plano vencido continua bloqueada para o registro');
+-- Reserva com referência (o que a reserva deveria impedir; aqui inserida diretamente): o arquivo é
+-- preservado, não vai à remoção nem volta pela nova tentativa, e continua bloqueado.
+insert into app_private.approvals (operation_type, payload, submitted_by, request_key, request_fingerprint)
+values ('financial_entry', '{"attachment_ids": ["00000000-0000-4000-8000-00000000e7d2"]}',
+        '00000000-0000-4000-8000-0000000009b1', gen_random_uuid(), repeat('c', 64));
+select pg_temp.act_as('service_role');
+select results_eq(
+  $$ select x ->> 'object_path' from jsonb_array_elements(
+       public.admin_storage_cleanup_claim((select (r ->> 'run_id')::uuid from plan1)) -> 'items') x order by 1 $$,
+  $$ values ('logo/00000000-0000-4000-8000-00000000e7b2.png') $$,
+  'plano vencido: reserva sem vínculo segue para remoção; com vínculo encontrado, não');
+select is(public.admin_storage_cleanup_retry((select (r ->> 'run_id')::uuid from plan1)), 1,
+  'nova tentativa devolve o item preservado à reserva...');
+select is_empty(
+  $$ select 1 from jsonb_array_elements(public.admin_storage_cleanup_claim((select (r ->> 'run_id')::uuid from plan1)) -> 'items') x
+     where x ->> 'object_path' = '00000000-0000-4000-8000-00000000e7f2.pdf' $$,
+  '...mas a conferência o preserva de novo');
+reset role;
+select is(
+  (select status || ':' || last_error from app_private.storage_cleanup_items
+   where run_id = (select (r ->> 'run_id')::uuid from plan1) and object_path = '00000000-0000-4000-8000-00000000e7f2.pdf'),
+  'failed:reference_found', 'item preservado registrado como falha por referência');
+select ok(
+  exists (select 1 from storage.objects where bucket_id = 'financial-attachments'
+            and name = '00000000-0000-4000-8000-00000000e7f2.pdf')
+  and app_private.storage_path_claimed('financial-attachments', '00000000-0000-4000-8000-00000000e7f2.pdf'),
+  'arquivo preservado e ainda bloqueado');
+select ok(
+  exists (select 1 from app_private.audit_events
+          where action = 'storage_cleanup.claimed' and entity_id = (select (r ->> 'run_id')::uuid from plan1)
+            and changes ->> 'preserved' = '1'),
+  'preservação auditada');
 
 -- 8. Registro preservado ---------------------------------------------------------------------------
 select throws_ok($$ delete from app_private.storage_cleanup_items $$, '42501', 'append_only',

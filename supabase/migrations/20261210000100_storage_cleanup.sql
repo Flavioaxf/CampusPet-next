@@ -324,6 +324,26 @@ begin
 end;
 $$;
 
+-- Referência atual de um caminho, sem idade nem trava: conferida em todo item reservado antes de ir
+-- à remoção. Com referência (o que a reserva deveria ter impedido), o arquivo é preservado.
+create function app_private.storage_path_referenced(p_bucket text, p_path text) returns boolean
+language sql stable set search_path = '' as $$
+  select case p_bucket
+    when 'animal-photos' then
+      exists (select 1 from app_private.animal_photos ph where ph.object_path = p_path)
+    when 'financial-attachments' then
+      exists (select 1 from app_private.financial_attachments f
+              where f.object_path = p_path
+                and (f.entry_id is not null
+                     or exists (select 1 from app_private.approvals ap
+                                where ap.operation_type = 'financial_entry'
+                                  and ap.payload -> 'attachment_ids' ? f.id::text)))
+    when 'institution-brand' then
+      exists (select 1 from app_private.institution_settings s where s.id = 1 and s.logo_path = p_path)
+    else true
+  end;
+$$;
+
 -- 7. Simulação: grava o plano, não reserva nem remove nada ---------------------------------------
 create function public.admin_storage_cleanup_plan(p_grace_hours integer default 168)
 returns jsonb
@@ -422,6 +442,7 @@ declare
   v_item record;
   v_claimed integer := 0;
   v_skipped integer := 0;
+  v_preserved integer := 0;
   v_items jsonb;
 begin
   perform app_private.require_service_role();
@@ -463,10 +484,19 @@ begin
     end loop;
   end if;
 
-  if v_claimed + v_skipped > 0 then
+  -- Antes de entregar à remoção, todo item reservado (de plano válido ou vencido) é conferido de novo:
+  -- com referência, fica preservado e continua bloqueado (falha 'reference_found', nunca removido).
+  update app_private.storage_cleanup_items i
+  set status = 'failed', last_error = 'reference_found', updated_at = now()
+  where i.run_id = p_run_id and i.status = 'claimed'
+    and app_private.storage_path_referenced(i.bucket_id, i.object_path);
+  get diagnostics v_preserved = row_count;
+
+  if v_claimed + v_skipped + v_preserved > 0 then
     update app_private.storage_cleanup_runs r set executed_at = coalesce(r.executed_at, now()) where r.id = p_run_id;
     perform app_private.write_audit(null, 'storage_cleanup.claimed', 'storage_cleanup', p_run_id,
-      jsonb_build_object('claimed', v_claimed, 'skipped', v_skipped));
+      jsonb_build_object('claimed', v_claimed, 'skipped', v_skipped)
+        || case when v_preserved > 0 then jsonb_build_object('preserved', v_preserved) else '{}'::jsonb end);
   end if;
 
   select coalesce(jsonb_agg(jsonb_build_object('bucket_id', c.bucket_id, 'object_path', c.object_path)
@@ -576,6 +606,7 @@ begin
     'app_private.lock_storage_path(text, text)',
     'app_private.storage_path_claimed(text, text)',
     'app_private.storage_orphan_reason(text, text, timestamptz, uuid)',
+    'app_private.storage_path_referenced(text, text)',
     'public.admin_storage_cleanup_plan(integer)',
     'public.admin_storage_cleanup_items(uuid, integer, integer)',
     'public.admin_storage_cleanup_claim(uuid, integer)',

@@ -170,6 +170,7 @@ Na E6, o build e a prévia foram executados com `npx vite build --outDir <pasta>
 - A migração `20261209000100_team_status_history.sql` é aplicada por `start`, `db:reset` e pelos scripts de teste. Ela cria o histórico de ativação de membros e substitui `team_set_active` e `audit_list`, com a mesma assinatura. Não há Edge Function nova, e o stack não precisa ser reiniciado.
 - **Motivo da desativação e da reativação (B-13):** passa a ficar só no histórico de ativação. A auditoria guarda a referência (`history_id`), e a tela de Auditoria continua mostrando o motivo. Eventos anteriores à migração conservam o motivo na própria auditoria.
 - **Origens CORS (B-12):** só `APP_ALLOWED_ORIGINS` é lida; o nome antigo `TEAM_ADMIN_ALLOWED_ORIGINS` foi removido.
+- A migração `20261210000100_storage_cleanup.sql` acrescenta a limpeza de órfãos (A-07, C-08; ver §5). Ela substitui, com o mesmo corpo e a mesma assinatura, as funções de registro de foto, comprovante e logotipo e a validação dos comprovantes, acrescentando só a trava da limpeza. Não há Edge Function nova.
 
 ## 3. Implantação piloto Supabase Cloud
 
@@ -197,6 +198,39 @@ npm run admin:bootstrap -- --local --email gestor@exemplo.test --name "Gestor Ex
 ## 5. Manutenção de arquivos e limpeza de órfãos
 
 Uploads temporários recebem caminhos aleatórios, prazo de vinculação e metadados verificados. Rotina administrativa identifica objetos antigos sem referência em fotos, publicação, comprovantes, anexos de pendência ou marca; inclui referências indiretas e operações ainda em andamento. Primeiro gerar dry-run com contagem e identificadores técnicos, sem PII. Após período de carência configurado e aprovação, bloquear/revalidar referências antes de remoção pela API Storage; coordenar com fluxo de vinculação para impedir corrida. Não apagar diretamente linhas de `storage.objects` nem objetos referenciados. Registrar resultado, falhas e retry idempotente. Testar em piloto com objetos ativos, temporários e órfãos; usar backup antes de limpeza real. E1–E7 definem rotina, período e mecanismo de agendamento (manual inicialmente aceitável).
+
+### 5.1 Rotina implementada na E7 (A-07, C-08), verificada só no stack local isolado
+
+- **O que é órfão:** objeto criado antes do fim da carência e sem referência. Isso inclui:
+  - fotos internas sem registro;
+  - comprovantes sem registro, ou registrados mas nunca vinculados a lançamento nem citados por nenhuma pendência, em qualquer situação (C-08);
+  - qualquer objeto da marca que não seja o logotipo atual.
+
+  Fotos registradas nunca são órfãs (o registro é permanente), e as fotos da publicação são as mesmas.
+- **Execução:** manual, pelo operador, fora do navegador, com a chave de servidor. O agendamento automático não foi implementado.
+- **Simulação (não remove nada):**
+
+  ```
+  npm run admin:storage-cleanup -- --local plan --grace-hours 168 --details
+  ```
+
+  Grava o plano e mostra as contagens por bucket e motivo e, com `--details`, os caminhos (aleatórios, sem dado pessoal). A carência vai de 24 a 8760 horas; o padrão é 168 (7 dias).
+- **Execução aprovada,** depois de conferir a simulação e fazer backup do banco e do Storage:
+
+  ```
+  npm run admin:storage-cleanup -- --local execute --run <id do plano> --confirm
+  ```
+
+  - **Confirmação:** sem `--confirm`, nada é removido.
+  - **Revalidação:** a execução roda em lotes. Cada item é revalidado sob trava e, se deixou de ser órfão desde a simulação, fica de fora.
+  - **Remoção:** pela API do Storage. O banco confere que cada objeto sumiu.
+  - **Falhas e quedas:** ficam registradas. Repetir o mesmo comando tenta de novo só o que falta, inclusive o que uma execução interrompida deixou reservado.
+  - **Auditoria:** registra a simulação, cada reserva (na mesma transação) e cada encerramento, com as contagens.
+  - **Plano com mais de 24 h:** não reserva mais nada. Os itens ainda não reservados precisam entrar numa nova simulação, aprovada de novo. Os já reservados continuam bloqueados para registro e vínculo e são removidos ao repetir o comando: foram revalidados dentro do prazo, e nenhuma referência nova pôde surgir desde então. Uma reserva nunca é liberada, porque uma execução anterior pode ainda estar removendo o objeto.
+  - **Simulação com `--details`:** lista o plano inteiro em páginas e acusa erro se a listagem não bater com o total.
+- **Corrida com envios:** a limpeza e o registro de foto, comprovante e logotipo usam a mesma trava por caminho. Um caminho reservado pela limpeza é recusado pelo registro, e um comprovante reservado não pode mais ser vinculado nem citado por pendência.
+- **Fora do ambiente local:** sem `--local`, com `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` definidas fora do repositório. Só em ambiente autorizado (§3), nunca a partir do navegador.
+- **Verificado na E7:** os comandos acima, rodados no stack isolado, a partir da pasta dele, para o `--local` apontar para ele. Também foram verificadas as recusas de carência inválida e de execução sem `--confirm`. Ainda não foram testados no piloto, nem com backup e restauração (T12).
 
 ## 6. Privacidade e anonimização administrativa
 

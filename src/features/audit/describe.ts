@@ -25,10 +25,14 @@ export const ENTITY_LABEL: Record<string, string> = {
   financial_attachment: 'Comprovante',
   institution_settings: 'Configurações',
   portal_appearance: 'Aparência do portal',
+  storage_cleanup: 'Limpeza de arquivos',
 };
 
 export const ACTION_LABEL: Record<string, string> = {
   'team.bootstrap_manager': 'Gestor inicial criado',
+  'storage_cleanup.planned': 'Limpeza de arquivos simulada',
+  'storage_cleanup.claimed': 'Limpeza de arquivos iniciada',
+  'storage_cleanup.executed': 'Limpeza de arquivos executada',
   'team.member_registered': 'Membro convidado',
   'team.member_updated': 'Membro atualizado',
   'team.member_deactivated': 'Membro desativado',
@@ -63,8 +67,23 @@ export const ACTION_LABEL: Record<string, string> = {
   'portal_appearance.updated': 'Aparência do portal atualizada',
 };
 
+// Limpeza de arquivos (A-07): situação de cada item do plano.
+const CLEANUP_STATUS_LABEL: Record<string, string> = {
+  planned: 'planejados',
+  skipped: 'mantidos',
+  claimed: 'reservados',
+  removed: 'removidos',
+  failed: 'com falha',
+};
+
 const FIELD_LABEL: Record<string, string> = {
   active: 'Ativo',
+  grace_hours: 'Carência (horas)',
+  groups: 'Grupos de arquivos',
+  counts: 'Arquivos',
+  complete: 'Concluída',
+  claimed: 'Reservados para remoção',
+  skipped: 'Mantidos',
   adoption_available: 'Disponível para adoção',
   amount: 'Valor',
   archived: 'Arquivado',
@@ -145,6 +164,12 @@ function valueText(key: string, value: unknown, action: string): string | null {
   if (Array.isArray(value)) {
     if (key === 'fields') return [...new Set(value.map((v) => fieldName(String(v))))].join(', ');
     return value.length ? String(value.length) : null;
+  }
+  if (key === 'counts' && typeof value === 'object') {
+    const parts = Object.entries(value as Record<string, unknown>)
+      .filter(([, n]) => typeof n === 'number')
+      .map(([k, n]) => `${n} ${CLEANUP_STATUS_LABEL[k] ?? k}`);
+    return parts.length ? parts.join(', ') : null;
   }
   if (typeof value === 'object') {
     const parts = Object.entries(value as Record<string, unknown>)

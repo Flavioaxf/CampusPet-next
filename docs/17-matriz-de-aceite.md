@@ -28,6 +28,15 @@ Rodada de 10/12/2026, no commit `98e0d69`:
 | E2E | 56/56 |
 | E2E da PWA | 6/6 |
 
+Rodada dos testes das lacunas (10/12/2026, branch `test/e7-lacunas-aceite`, só testes):
+
+| Bateria | Resultado |
+|---|---|
+| Unitários | 372/372 (45 arquivos) |
+| Banco (pgTAP) | 411/411 (11 arquivos) |
+| Integração | 138 aprovados, 1 falha esperada (`institution-brand`, T01), 1 pulado (teste lento) |
+| Teste lento do token | aprovado (969 s), na segunda execução; a primeira falhou por erro do teste (relatório da E7, P8.3) |
+
 A demonstração ficou intacta em todas as rodadas (9 animais, 3 contas, 16 objetos, 9 lançamentos).
 
 Os unitários, o build, o lint e os tipos foram rodados antes de o Docker ser religado. As baterias que dependem do Supabase foram rodadas depois.
@@ -38,7 +47,7 @@ A primeira tentativa do e2e da PWA não executou nenhum teste ("No tests found")
 
 ### T01 — Autenticação, sessão e equipe (RF-01/02; RNF-01/02)
 
-**Situação:** parcial. Os cenários locais estão cobertos. O e-mail real (SMTP) depende do piloto.
+**Situação:** parcial. Os cenários locais estão cobertos, inclusive a expiração natural do token. O e-mail real (SMTP) depende do piloto. Uma falha de produto foi encontrada e registrada, sem correção nesta rodada (abaixo).
 
 | Cenário | Evidência |
 |---|---|
@@ -51,10 +60,13 @@ A primeira tentativa do e2e da PWA não executou nenhum teste ("No tests found")
 | Promover voluntário falha | integração: "não lista equipe, não se promove e não usa RPC administrativa" |
 | Realtime desativado | integração: bloco "Realtime" ("não permite inscrição em canais"); pgTAP 01: "nenhuma tabela do projeto em publicação Realtime" |
 | Duas desativações concorrentes preservam um gestor | integração: "duas desativações cruzadas simultâneas preservam ao menos um gestor ativo" |
+| Expiração natural do token de acesso (E7) | integração `token-expiry.test.ts`: "token vencido é recusado na RPC, no Storage e na função; a mesma sessão renova e volta a funcionar" (mesmas declarações do token real, reassinadas com validade vencida, com controle válido); e "lento: o próprio token real vence pelo prazo do stack e é recusado; a renovação funciona" (`RUN_SLOW_TOKEN_EXPIRY=1`; executado uma vez em 10/12/2026, 969 s, aprovado) |
 
 **Lacunas:**
 - E-mails de convite e recuperação por SMTP real, no piloto (A-09). Localmente, os e-mails vão para o servidor de teste do Supabase.
-- Expiração natural do token de acesso, sem desativação: nenhum teste espera o token vencer.
+- **Falha de produto encontrada (E7), não corrigida:** `institution-brand` (logotipo) responde **500** a token vencido ou inválido, em vez de 401. A função dispensa a verificação do gateway (`verify_jwt: false`, porque também atende o logotipo público) e não mapeia a recusa do PostgREST (`PGRST303`, `PGRST301`). O acesso continua negado; as outras funções autenticadas (fotos, comprovantes, equipe) respondem 401 pelo gateway. Impacto: no painel, o logotipo só deixa de aparecer; no envio de logotipo com sessão vencida, a mensagem é de erro inesperado, não de sessão expirada; e o servidor registra a recusa como falha de RPC. A correção (mapear esses códigos para 401) aguarda decisão do responsável (B-26). O teste registra a falha como esperada (`it.fails` do requisito 401) e confere a recusa com 500.
+- **Tolerância de relógio:** o PostgREST 16 aceita o token até cerca de 30 s depois do vencimento (diferença de relógio). Observado no teste lento: 5 s depois de `exp`, o token ainda era aceito; o teste espera 45 s.
+- **Cobertura no CI:** o teste lento não roda no CI (15 min); o teste rápido roda.
 
 ### T02 — Cadastro e saúde (RF-03/04; RN-03/05)
 
@@ -113,7 +125,7 @@ E2E: "gestor cadastra, edita, registra e corrige saúde, envia foto e consulta a
 
 ### T06 — Financeiro (RF-09/10/11)
 
-**Situação:** parcial. Falta o teste da repetição depois de 24 h, que é requisito de aceite.
+**Situação:** coberto, inclusive a repetição depois de 24 h (E7).
 
 Evidências (integração `finance.test.ts`):
 - categoria: "categoria inativada depois do envio impede a aprovação…", "voluntário vê só ativas…";
@@ -130,11 +142,14 @@ Também cobrem o critério:
 
 **Saldo inicial:** ausente por decisão, e nenhuma função o aceita.
 
-**Lacuna (requisito de aceite):** o texto do T06 em 07 §5 inclui "repetir operação financeira após janela pública de 24 h sem duplicar". O cenário faz parte do critério de aceite, não é cobertura complementar. Reforça isso a restrição do CLAUDE.md: "proteção durável para adoção efetivada e operações financeiras". Hoje não há teste que repita uma operação financeira depois de passar a janela pública de 24 horas. A chave fica guardada sem prazo na pendência (migração `20261204000500_finance.sql`, "idempotência pela chave da pendência (durável)"), mas o cenário de 07 §5 ainda não está escrito como teste.
+**Repetição depois de 24 h (requisito de aceite):** o texto do T06 em 07 §5 inclui "repetir operação financeira após janela pública de 24 h sem duplicar". O cenário faz parte do critério de aceite, não é cobertura complementar. Reforça isso a restrição do CLAUDE.md: "proteção durável para adoção efetivada e operações financeiras". Testes da E7:
+- integração `finance.test.ts`, bloco "repetição depois da janela pública de 24 h": a chave e os registros são envelhecidos em 25 h no isolado (o teste confere as linhas atingidas). Casos: lançamento direto do gestor, proposta do voluntário, proposta já aprovada e estorno. Em todos, o mesmo envio devolve o mesmo resultado, e a mesma chave com outro conteúdo é recusada;
+- **reenvio x novo lançamento legítimo:** um lançamento com o mesmo valor e a mesma descrição, mas com chave nova, é aceito e gera um segundo lançamento (gestor) ou uma segunda pendência (voluntário). A deduplicação depende da chave da solicitação, não do conteúdo;
+- pgTAP 11: a limpeza real da janela pública (executada na recepção de interesse do portal) apaga a chave pública vencida e preserva a chave financeira de 2 dias; o reenvio depois da limpeza devolve o mesmo lançamento.
 
 ### T07 — Aprovações e auditoria (RF-12/13; RN-13/14/15)
 
-**Situação:** parcial.
+**Situação:** coberto (E7).
 
 **Evidências:**
 - `approvals.test.ts`:
@@ -146,10 +161,11 @@ Também cobrem o critério:
   - "anônimo não alcança as RPCs; cliente não faz DML nas tabelas novas".
 - pgTAP 01: "auditoria não aceita UPDATE".
 - `animals.test.ts`: "integrante autenticado não faz DML direto nas tabelas de domínio".
+- pgTAP 11 (E7):
+  - "falha ao gravar a auditoria interrompe o cadastro" e "nenhum animal nem histórico fica gravado quando a auditoria falha" (falha provocada só na transação do teste), com controle sem a falha;
+  - "auditoria não aceita DELETE, nem pelo dono do banco", "auditoria não aceita TRUNCATE", "nenhum papel da API tem permissão de DELETE na auditoria" e "o evento continua lá depois das tentativas de remoção".
 
-**Lacunas:**
-- **Falha de auditoria reverte o efeito:** não há teste que provoque a falha da gravação da auditoria e confira que a operação foi desfeita. A garantia vem da transação única de cada função (a auditoria é gravada na mesma transação), mas não está demonstrada por teste.
-- **DELETE na auditoria:** o gatilho que recusa a remoção existe (`audit_events_no_update_delete`), mas só o UPDATE é testado.
+**Limite:** a falha de auditoria foi provocada em uma operação (cadastro de animal). As demais seguem o mesmo padrão (auditoria na mesma transação), conferido por leitura, não por teste de cada uma.
 
 ### T08 — Relatórios e transparência (RF-14/15/18)
 
@@ -238,9 +254,13 @@ Também cobrem o critério:
   - e2e `finance.spec.ts`: "falha na preparação: formulário preservado…".
 - **Limpeza de órfãos:** `storage-cleanup.test.ts` e pgTAP 09, que cobrem simulação e execução sem remover arquivos referenciados.
 - **Relatórios em volume:** `reports.test.ts`, com 1.000 linhas inteiras e 1.001 recusadas.
+- **Paginação (A-10, E7):**
+  - unidade `pagination.test.tsx`: volta automática de página quando a atual fica vazia (`useClampPage`) e paginador (posição, limites de Anterior e Próxima, tamanho de página do financeiro);
+  - integração `finance.test.ts`: "as páginas trazem exatamente os lançamentos criados, na ordem do contrato, sem sobreposição" (datas intercaladas e empate de confirmação na fronteira entre páginas).
 
 **Lacunas:**
-- Medir listas em volume documentado e testar a paginação (A-10).
+- **Paginação no servidor das outras listas** (pendências, interesses e adoções): usam o mesmo padrão de limite e deslocamento, mas não têm teste próprio.
+- **Medir listas em volume documentado:** não feito.
 - Backup e restauração coerentes de banco e Storage, no piloto (A-08).
 
 ### T13 — Publicação (RNF-11)
@@ -271,29 +291,31 @@ O repositório está público por decisão do responsável, para a avaliação d
 
 | Critério | Situação |
 |---|---|
-| T01 | parcial: SMTP real no piloto (A-09); expiração natural do token sem teste |
+| T01 | parcial: SMTP real no piloto (A-09); expiração natural testada; falha do `institution-brand` (500 em vez de 401) registrada, sem correção |
 | T02 | coberto |
 | T03 | coberto (retificação excepcional adiada, A-01, fora de escopo) |
 | T04 | coberto |
 | T05 | coberto; proxy real no piloto (A-08) |
-| T06 | parcial: a repetição depois de 24 h é requisito de aceite e ainda não tem teste escrito |
-| T07 | parcial: falha da auditoria revertendo o efeito e DELETE na auditoria sem teste |
+| T06 | coberto: repetição depois de 24 h testada (requisito de aceite), distinguindo reenvio de novo lançamento legítimo |
+| T07 | coberto: falha da auditoria desfaz a operação; DELETE e TRUNCATE recusados |
 | T08 | coberto |
 | T09 | coberto |
 | T10 | parcial: anonimização autorizada não implementada (decisão pendente) |
 | T11 | parcial: no Android, aprovados o retorno do foco ao cancelar (TalkBack), a instalação, o uso sem conexão e o zoom do Chrome em 150%; a fonte do sistema não teve efeito perceptível; a confirmação falada após o envio segue sem teste manual |
-| T12 | parcial: volume e paginação (A-10); backup e restauração no piloto (A-08) |
+| T12 | parcial: paginação testada no financeiro e na interface; outras listas no servidor e volume sem teste; backup e restauração no piloto (A-08) |
 | T13 | parcial: licença MIT não efetivada (depende de autorização) |
 
-**Lacunas que podem ser fechadas no isolado com testes direcionados, sem mudar o produto:**
+**Lacunas fechadas na E7 com testes no isolado, sem mudar o produto** (branch `test/e7-lacunas-aceite`):
 1. Falha da auditoria reverte o efeito (T07).
 2. DELETE na auditoria recusado (T07).
 3. Repetição de operação financeira depois de 24 h sem duplicar (T06).
-4. Expiração natural do token de acesso (T01).
-5. Paginação das listas (A-10, T12).
+4. Expiração natural do token de acesso (T01). O teste revelou a falha do `institution-brand`, registrada no T01.
+5. Paginação (A-10, T12): interface e lista financeira.
 
 **Dependem de decisão ou de outro ambiente (situação em 10/12/2026):**
-- anonimização autorizada (T10);
+- anonimização autorizada (T10): funcionalidade ausente, decisão de escopo pendente;
+- correção do `institution-brand` para responder 401 a token vencido (T01);
 - piloto: e-mail real, proxy, backup e restauração (A-08, A-09), por decisão do responsável;
 - inspeção manual da PWA e validação com pessoas (A-06, A-11);
-- licença (T13).
+- confirmação falada pelo TalkBack depois de um envio (T11): teste manual;
+- licença MIT (T13): confirmação de titularidade e autorização específica.

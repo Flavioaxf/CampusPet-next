@@ -400,3 +400,82 @@ Decisão do responsável (10/12/2026): 120 chamadas de fotos e 60 de logotipo po
 - **T11:** os testes manuais da E6 (P4.10 e P4.11) estão vinculados à matriz.
 - **Relato do responsável sobre o Android (10/12/2026):** registrado na matriz. O zoom do Chrome em 150% ampliou a Visão geral, com o menu e o seletor de mês utilizáveis. A fonte do sistema não teve efeito perceptível no app. A confirmação falada após o envio segue sem teste manual.
 - **Testes:** nenhum foi alterado nesta parte. Os testes direcionados para as lacunas dependem de autorização do responsável.
+- **Ajustes pedidos pelo responsável (10/12/2026), antes da publicação:**
+  - T11 vinculado aos testes manuais P4.10 e P4.11 da E6, com o que foi observado no Android;
+  - a confirmação falada depois do envio segue pendente de teste manual;
+  - relato do responsável sobre fonte do sistema e zoom do Chrome no Android registrado na matriz (T11);
+  - T06: a repetição depois de 24 h é requisito de aceite.
+
+# Parte 8 — Testes das lacunas de aceite (branch `test/e7-lacunas-aceite`)
+
+- **Autorização:** dada pelo responsável em 10/12/2026, para cinco testes no Supabase isolado, em branch separada. Nenhuma mudança de produto.
+
+## P8.1 Testes escritos
+
+- **T07, auditoria** (pgTAP `11_acceptance_gaps.test.sql`): falha da gravação da auditoria desfaz o cadastro (com controle); DELETE e TRUNCATE recusados, inclusive para o dono do banco.
+- **T06, repetição depois de 24 h** (integração `finance.test.ts` e pgTAP 11):
+  - o mesmo envio devolve o mesmo resultado, para lançamento direto, proposta, proposta aprovada e estorno;
+  - um novo lançamento legítimo, com o mesmo valor e a mesma descrição, mas com chave nova, é aceito;
+  - a limpeza real da janela pública apaga só a chave pública vencida.
+- **T01, expiração do token** (integração `token-expiry.test.ts`): teste rápido com as declarações do token real reassinadas como vencidas, com controle válido; teste lento opcional que espera o token real vencer.
+- **A-10, paginação:** unidade `pagination.test.tsx` e integração da lista financeira.
+- **Apoio:** `tests/support/local-sql.ts` passou a usar sempre o contêiner do isolado e a recusar antes de abrir sessão se ele não publicar a porta 55322. `local-supabase.ts` expõe o segredo do stack local só para o teste de token, sem imprimi-lo.
+
+## P8.2 Falha de produto encontrada (não corrigida)
+
+- **O quê:** `institution-brand` responde 500 a token vencido ou inválido, em vez de 401.
+- **Causa:** a função dispensa a verificação de JWT do gateway, porque também serve o logotipo público, e não mapeia a recusa do PostgREST (`PGRST303`, `PGRST301`).
+- **Impacto:**
+  - não há exposição de dados: o acesso continua negado;
+  - no painel, o logotipo só deixa de aparecer;
+  - ao enviar um logotipo com a sessão vencida, a pessoa vê "erro inesperado" em vez de "sessão expirada";
+  - o servidor registra a recusa como falha de RPC (ruído no monitoramento);
+  - na prática é raro, porque o cliente renova o token antes de vencer.
+- **Correção possível:** mapear esses códigos para 401 na função. Não foi feita: aguarda decisão do responsável (B-26).
+- **No teste:** o requisito 401 está como falha esperada (`it.fails`), e um teste normal confere a recusa atual com 500.
+
+## P8.3 Execuções (isolado; demonstração intacta antes e depois de cada uma)
+
+- **Unidade:** 372/372 (45 arquivos).
+- **Lint:** sem erros (4 avisos anteriores).
+- **Tipos:** sem erros.
+- **Build:** sem erros (antes dos ciclos do Codex, que só alteraram testes).
+- **pgTAP:** 411/411 (11 arquivos).
+- **Integração, versão final:** 138 aprovados, 1 falha esperada e 1 pulado (o teste lento).
+- **Teste lento do token** (`RUN_SLOW_TOKEN_EXPIRY=1`):
+  - primeira execução reprovada por erro do teste: esperou só 5 s depois do vencimento, e o PostgREST 16 ainda aceitou o token (tolerância de cerca de 30 s);
+  - a espera foi corrigida para 45 s, e a segunda execução passou (969 s).
+- **E2E e e2e da PWA:** não reexecutados. Esta branch não altera o produto.
+- **Interrupções intermitentes:** em 3 das 8 execuções da integração, testes não alterados por esta branch pararam por tempo (30 s). Foram casos de concorrência em `animals`, `portal` e `finance`, e o login de `reports`, cada vez em testes diferentes. A execução seguinte passou inteira. A causa não foi investigada.
+  - Uma dessas execuções usava a primeira versão do `localSql`, que chamava `supabase status`.
+  - Outra correu depois de a troca ter sido desfeita, com falhas em testes que não usam `localSql`.
+
+## P8.4 Ciclos do Codex
+
+- **Ciclo 1:** 5 apontamentos, todos corrigidos.
+  - **[alto]** o SQL administrativo podia abrir sessão no contêiner da demonstração quando a pasta de execução diferia de `SUPABASE_WORKDIR`.
+  - **[médio]** a repetição de 24 h não exercitava a limpeza real da janela pública e não conferia as linhas envelhecidas.
+  - **[médio]** o teste do token aceitava qualquer falha como recusa.
+  - **[médio]** a paginação usava a própria RPC como referência.
+  - **[baixo]** o clique em Anterior podia passar sem disparar o retorno.
+- **Ciclo 2:** 2 apontamentos, ambos corrigidos.
+  - **[médio]** a paginação não exercitava as três chaves de ordenação nem o empate entre páginas.
+  - **[médio]** o teste do logotipo deixava o arquivo no bucket.
+  - O Codex confirmou as correções do ciclo 1 e a ausência de vazamento de estado no pgTAP.
+- **Ciclo 3:** 1 apontamento, corrigido **sem nova revisão**, porque o limite de ciclos foi atingido.
+  - **[médio]** a limpeza do logotipo podia ser interrompida por uma falha na preparação.
+  - Correção: a limpeza fica registrada antes do envio e tenta desvincular e apagar o arquivo em etapas independentes.
+  - A integração passou com a correção, e o bucket ficou vazio.
+- **Descartados:** nenhum.
+
+## P8.5 Decisões do responsável (10/12/2026)
+
+- **Correção do ciclo 3 aceita**, com a ressalva de que ficou sem nova revisão do Codex.
+- **Teste lento de expiração:** passou em execução separada (`RUN_SLOW_TOKEN_EXPIRY=1`, 969 s). Ele não faz parte da bateria nem do CI.
+- **Timeouts intermitentes da integração:** a causa continua em aberto.
+- **Publicação:** autorizados o push desta branch e o PR para a develop, depois da integração da branch de documentação.
+- **B-26:** correção autorizada em PR separado.
+- **Mantidos para esta rodada:**
+  - T10: funcionalidade ausente, com decisão de escopo pendente;
+  - T13: aguardando a confirmação de titularidade e a autorização específica para a MIT;
+  - e-mail real, proxy, backup e restauração: no piloto.

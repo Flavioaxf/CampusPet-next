@@ -8,6 +8,8 @@ export type LocalEnv = {
   publishableKey: string;
   serviceKey: string;
   mailpitUrl: string;
+  /** Segredo legado do stack local, só para testes de expiração de token (nunca impresso). */
+  jwtSecret?: string;
 };
 
 /** Lê a configuração do stack LOCAL. Recusa qualquer destino que não seja 127.0.0.1/localhost. */
@@ -27,7 +29,7 @@ export function readLocalEnv(): LocalEnv {
   if (!apiUrl || !publishableKey || !serviceKey) throw new Error('Stack local do Supabase indisponível.');
   const host = new URL(apiUrl).hostname;
   if (host !== '127.0.0.1' && host !== 'localhost') throw new Error('Testes só rodam contra o stack local.');
-  return { apiUrl, publishableKey, serviceKey, mailpitUrl };
+  return { apiUrl, publishableKey, serviceKey, mailpitUrl, jwtSecret: env.JWT_SECRET };
 }
 
 /**

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cacheControlFor, contentSecurityPolicy, pagesHeaders, supabaseOrigin } from '../../vite.pwa';
+import { cacheControlFor, contentSecurityPolicy, PAGES_MAX_RULES, pagesHeaders, supabaseOrigin } from '../../vite.pwa';
 
 describe('cabeçalhos de cache da PWA', () => {
   it('manifest e service worker são sempre revalidados', () => {
@@ -17,7 +17,8 @@ describe('cabeçalhos de cache da PWA', () => {
 });
 
 describe('_headers do Cloudflare Pages (D1)', () => {
-  const file = pagesHeaders('https://abcdefgh.supabase.co/');
+  const built = ['index.html', 'assets/index-abc.js', 'assets/index-def.css', 'sw.js', 'assets/index-abc.js.map'];
+  const file = pagesHeaders('https://abcdefgh.supabase.co/', built);
   const rules: Record<string, string[]> = Object.fromEntries(
     file
       .split(/\n(?=\/)/)
@@ -31,7 +32,8 @@ describe('_headers do Cloudflare Pages (D1)', () => {
   it('repete o Cache-Control da prévia e retira o geral antes de cada valor específico', () => {
     expect(rules['/*']).toContain('Cache-Control: no-cache');
     const cases: Array<[string, string]> = [
-      ['/assets/*', 'public, max-age=31536000, immutable'],
+      ['/assets/index-abc.js', 'public, max-age=31536000, immutable'],
+      ['/assets/index-def.css', 'public, max-age=31536000, immutable'],
       ['/sw.js', 'no-cache, must-revalidate'],
       ['/manifest.webmanifest', 'no-cache, must-revalidate'],
     ];
@@ -39,6 +41,21 @@ describe('_headers do Cloudflare Pages (D1)', () => {
       expect(rules[path]?.slice(0, 2)).toEqual(['! Cache-Control', `Cache-Control: ${value}`]);
     }
     expect(rules['/manifest.webmanifest']).toContain('Content-Type: application/manifest+json; charset=utf-8');
+  });
+
+  it('só os arquivos de assets/ deste build são imutáveis: um chunk ausente cai na regra geral (no-cache)', () => {
+    expect(Object.keys(rules).sort()).toEqual(
+      ['/*', '/assets/index-abc.js', '/assets/index-def.css', '/manifest.webmanifest', '/sw.js'].sort(),
+    );
+    expect(file).not.toContain('/assets/*');
+    expect(file).not.toContain('.map');
+  });
+
+  it('recusa nomes que quebrariam o arquivo e builds com regras acima do limite do Pages', () => {
+    expect(() => pagesHeaders('https://a.supabase.co', ['assets/a b.js'])).toThrow(/nome de arquivo/);
+    const many = Array.from({ length: PAGES_MAX_RULES - 2 }, (_, i) => `assets/chunk-${i}.js`);
+    expect(() => pagesHeaders('https://a.supabase.co', many)).toThrow(/limite do Pages/);
+    expect(() => pagesHeaders('https://a.supabase.co', many.slice(1))).not.toThrow();
   });
 
   it('CSP só libera a própria origem e a origem do Supabase, sem inline nem eval', () => {
@@ -58,7 +75,7 @@ describe('_headers do Cloudflare Pages (D1)', () => {
   });
 
   it('recusa build sem URL do Supabase válida', () => {
-    expect(() => pagesHeaders('')).toThrow(/VITE_SUPABASE_URL/);
+    expect(() => pagesHeaders('', [])).toThrow(/VITE_SUPABASE_URL/);
     expect(() => supabaseOrigin(undefined)).toThrow(/VITE_SUPABASE_URL/);
     expect(() => supabaseOrigin('ftp://exemplo.test')).toThrow(/http/);
   });

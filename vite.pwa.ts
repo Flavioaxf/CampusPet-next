@@ -56,15 +56,30 @@ export function supabaseOrigin(supabaseUrl: string | undefined): string {
   return url.origin;
 }
 
-export function pagesHeaders(supabaseUrl: string): string {
+/** Limite de regras do `_headers` no Cloudflare Pages. */
+export const PAGES_MAX_RULES = 100;
+
+/**
+ * `assetFiles`: arquivos de `assets/` gerados neste build. Cada um ganha a sua regra imutável; não há
+ * regra `/assets/*`, porque o Pages devolve o shell (HTML) para um arquivo ausente, e um chunk antigo
+ * pedido depois de uma troca de versão ficaria guardado como HTML por um ano. Ausentes caem em `/*`.
+ */
+export function pagesHeaders(supabaseUrl: string, assetFiles: string[]): string {
   // No Pages, várias regras podem casar com o mesmo caminho; `! Cache-Control` retira o valor da regra
   // geral antes de aplicar o específico (sem isso, os valores seriam juntados por vírgula).
   const specific = (path: string, extra: string[] = []) => [
     path,
     '  ! Cache-Control',
-    `  Cache-Control: ${cacheControlFor(path.replace('*', 'x'))}`,
+    `  Cache-Control: ${cacheControlFor(path)}`,
     ...extra.map((line) => `  ${line}`),
   ];
+  const assets = [...new Set(assetFiles.map((f) => (f.startsWith('/') ? f : `/${f}`)))]
+    .filter((f) => f.startsWith('/assets/') && !f.endsWith('.map'))
+    .sort();
+  if (assets.some((f) => /[\s*!:#]/.test(f))) throw new Error('Cabeçalhos: nome de arquivo inválido em assets/.');
+  const rules = 3 + assets.length;
+  if (rules > PAGES_MAX_RULES)
+    throw new Error(`Cabeçalhos: ${rules} regras passam do limite do Pages (${PAGES_MAX_RULES}).`);
   return [
     '# Gerado pelo build (vite.pwa.ts). Cloudflare Pages: cabeçalhos por caminho (docs/08 §2.7).',
     '/*',
@@ -75,7 +90,7 @@ export function pagesHeaders(supabaseUrl: string): string {
     '  Referrer-Policy: strict-origin-when-cross-origin',
     '  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()',
     '  Cross-Origin-Opener-Policy: same-origin',
-    ...specific('/assets/*'),
+    ...assets.flatMap((path) => specific(path)),
     ...specific('/sw.js'),
     ...specific('/manifest.webmanifest', ['Content-Type: application/manifest+json; charset=utf-8']),
     '',
@@ -96,8 +111,9 @@ export function pwaPlugin(): Plugin[] {
       name: 'campuspet-pages-headers',
       apply: 'build',
       configResolved: (config) => void (supabaseUrl = config.env.VITE_SUPABASE_URL as string | undefined),
-      generateBundle() {
-        this.emitFile({ type: 'asset', fileName: '_headers', source: pagesHeaders(supabaseOrigin(supabaseUrl)) });
+      generateBundle(_options, bundle) {
+        const source = pagesHeaders(supabaseOrigin(supabaseUrl), Object.keys(bundle));
+        this.emitFile({ type: 'asset', fileName: '_headers', source });
       },
     },
     {

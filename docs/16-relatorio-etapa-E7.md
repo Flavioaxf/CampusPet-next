@@ -945,3 +945,15 @@ Ciclo 3: 3 apontamentos, todos pertinentes.
   - prévia do Vite: os mesmos 15 passos aprovados.
 - A demonstração ficou intacta (guarda depois dos testes).
 
+## P13.6 Revisão do Codex (adversarial-review), ciclo 1
+
+**Apontamento (médio), pertinente e corrigido:** a regra imutável `/assets/*` alcançava o shell que o Pages devolve para um arquivo ausente. Um chunk antigo pedido depois de uma troca de versão podia ficar guardado como HTML por um ano.
+
+- **Confirmação no simulador:** `/assets/inexistente-abc.js` respondia 200 com `text/html` e `public, max-age=31536000, immutable`.
+- **Correção (`vite.pwa.ts`):** `pagesHeaders` recebe os arquivos do build e gera uma regra imutável por arquivo de `assets/`, sem `/assets/*`. Nomes com espaço ou caracteres especiais são recusados, e o build falha acima de 100 regras.
+- **Testes:**
+  - unitários 381/381, com 2 casos novos;
+  - no simulador: JS e CSS do build imutáveis; o asset ausente agora sai com `no-cache`; `/app/animais`, `sw.js` e manifest sem mudança;
+  - roteiro de navegador no Pages repetido 3 vezes. Na 1ª, logo depois do build, a foto interna não carregou no prazo; nas 2 seguintes, as 14 verificações passaram. Causa não confirmada; a hipótese é a primeira chamada à função recém-iniciada.
+  - lint 0 erros; build padrão ok.
+

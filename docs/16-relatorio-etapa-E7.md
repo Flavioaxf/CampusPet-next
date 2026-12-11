@@ -898,3 +898,76 @@ Ciclo 3: 3 apontamentos, todos pertinentes.
 - **Autorização desta rodada:** só a documentação e o PR.
 - **Próximo passo, antes de criar recursos:** apresentar ao responsável as opções de hospedagem e SMTP, o custo previsto e o primeiro passo.
 
+# Parte 13 — D1: cabeçalhos do Cloudflare Pages (branch `feat/e7-d1-cabecalhos`)
+
+- **Autorização (11/12/2026):** preparação local da D1, numa branch local, com testes no Supabase isolado. Implantação e SMTP ficam para a próxima decisão. Escolhas do responsável: Cloudflare Pages, Supabase Free e Gmail exclusivo com senha de app; compra de domínio adiada.
+
+## P13.1 Alterações
+
+- **`vite.pwa.ts`:** o build gera `dist/_headers` a partir de `VITE_SUPABASE_URL`.
+  - `Cache-Control` igual ao da prévia (`cacheControlFor`). Nas regras específicas, `! Cache-Control` retira o valor geral, que o Pages juntaria por vírgula.
+  - CSP: só a própria origem e a do Supabase; `blob:` para imagens; sem `unsafe-inline` nem `unsafe-eval`; `frame-ancestors 'none'`.
+  - `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy` e `Cross-Origin-Opener-Policy`.
+  - O build falha sem uma `VITE_SUPABASE_URL` http(s) válida.
+- **`src/pwa/sw-routing.ts`:** `/_headers` fora do precache.
+- **`src/lib/zod-config.ts`, importado primeiro em `src/main.tsx`:** o Zod roda sem compilar validadores por `new Function`. Sem isso, a sonda do Zod gerava uma violação de CSP (`script-src eval`) a cada carregamento. A validação continua a mesma, pelo caminho sem compilação.
+- **Roteamento:** o build não tem `404.html`, então o Pages devolve o shell para rotas sem arquivo. Não foi criado `_redirects`.
+
+## P13.2 Testes executados
+
+- **Unitários:** 377/377, com 3 casos novos do `_headers` (cache, CSP e recusa sem URL). Tipos, lint (0 erros, 4 avisos já existentes) e build padrão ok; `dist/_headers` gerado.
+- **Simulador do Pages** (`wrangler pages dev` 4.173.1, instalado fora do projeto), com o build apontado ao isolado (55321):
+  - `curl` em 15 caminhos. `/`, `/app`, `/app/`, `/app/animais`, `/app/animais/<id>`, `/adocao/<id>`, `/login`, `/convite` e uma rota inexistente devolvem o shell com 200 e `no-cache`. `/assets/*` sai imutável; `sw.js` e manifest com `no-cache, must-revalidate` (manifest com `application/manifest+json`); `/_headers` não é servido; `/index.html` responde 308 para `/`. CSP presente em todas as respostas.
+  - Navegador (Playwright, Chromium): `/app` aberto direto leva ao login; login do gestor; recarregar `/app`; `/app/animais` e uma ficha abertas direto e recarregadas; foto interna carregada (`blob:`, pela função `animal-photos`); foto do portal carregada (URL assinada do Supabase); service worker no controle; precache só com shell, assets e ícones; sem erros de instalabilidade; **nenhuma violação de CSP**.
+  - **Falhou:** abertura sem conexão (B-33, P13.3).
+- **Controle na prévia do Vite** (mesmo build, sem o `_headers`): todos os passos passaram, inclusive a abertura sem conexão.
+- **Falso negativo corrigido no roteiro:** uma sessão CDP aberta antes da etapa sem conexão fazia `navigator.onLine` continuar verdadeiro. A página ficava em "Encerrando sessão…". A checagem de instalabilidade passou para depois dessa etapa.
+- A demonstração ficou intacta antes e depois: 9 animais, 3 contas, 16 objetos, 9 lançamentos.
+
+## P13.3 Falha de produto encontrada: B-33 (corrigida na P13.5)
+
+- O service worker guarda o shell buscando `/index.html`. O Pages responde 308 para `/`, e a resposta guardada fica marcada como redirecionada.
+- Sem conexão, o Chrome recusa usá-la numa navegação (`net::ERR_FAILED`). A PWA instalada não abre o shell com o aviso "Sem conexão" (T11).
+- Com rede, nada muda.
+
+## P13.4 Não verificado
+
+- Hospedagem real: HTTPS, HSTS, certificado e aplicação efetiva do `_headers` pelo Pages em produção (docs/18, 5.3).
+- Fluxos com CSP fora do pedido: envio de comprovante e de logotipo, exportação de CSV e páginas de convite e recuperação com links reais.
+
+## P13.5 Correção da B-33 (autorizada pelo responsável em 11/12/2026)
+
+- **`src/pwa/sw-routing.ts` (`precacheVerified`):** depois de conferir o hash, uma resposta redirecionada é gravada como cópia com o mesmo conteúdo, status e cabeçalhos, sem a marca de redirecionamento. Conteúdo de outra versão continua recusado antes de qualquer gravação.
+- **Testes unitários:** 2 casos novos em `sw-routing.test.ts`: shell redirecionado guardado sem a marca, e redirecionado com conteúdo de outra versão recusado. Unitários 379/379. Tipos, lint (0 erros) e build ok.
+- **Mutação:** desligar a correção faz o caso novo falhar.
+- **Navegador**, com o build refeito apontado ao isolado:
+  - simulador do Pages: as 14 verificações aprovadas, inclusive a abertura sem conexão com o aviso e a volta da rede; nenhuma violação de CSP;
+  - prévia do Vite: as mesmas 14 verificações aprovadas.
+  - **Contagem corrigida em 11/12/2026:** este registro dizia "15 passos". O roteiro tem 14 verificações; a 15ª chamada de `check` só registra uma exceção inesperada e não roda numa execução normal. A contagem anterior incluía a linha informativa sobre a resposta do shell no cache.
+- A demonstração ficou intacta (guarda depois dos testes).
+
+## P13.6 Revisão do Codex (adversarial-review), ciclo 1
+
+**Apontamento (médio), pertinente e corrigido:** a regra imutável `/assets/*` alcançava o shell que o Pages devolve para um arquivo ausente. Um chunk antigo pedido depois de uma troca de versão podia ficar guardado como HTML por um ano.
+
+- **Confirmação no simulador:** `/assets/inexistente-abc.js` respondia 200 com `text/html` e `public, max-age=31536000, immutable`.
+- **Correção (`vite.pwa.ts`):** `pagesHeaders` recebe os arquivos do build e gera uma regra imutável por arquivo de `assets/`, sem `/assets/*`. Nomes com espaço ou caracteres especiais são recusados, e o build falha acima de 100 regras.
+- **Testes:**
+  - unitários 381/381, com 2 casos novos;
+  - no simulador: JS e CSS do build imutáveis; o asset ausente agora sai com `no-cache`; `/app/animais`, `sw.js` e manifest sem mudança;
+  - roteiro de navegador no Pages repetido 3 vezes com o build final (código de `b992fab`; os commits seguintes são só documentação):
+    - 1ª rodada, logo depois do build: a foto interna não carregou no prazo. Por isso a recarga da ficha não rodou, e foram 12 aprovadas e 1 falha. Causa não confirmada; a hipótese é a primeira chamada à função recém-iniciada.
+    - 2ª e 3ª rodadas: as 14 verificações passaram. **A reabertura sem conexão passou nas três rodadas**, com o shell guardado sem a marca de redirecionamento.
+  - lint 0 erros; build padrão ok.
+
+## P13.7 Revisão do Codex, ciclo 2
+
+- **Código:** a correção do cache de assets ausentes e a B-33 foram aprovadas. O Codex conferiu que o CSS é emitido antes da leitura do bundle e que nenhum plugin posterior emite arquivos em `assets/`.
+- **Apontamento (médio), pertinente e corrigido:** o passo 5.3 do roteiro (docs/18) e a tabela do guia 08 §2.7 ainda exigiam `/assets/*` imutável.
+  - Agora o critério exige `immutable` só para o JS e o CSS emitidos, e `no-cache` para um caminho inexistente sob `/assets/`, com evidência por `curl -I` dos dois casos.
+  - Correção documental de critério de aceite; volta ao Codex no ciclo 3.
+
+
+## P13.8 Revisão do Codex, ciclo 3
+
+Aprovado, sem apontamentos. O guia 08 §2.7 e o roteiro 18 §5.3 concordam com as regras geradas. A B-33 preserva a conferência do hash antes de gravar a cópia do shell. Resta conferir a hospedagem real no passo 5.3 do piloto.

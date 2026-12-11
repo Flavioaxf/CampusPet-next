@@ -19,6 +19,84 @@ export function cacheControlFor(pathname: string): string {
   return 'no-cache';
 }
 
+/**
+ * Arquivo `_headers` do Cloudflare Pages (D1, A-06), gerado no build a partir de `VITE_SUPABASE_URL`:
+ * a origem do Supabase muda em cada instalação e precisa constar na CSP (API, funções e fotos).
+ * Repete o `Cache-Control` de `cacheControlFor` e acrescenta os cabeçalhos de segurança do shell.
+ */
+export function contentSecurityPolicy(supabaseUrl: string): string {
+  const supabase = supabaseOrigin(supabaseUrl);
+  return [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self'",
+    // Fotos internas e logotipo chegam como blob:; fotos do portal, como URL assinada do Supabase.
+    `img-src 'self' blob: ${supabase}`,
+    `connect-src 'self' ${supabase}`,
+    "font-src 'self'",
+    "manifest-src 'self'",
+    "worker-src 'self'",
+    "frame-src 'none'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join('; ');
+}
+
+export function supabaseOrigin(supabaseUrl: string | undefined): string {
+  let url: URL;
+  try {
+    url = new URL(supabaseUrl ?? '');
+  } catch {
+    throw new Error('Cabeçalhos: VITE_SUPABASE_URL ausente ou inválida; ela entra na CSP do _headers.');
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:')
+    throw new Error('Cabeçalhos: VITE_SUPABASE_URL precisa ser http(s).');
+  return url.origin;
+}
+
+/** Limite de regras do `_headers` no Cloudflare Pages. */
+export const PAGES_MAX_RULES = 100;
+
+/**
+ * `assetFiles`: arquivos de `assets/` gerados neste build. Cada um ganha a sua regra imutável; não há
+ * regra `/assets/*`, porque o Pages devolve o shell (HTML) para um arquivo ausente, e um chunk antigo
+ * pedido depois de uma troca de versão ficaria guardado como HTML por um ano. Ausentes caem em `/*`.
+ */
+export function pagesHeaders(supabaseUrl: string, assetFiles: string[]): string {
+  // No Pages, várias regras podem casar com o mesmo caminho; `! Cache-Control` retira o valor da regra
+  // geral antes de aplicar o específico (sem isso, os valores seriam juntados por vírgula).
+  const specific = (path: string, extra: string[] = []) => [
+    path,
+    '  ! Cache-Control',
+    `  Cache-Control: ${cacheControlFor(path)}`,
+    ...extra.map((line) => `  ${line}`),
+  ];
+  const assets = [...new Set(assetFiles.map((f) => (f.startsWith('/') ? f : `/${f}`)))]
+    .filter((f) => f.startsWith('/assets/') && !f.endsWith('.map'))
+    .sort();
+  if (assets.some((f) => /[\s*!:#]/.test(f))) throw new Error('Cabeçalhos: nome de arquivo inválido em assets/.');
+  const rules = 3 + assets.length;
+  if (rules > PAGES_MAX_RULES)
+    throw new Error(`Cabeçalhos: ${rules} regras passam do limite do Pages (${PAGES_MAX_RULES}).`);
+  return [
+    '# Gerado pelo build (vite.pwa.ts). Cloudflare Pages: cabeçalhos por caminho (docs/08 §2.7).',
+    '/*',
+    `  Cache-Control: ${cacheControlFor('/')}`,
+    `  Content-Security-Policy: ${contentSecurityPolicy(supabaseUrl)}`,
+    '  X-Content-Type-Options: nosniff',
+    '  X-Frame-Options: DENY',
+    '  Referrer-Policy: strict-origin-when-cross-origin',
+    '  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+    '  Cross-Origin-Opener-Policy: same-origin',
+    ...assets.flatMap((path) => specific(path)),
+    ...specific('/sw.js'),
+    ...specific('/manifest.webmanifest', ['Content-Type: application/manifest+json; charset=utf-8']),
+    '',
+  ].join('\n');
+}
+
 function headers(req: IncomingMessage, res: ServerResponse, next: () => void) {
   const pathname = new URL(req.url ?? '/', 'http://local').pathname;
   res.setHeader('Cache-Control', cacheControlFor(pathname));
@@ -27,7 +105,17 @@ function headers(req: IncomingMessage, res: ServerResponse, next: () => void) {
 }
 
 export function pwaPlugin(): Plugin[] {
+  let supabaseUrl: string | undefined;
   return [
+    {
+      name: 'campuspet-pages-headers',
+      apply: 'build',
+      configResolved: (config) => void (supabaseUrl = config.env.VITE_SUPABASE_URL as string | undefined),
+      generateBundle(_options, bundle) {
+        const source = pagesHeaders(supabaseOrigin(supabaseUrl), Object.keys(bundle));
+        this.emitFile({ type: 'asset', fileName: '_headers', source });
+      },
+    },
     {
       name: 'campuspet-pwa-headers',
       configureServer: (server) => void server.middlewares.use(headers),

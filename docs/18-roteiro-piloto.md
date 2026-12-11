@@ -1,0 +1,210 @@
+# 18 — Roteiro do piloto Supabase Cloud com dados sintéticos (E7)
+
+**Situação:** documento local, elaborado com autorização do responsável em 11/12/2026. **Nada deste roteiro foi executado.** A criação de recursos, os custos e cada operação remota dependem de aprovação posterior do responsável, dada no chat para a operação e o ambiente específicos (CLAUDE.md; 07 §3; 08 §1 e §3).
+
+**Base:** guia de instalação (08 §3, §4, §5 e §7), matriz de aceite (docs/17) e código da `develop` no merge `3d99e75`.
+
+**Regras que valem em todos os passos:**
+- somente dados sintéticos: nomes fictícios e e-mails sob controle do responsável ou do domínio `exemplo.test` quando não precisarem receber mensagem;
+- nunca `db reset` remoto;
+- segredos (senha do banco, chave `service_role`/`secret`, credenciais SMTP, chaves S3) ficam no gerenciador de senhas do responsável, nunca em arquivos versionados, logs, capturas de tela ou relatórios. Só a URL do projeto e a chave publicável vão para o build;
+- evidências sem segredo, token ou dado pessoal. Em capturas de tela, ocultar tokens e chaves;
+- se um teste mínimo falhar, o piloto continua restrito, com dados sintéticos, e a falha é registrada antes de qualquer correção (CLAUDE.md);
+- não declarar prontidão para produção nem uso com dados reais.
+
+## 1. O que o responsável precisa providenciar
+
+| # | Item | Para quê | Observações |
+|---|---|---|---|
+| P1 | **Projeto Supabase Cloud dedicado ao piloto**, com você como proprietário | banco, Auth, Storage e Edge Functions do piloto | Região sugerida: São Paulo, pela latência. Conferir no painel, antes de criar, o plano escolhido: limites, custo e se há backup gerenciado. O roteiro não depende do backup gerenciado. No plano gratuito, o projeto pode ser pausado por inatividade. Guardar a senha do banco no gerenciador de senhas. |
+| P2 | **Ambiente separado para a restauração** | provar o backup sem tocar no piloto | Duas opções, à sua escolha: (a) um segundo projeto Cloud, mais fiel, com custo conforme o plano; (b) um stack local dedicado, sem custo, separado da demonstração e do isolado de testes. Nos dois casos, ele é descartável. |
+| P3 | **Hospedagem HTTPS da aplicação** | servir o build da PWA | Precisa de: certificado HTTPS válido, regra de rota SPA (toda rota sem arquivo volta para `index.html`) e cabeçalhos por caminho (08 §2.7). Exemplos que atendem: Cloudflare Pages, Netlify, Vercel. Um subdomínio do próprio provedor basta. |
+| P4 | **Provedor SMTP com remetente verificado** | convites e recuperação de senha (T01) | Host, porta, TLS, usuário, senha e remetente. Conferir o limite de envio por hora do provedor. |
+| P5 | **Caixa de e-mail de teste sob seu controle** | receber convites e recuperações | De preferência com 3 endereços (ou apelidos): gestor, voluntário e uma conta para desativação. Não usar endereços de terceiros. |
+| P6 | **Celular Android com Chrome e TalkBack**, mais **duas redes diferentes** (por exemplo, Wi-Fi e dados móveis) | instalação, acessibilidade, medição na rede real e troca de rede no formulário (T05, T11, T12) | O mesmo aparelho dos testes da E6 serve. |
+| P7 | **Gerenciador de senhas** | guardar os segredos do piloto | Os segredos são digitados por você no painel ou no terminal; o Claude nunca os lê nem os grava. |
+| P8 | **Máquina do operador** com Node.js, Supabase CLI 3.5.0 (`npx supabase`) e Docker | migrações, deploy das funções, bootstrap e backup | A estação usada na E1–E7 atende. |
+| P9 | **Decisões e autorizações prévias** (abaixo) | destravar passos que hoje não têm código ou definição | Cada uma pede uma decisão sua; nenhuma foi tomada neste documento. |
+
+**Decisões prévias (P9), sem as quais alguns passos não fecham:**
+- **D1 — Cabeçalhos de segurança e CSP da hospedagem (A-06):** o app não define hoje uma política CSP nem cabeçalhos como `X-Content-Type-Options` e `frame-ancestors` para o shell (só `referrer` no `index.html`). O guia pede validar "headers/CSP" no piloto (08 §3, passo 5). Proposta: definir a política e o arquivo de configuração da hospedagem escolhida (cabeçalhos e rota SPA) numa mudança de código própria, testada no isolado e revisada pelo Codex antes do piloto.
+- **D2 — Semente sintética para o piloto:** `npm run demo:seed` recusa destinos que não sejam o stack local. Para o piloto há duas opções: (a) criar poucos dados pela própria interface (suficiente para T01, T05, T11 e a restauração); (b) um script novo de semente sintética remota, pelas mesmas RPCs, necessário para repetir no aparelho real a medição da ficha com centenas de eventos (T12). A opção (b) é código novo e pede autorização. Para que a medição do T12 valha como medição **em volume**, a semente (b) precisa definir antes, por escrito, o volume de lançamentos financeiros e de registros de auditoria, os filtros, as páginas e os relatórios a medir, tomando como referência o volume do isolado (docs/16, P10.2). Se o piloto tiver só a carga mínima, a medição das listas em volume continua pendente.
+- **D3 — Cópia dos bytes do Storage:** não existe rotina de cópia. A rotina `admin:storage-audit` só lê para a memória. Opções: (a) ferramenta S3 de terceiros (por exemplo, rclone) com as chaves S3 do Storage do projeto, geradas no painel; (b) um script novo de exportação e importação pela API, com a chave de servidor. A escolha pede decisão; (b) é código novo.
+- **D4 — Ambiente da restauração:** opção (a) ou (b) de P2.
+
+**Decisões do responsável (11/12/2026):**
+- **D1:** os cabeçalhos de segurança e a CSP serão configurados na hospedagem escolhida. A política e o arquivo de configuração ainda serão escritos, testados no isolado e revisados antes do piloto.
+- **D2:** opção (a): poucos dados fictícios criados pela interface. Por isso, a medição do T12 em grande volume no celular **continua pendente** depois do piloto (7.13 e tabela da seção 3).
+- **D3:** opção (a): cópia dos bytes do Storage com rclone, usando as chaves S3 do projeto geradas pelo responsável e guardadas no gerenciador de senhas.
+- **D4:** opção (b): restauração num stack local exclusivo, separado da demonstração e do isolado de testes.
+- **Antes de qualquer passo remoto:** criar o projeto Cloud, contratar hospedagem ou SMTP e executar passos do piloto dependem de autorização posterior. Antes disso, o responsável recebe as opções de hospedagem e SMTP, o custo previsto e o primeiro passo.
+
+## 2. Passos
+
+Legenda de quem executa:
+- **R:** o responsável (painel, conta, aparelho, e-mail, pagamento).
+- **C:** o Claude, só com a autorização específica do passo, e sem acesso a segredos: comandos que precisam de segredo recebem o valor por variável de ambiente que o responsável define no próprio terminal, ou são executados pelo responsável.
+- **R+C:** o responsável executa ou define o segredo, e o Claude prepara o comando e confere o resultado.
+
+### Fase 0 — Preparação local (sem operação remota)
+
+| Passo | Quem | Precisa de | Resultado esperado | Evidência |
+|---|---|---|---|---|
+| 0.1 Fixar o commit do piloto | C | `develop` atualizada | commit identificado; CI do commit aprovado | hash do commit e número da execução do CI |
+| 0.2 Conferir na CLI 3.5.0 a sintaxe real de `link`, `db push`, `functions deploy`, `secrets set` e `db dump` (`--help`) | C | máquina do operador | comandos do roteiro confirmados ou corrigidos, sem acessar o remoto | trecho da ajuda de cada comando, sem saída de rede |
+| 0.3 Resolver D1, D2, D3 e D4 | R (decisão), C (eventual código, com autorização própria) | decisões do responsável | decisões registradas; código novo, se houver, testado no isolado e revisado | registro de continuidade e relatório |
+
+### Fase 1 — Projeto Cloud
+
+| Passo | Quem | Precisa de | Resultado esperado | Evidência |
+|---|---|---|---|---|
+| 1.1 Criar o projeto do piloto | R | P1 | projeto ativo, região escolhida | ref e região, guardadas em configuração administrativa não pública (não no repositório) |
+| 1.2 Desligar o Realtime e conferir os esquemas expostos pela API (só `public`; nunca `app_private`) e a exposição do GraphQL | R | 1.1 | Realtime desligado; `app_private` fora da API | capturas do painel sem chaves |
+
+### Fase 2 — Migrações
+
+| Passo | Quem | Precisa de | Resultado esperado | Evidência |
+|---|---|---|---|---|
+| 2.1 `supabase login` e `supabase link --project-ref <ref>` | R+C | autorização da operação; 1.1 | CLI vinculada ao piloto; ref conferida | saída do `link` sem segredo |
+| 2.2 `supabase db push --dry-run` (sintaxe conferida em 0.2) | C | autorização; 2.1 | lista com as 16 migrações de `supabase/migrations` (de `20261204000100_foundation.sql` a `20261211000300_b27_adoption_list_order.sql`), nenhuma aplicada | saída do dry-run |
+| 2.3 `supabase db push` | C | autorização própria, separada da 2.2 | 16 migrações aplicadas, sem erro | saída e histórico de migrações do painel |
+| 2.4 Conferência somente leitura (editor SQL) | R+C | 2.3 | buckets `animal-photos`, `financial-attachments` e `institution-brand` privados e **sem políticas para clientes**; nenhuma tabela do domínio em publicação Realtime; `anon` e `authenticated` sem DML nas tabelas; segredos da instalação (`app_private.installation_secrets`) gerados | consultas e contagens, sem valores de segredo |
+
+Nunca usar `db reset` remoto nem enviar `supabase/seed.sql` sem decisão.
+
+### Fase 3 — Edge Functions e variáveis
+
+| Passo | Quem | Precisa de | Resultado esperado | Evidência |
+|---|---|---|---|---|
+| 3.1 Deploy das 6 funções: `team-admin`, `animal-photos`, `financial-attachments`, `portal-interest`, `portal-photos`, `institution-brand` | C | autorização; 2.3 | funções ativas; `verify_jwt` desligado **só** em `portal-interest`, `portal-photos` e `institution-brand` (como no `supabase/config.jsonc`) | lista de funções no painel com o estado de verificação de JWT |
+| 3.2 Definir as variáveis das funções | R (valores), C (nomes) | 3.1; origem HTTPS da hospedagem (P3) | `APP_ALLOWED_ORIGINS` = origem exata da hospedagem; `TEAM_ADMIN_SITE_URL` = mesma origem; `APP_TRUSTED_PROXY_HOPS` = valor conferido no passo 7.8 (começar com 1); `APP_PUBLIC_API_URL` não definido (a função usa o próprio `SUPABASE_URL`, que no Cloud é o endereço HTTPS público). As chaves do projeto (`SUPABASE_URL`, chave publicável e chave de servidor) são fornecidas pela plataforma; conferir no painel | nomes das variáveis definidas, sem valores |
+| 3.3 Teste de CORS | C | 3.2 | chamada de uma origem fora da allowlist recusada; da hospedagem, aceita | resposta de cada caso |
+
+### Fase 4 — Auth, SMTP, limites de e-mail e hook
+
+| Passo | Quem | Precisa de | Resultado esperado | Evidência |
+|---|---|---|---|---|
+| 4.1 Cadastro público desligado; Site URL = origem da hospedagem; redirecionamentos só para `<origem>/convite` e `<origem>/redefinir-senha` | R | 1.1, P3 | iguais ao `supabase/config.jsonc`, com a origem do piloto | captura do painel |
+| 4.2 Expiração do JWT em 900 s e senha mínima de 10 caracteres | R | 1.1 | iguais ao `supabase/config.jsonc` | captura do painel |
+| 4.3 **Custom Access Token Hook:** Auth Hooks → Postgres function `app_private.auth_access_token_hook`, **antes de liberar qualquer acesso** | R | 2.3 (a migração concede execução a `supabase_auth_admin`) | hook ativo | captura do painel |
+| 4.4 SMTP próprio | R | P4 | host, porta, TLS, usuário, senha e remetente configurados; envio de teste recebido em P5 | captura do painel sem a senha; e-mail recebido (cabeçalho do remetente) |
+| 4.5 Limites de e-mail do Auth | R | 4.4 | limite de e-mails por hora definido no painel. Ponto de partida: 20 por hora, como no stack local, abaixo do teto do provedor; os limites de login, renovação e verificação conferidos com os do `config.jsonc` | captura do painel; decisão do valor registrada |
+
+### Fase 5 — Hospedagem da aplicação
+
+| Passo | Quem | Precisa de | Resultado esperado | Evidência |
+|---|---|---|---|---|
+| 5.1 Build com **só** as variáveis públicas `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` do piloto, num terminal sem outras variáveis do projeto | C | 0.1, 1.1 | build sem erros | saída do build e lista das variáveis `VITE_*` usadas (nomes, sem valores) |
+| 5.1a Inspeção do artefato exato que será publicado (`dist/`), antes de 5.2. O `tests/integration/bundle.test.ts` só procura os segredos do stack local e **não serve de evidência para o piloto** | R+C | 5.1 | nenhuma ocorrência de: prefixo `sb_secret_`; JWT cujo conteúdo tenha `service_role`; a chave de servidor e a senha do banco do piloto. As duas últimas buscas são feitas pelo responsável, no próprio terminal, com o valor lido do gerenciador de senhas e saída só da contagem (por exemplo, `grep -rcF`), sem imprimir o valor | contagens (todas zero) e hash do `dist/` inspecionado; se alguma for diferente de zero, não publicar |
+| 5.2 Publicação na hospedagem do mesmo `dist/` inspecionado em 5.1a | R (conta), C (arquivos) | P3, D1, 5.1a | site em HTTPS; hash do `dist/` publicado igual ao de 5.1a; rota SPA (abrir `/app/animais` direto) funciona | URL, hash e captura |
+| 5.3 Cabeçalhos | C | 5.2 | `Cache-Control` conforme 08 §2.7 (manifest e `sw.js` revalidados; `/assets/*` imutáveis; demais `no-cache`); `Content-Type` do manifest; cabeçalhos de segurança e CSP conforme D1 | saída de `curl -I` de cada caminho |
+| 5.4 Manifest e service worker | C | 5.2 | sem erros de instalabilidade no Chromium; `sw.js` registrado só no build | relatório da ferramenta do navegador |
+
+### Fase 6 — Primeiro gestor e configuração inicial
+
+| Passo | Quem | Precisa de | Resultado esperado | Evidência |
+|---|---|---|---|---|
+| 6.1 `npm run admin:bootstrap -- --email <gestor em P5> --name "<nome fictício>"`, sem `--local`, com `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` e `SITE_URL` definidos pelo responsável no próprio terminal (08 §4) | R+C | autorização; 4.3, 4.4, 5.2 | `status: "bootstrapped"`; convite recebido; repetir devolve `already_bootstrapped` | saída JSON sem chave; e-mail recebido |
+| 6.2 Definir a senha pelo convite e entrar | R | 6.1 | painel abre como gestor | captura |
+| 6.3 Identidade institucional fictícia, fuso, categorias; portal **desligado** | R | 6.2 | configurações salvas; portal desligado | captura |
+| 6.4 Dados sintéticos (D2) | R pela interface, ou C pelo script novo, com autorização | 6.3 | no mínimo: 2 voluntários convidados por e-mail de P5; 5 animais com foto; eventos de saúde; 1 publicação; lançamentos com 1 comprovante (imagem ou PDF sintético); 1 proposta de voluntário. Para a medição do T12 no aparelho, 1 ficha com centenas de eventos (só pelo script) | contagens por tabela, sem conteúdo |
+
+### Fase 7 — Testes de aceite no piloto
+
+Os testes automatizados do repositório não rodam contra o piloto: eles resetam o banco e usam `docker exec`. No piloto, a conferência é manual ou por chamadas HTTP preparadas, com resultado registrado.
+
+| Passo | Critério | Quem | Resultado esperado | Evidência |
+|---|---|---|---|---|
+| 7.1 Convite e recuperação por SMTP real | T01 (A-09) | R | e-mails chegam; o link de convite e o de recuperação funcionam uma vez; link usado ou vencido não libera troca de senha; resposta da recuperação não revela se a conta existe | e-mails recebidos (cabeçalhos) e capturas |
+| 7.2 Conta desativada | T01 | R+C | desativada durante o uso: a sessão aberta perde o acesso; não renova e não entra de novo (hook); reativação restaura | sequência de respostas (401/403), sem tokens |
+| 7.3 Expiração do token | T01 | C | depois de 15 min sem renovação, RPC e funções recusam; a renovação volta a funcionar | respostas, sem tokens |
+| 7.4 Realtime | T01 | C | inscrição em canal recusada | resposta |
+| 7.5 Ligar o portal só depois de 7.1–7.4, dos testes negativos de 7.6 **e de 7.8.1–7.8.6 aprovados** (08 §2.5). Até lá, as seções públicas ficam desligadas: os três limites públicos são aplicados antes de as funções consultarem as flags e os recursos do portal, então 7.8 roda com o portal desligado, pela mesma hospedagem e pela mesma cadeia de proxy dos visitantes | T09 | R | seções públicas ligadas pelo gestor | captura com horário posterior ao de 7.8 |
+| 7.6 Acessos negados por papel (anônimo, voluntário, desativado) em RPC, REST, Storage e funções | T10 | C | as mesmas recusas do stack local (docs/17, T10) | tabela de chamada e status |
+| 7.7 Fotos do portal em HTTPS | T04, T09 | C | URLs assinadas em `https://<ref>.supabase.co`, validade de 300 s, sem cache; nenhuma mistura de conteúdo HTTP na página HTTPS; foto despublicada não gera URL nova | URLs com o token cortado; console do navegador sem aviso de conteúdo misto |
+| 7.8 Proxy e origem dos três limites públicos, **com o portal ainda desligado** | T05 (A-08) | R+C | ver a tabela 7.8 abaixo | ver a tabela 7.8 |
+| 7.9 Reenvio do formulário com troca de rede, depois de 7.5 e numa janela de 10 min nova em relação a 7.8 (cotas das duas redes livres) | T05 | R+C | 1º envio pela rede A **aceito**; a mesma chave e o mesmo conteúdo, pela rede B, **em menos de 24 h**: mesma resposta genérica e uma única solicitação; a mesma chave com outro conteúdo, recusada | horários dos envios (intervalo < 24 h), respostas e contagem de solicitações do animal |
+| 7.10 Navegação depois da ativação (B-19) | T05, T09 | R+C | com o portal ligado, uso normal no Wi-Fi da instituição e por dados móveis sem 429; registrar se algum visitante legítimo recebeu 429 | relato e contagem de 429 nos logs |
+| 7.11 Comprovantes | T06 | R | gestor e autor abrem; outro voluntário é recusado; arquivo sempre como anexo | capturas e status |
+| 7.12 Android: instalação, uso sem conexão e TalkBack | T11 | R | instala pelo HTTPS real; sem rede, abre o shell com "Sem conexão" e nenhum dado; **com o TalkBack, depois de um envio, a confirmação é falada** (registrar evento de saúde, salvar lançamento e enviar o formulário de interesse no portal) | relato do responsável com as palavras dele, como na E6 |
+| 7.13 Medição no celular pela rede do piloto | T12 | R+C | mesmas telas da medição no isolado (docs/16, P10.3 e P11.6), no aparelho real, por Wi-Fi e por dados móveis | tempos e condições (aparelho, rede, horário) |
+
+**7.8 Proxy e origem do rate limit (A-08, T05):**
+
+| Passo | Quem | Precisa de | Resultado esperado | Evidência |
+|---|---|---|---|---|
+| 7.8.1 Da rede A, com o portal desligado, 11 tentativas do formulário com corpo válido (animal sintético, chave nova) na janela de 10 min | R+C | 7.6 concluído; portal desligado | as 10 primeiras recebem 404 `portal_unavailable`; a 11ª recebe 429 | respostas |
+| 7.8.2 Logo em seguida, da rede B | R+C | 7.8.1 | recusa de portal indisponível, e não 429: a origem é contada por rede | resposta |
+| 7.8.3 Da rede A, com `X-Forwarded-For` forjado pelo cliente | C | 7.8.1 | continua 429: o cabeçalho do cliente não muda a origem | resposta |
+| 7.8.4 Fotos, com o portal desligado: 121 chamadas a `portal-photos` da rede A na janela, depois 1 da rede B | C | 7.6 concluído; portal desligado | as 120 primeiras recebem a recusa de recurso indisponível; a 121ª recebe 429; a da rede B não recebe 429 | respostas |
+| 7.8.5 Logotipo, com o portal desligado: 61 chamadas públicas a `institution-brand` da rede A na janela, depois 1 da rede B | C | 7.8.4 | as 60 primeiras sem 429; a 61ª recebe 429; a da rede B não recebe 429 | respostas |
+| 7.8.6 Origem ausente | R+C | 7.8.1–7.8.5 | **formulário:** a evidência são as respostas de 7.8.1–7.8.3 (o `portal-interest` não registra aviso de origem ausente). **Fotos e logotipo:** frequência de `origin unavailable` nos logs de `portal-photos` e `institution-brand` (sem dado pessoal). Se a rede B receber 429 em qualquer caso, a origem está ausente ou compartilhada: rever `APP_TRUSTED_PROXY_HOPS` e não ligar o portal | respostas e contagem no log |
+
+**T12 — o que já foi medido e o que falta (7.13):**
+
+| Medida | Isolado (feito) | Piloto, aparelho e rede reais (pendente) |
+|---|---|---|
+| Listas do Financeiro e da Auditoria em volume | feito pela API, antes e depois da correção (docs/16, P11.3), com o volume de P10.2 | tempo de abertura no aparelho, com o volume, os filtros e as páginas definidos em D2 (b); as contagens entram na evidência. Com só a carga mínima, a medição em volume continua pendente |
+| Abas Saúde e Histórico da ficha pesada | navegador de mesa e **celular emulado** (Pixel 5, CPU 4×, rede próxima de 4G): 2,6 s e 1,4 s na ficha pesada (docs/16, P11.6) | o mesmo no aparelho real; precisa da ficha pesada no piloto (D2, opção b) |
+| Ficha típica, Visão geral, portal | emulação e API | aparelho real, Wi-Fi e dados móveis |
+| Relatórios em volume | pela API, no volume de P10.2: animais, categorias em 5 anos e despesas por animal em 1 ano (990 linhas), de 15 a 115 ms; 5 anos de despesas por animal recusado acima de 1.000 linhas (docs/16, P10.3) | geração e download do CSV no aparelho, com a quantidade de linhas e o tempo, no volume de D2 (b) |
+| Rede | local, sem latência real; 4G só emulado | latência real até a região do projeto |
+
+### Fase 8 — Backup e restauração
+
+**8.1 Backup:**
+
+| Passo | Quem | Precisa de | Resultado esperado | Evidência |
+|---|---|---|---|---|
+| 8.1.1 **Corte comum de banco e Storage:** anunciar a janela; desligar as seções públicas do portal; garantir que ninguém use o app (só o operador conectado); conferir no banco que não há outra sessão com transação em andamento (`pg_stat_activity`). Registrar commit, lista de migrações, configuração (sem segredos) e horário; registrar as contagens das tabelas do domínio, de `auth.users` e de `storage.objects` por bucket | R+C | piloto com dados de 6.4 | gravações do domínio, das contas e do Storage suspensas durante 8.1.2 e 8.1.3 | horário do corte; contagens antes do dump |
+| 8.1.2 Dump lógico do banco pela CLI (`supabase db dump`: esquema, dados e papéis). Conferir em 0.2 se e como a CLI inclui os esquemas `auth` (contas sintéticas) e `storage` (metadados dos objetos); `app_private` precisa estar no dump, com os segredos da instalação | R+C | autorização própria; senha do banco no terminal do responsável | arquivos de dump fora do repositório, **criptografados e** em local de acesso restrito (o dump contém os segredos de `app_private`; 08 §7) | tamanho e hash dos arquivos; contagens de referência por tabela |
+| 8.1.3 Cópia dos bytes do Storage dos 3 buckets (D3) | R+C | autorização; D3; mesmo corte de 8.1.1 | todos os objetos copiados, com os mesmos caminhos; manifesto com o hash SHA-256 de cada arquivo, por bucket e caminho | contagem e tamanho por bucket; cópia criptografada e de acesso restrito, como o dump |
+| 8.1.4 Fim do corte: repetir as contagens de 8.1.1; conferir que todo caminho em `storage.objects` do dump tem arquivo copiado e vice-versa; recalcular os hashes da cópia e comparar com o manifesto; só então religar o portal | C | 8.1.3 | contagens iguais às de 8.1.1; correspondência completa de caminhos; todos os hashes iguais | tabela comparativa e manifesto (sem conteúdo); se algo mudou, repetir o backup |
+
+**Limite do corte:** chamadas diretas às funções públicas não podem ser bloqueadas sem mudança de código. Com o portal desligado, elas ainda gravam os contadores do limite de abuso (`app_private.public_rate_limits`), e as tentativas recusadas não chegam ao domínio. Esses contadores são transitórios, não referenciam o Storage e ficam fora da conferência do corte. Qualquer diferença nas tabelas do domínio, em `auth.users` ou em `storage.objects` invalida o backup.
+
+**8.2 Restauração em ambiente separado (D4):**
+
+| Passo | Quem | Precisa de | Resultado esperado | Evidência |
+|---|---|---|---|---|
+| 8.2.1 Preparar o ambiente de restauração (P2) | R | D4 | ambiente vazio, separado do piloto, da demonstração e do isolado | identificação do ambiente |
+| 8.2.2 Restaurar o banco a partir do dump | R+C | autorização | sem erro; mesma lista de migrações | saída da restauração |
+| 8.2.3 Restaurar os bytes do Storage nos mesmos caminhos, sem duplicar os metadados de `storage.objects` (restaurá-los do dump ou deixar que o envio os recrie; a ordem é definida com D3) | R+C | 8.2.2 | contagens por bucket iguais às de 8.1.3 | contagens |
+| 8.2.4 Configurar o ambiente restaurado como o piloto: funções (3.1–3.2, com a origem do ambiente), Auth e hook (4.1–4.3) | R+C | 8.2.3 | ambiente funcional | lista do que foi configurado |
+| 8.2.5 Conferências: contagens por tabela iguais às de 8.1.2; nenhum objeto sem registro nem registro sem objeto; buckets sem políticas para clientes ; hash de **todos** os objetos restaurados igual ao do manifesto de 8.1.3 (o ensaio é invalidado se algum divergir) | C | 8.2.4 | todas as contagens batem | tabela comparativa |
+| 8.2.6 **Conferência prática:** entrar como gestor restaurado; abrir uma ficha restaurada; **ver a foto**; **baixar um comprovante** com o perfil autorizado (gestor ou autor); outro voluntário é recusado no mesmo comprovante | R | 8.2.5 | ficha, foto e comprovante iguais aos do piloto; recusa mantida | capturas sem dados pessoais |
+| 8.2.7 Registrar tempo total, perdas (o que não voltou) e passos manuais | C | 8.2.6 | procedimento de recuperação documentado em 08 §7 | relatório |
+
+**8.3 Limpeza de órfãos (opcional, depois do backup):** simulação no piloto (`admin:storage-cleanup ... plan`, sem `--local`, chave de servidor no terminal do responsável) e, se aprovada, execução controlada (08 §5.1). Só com autorização própria.
+
+### Fase 9 — Encerramento
+
+| Passo | Quem | Precisa de | Resultado esperado | Evidência |
+|---|---|---|---|---|
+| 9.1 Atualizar a matriz (docs/17), o relatório da E7 e o guia (08 §3 e §7) com os comandos realmente executados | C | fases 1–8 | evidências registradas; o que falhou ou não foi feito, declarado | PR de documentação |
+| 9.2 Decidir o destino dos ambientes (manter, pausar ou excluir) e girar segredos se algum tiver sido exposto | R | 9.1 | decisão registrada; custos sob controle | registro |
+
+## 3. O que cada fase fecha na matriz
+
+| Critério | Hoje (docs/17) | Fecha no piloto com | Continua pendente depois do piloto |
+|---|---|---|---|
+| T01 | parcial | 7.1–7.4 | — |
+| T05 | parcial (corrigido de "coberto"; ver docs/16, P12.2) | 7.8, 7.9 | — |
+| T09 | coberto | 7.5, 7.7 (confirmação no ambiente real) | — |
+| T10 | parcial | 7.6 (confirmação no ambiente real) | anonimização, adiada para este piloto sintético; decisão a retomar antes do uso com dados reais |
+| T11 | parcial | 7.12 (confirmação falada após o envio) | — |
+| T12 | parcial | 7.13 **com o volume definido em D2 (b)** (listas, ficha pesada e relatórios), 8.1, 8.2 | se o piloto usar só a carga mínima: a medição das listas, da ficha pesada e dos relatórios em volume, no aparelho real |
+| T13 | parcial | — | confirmação de titularidade e autorização da MIT |
+
+## 4. Modelo de registro de evidência
+
+| Campo | Exemplo |
+|---|---|
+| Passo | 7.9 |
+| Data e hora | 18/12/2026 10:40 (America/Fortaleza) |
+| Ambiente | piloto (ref guardada fora do repositório) |
+| Quem executou | responsável / Claude |
+| Autorização | mensagem do responsável no chat, com data |
+| Resultado | aprovado / falhou / não executado |
+| Evidência | resposta, contagem ou captura, sem segredo, token ou dado pessoal |
+| Observação | condições (rede, aparelho), desvios do roteiro |

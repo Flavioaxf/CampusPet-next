@@ -813,3 +813,88 @@ Arquivo novo: `tests/integration/pagination.test.ts`.
   - pgTAP 411/411;
   - integração completa: 146 aprovados e 1 pulado (o teste lento do token), sem falhas nesta rodada.
 - **Não reexecutados:** unidade, build e lint, porque não houve mudança no código do cliente. Os tipos e o lint do arquivo de teste foram conferidos.
+
+# Parte 12 — Roteiro local do piloto (branch `docs/e7-roteiro-piloto`)
+
+- **Autorização:** dada pelo responsável em 11/12/2026, só para elaborar o documento local. A criação de recursos, os custos e as operações remotas ficam para aprovação posterior.
+- **Nada foi executado no remoto.** Não houve teste nesta parte, além da conferência local dos arquivos citados.
+
+## P12.1 Roteiro
+
+Documento novo: `docs/18-roteiro-piloto.md`, com base no guia 08 (§3, §4, §5 e §7), na matriz (docs/17) e no código da `develop` (`3d99e75`).
+
+- **Abertura:** o que o responsável precisa providenciar (P1–P9) e as decisões prévias (D1–D4).
+- **Fases 0 a 9:** em cada passo, quem executa, o que precisa estar disponível, o resultado esperado e a evidência a registrar.
+- **Conteúdo pedido:**
+  - migrações;
+  - SMTP e limites de e-mail;
+  - Custom Access Token Hook;
+  - proxy e troca de rede;
+  - fotos do portal em HTTPS;
+  - medição no celular pela rede do piloto;
+  - backup, com restauração em ambiente separado e conferência prática (ficha, foto e comprovante com o perfil autorizado);
+  - roteiro do Android com a confirmação falada do TalkBack.
+
+**Achados do levantamento, registrados como decisões prévias:**
+- **D1:** o app não define CSP nem cabeçalhos de segurança do shell; o guia pede validá-los no piloto (A-06).
+- **D2:** não há semente sintética para o Cloud; `demo:seed` só aceita o stack local.
+- **D3:** não há rotina de cópia dos bytes do Storage.
+- **Testes no piloto:** os testes automatizados não rodam contra o piloto, porque resetam o banco e usam `docker exec`. No piloto, a conferência é manual ou por chamadas preparadas.
+
+## P12.2 Divergência do T05, conferida antes da contagem
+
+- **O que a matriz dizia:** "coberto", com uma lacuna: troca de rede real no reenvio de 24 h e proxy real, para o piloto.
+- **O que o T05 exige (07 §5):** "testar reenvio público dentro de 24 h com troca de rede" e "confirmar proteção persistente contra abuso".
+- **Definição da própria matriz (§1):** "coberto" exige que todos os cenários do critério tenham teste automatizado aprovado.
+- **Evidência existente:** a independência da origem foi testada só de forma estrutural (pgTAP 05, "idempotência pública não depende da origem"). O stack local tem uma única origem efetiva.
+- **Conclusão:** o T05 é parcial. A matriz foi corrigida. A divergência estava só na classificação da própria matriz; os documentos 01–08 não se contradizem.
+- **Contagem:** de 8 cobertos e 5 parciais para 7 cobertos (T02–T04 e T06–T09) e 6 parciais (T01, T05 e T10–T13).
+
+## P12.3 Decisões do responsável registradas (11/12/2026)
+
+- **T10:** anonimização adiada para o piloto sintético; o critério continua parcial; retomar antes do uso com dados reais (registro A-12).
+- **T11:** pendente de aceite só a confirmação falada após o envio, incluída no roteiro do Android (docs/18, 7.12). Zoom de 200%, fonte do sistema, atualização do app instalado e validação com pessoas ficam como limites registrados, sem pendência de aceite.
+- **T12:** a matriz passa a separar o que foi medido no isolado do que falta no aparelho e na rede reais.
+- **T13:** sem mudança; aguarda confirmação de titularidade e autorização para a MIT.
+
+## P12.4 Revisão do Codex (adversarial-review), 3 de 3 ciclos
+
+Ciclo 1: 5 apontamentos, todos pertinentes e corrigidos.
+
+| Apontamento | Correção |
+|---|---|
+| Portal aberto antes de validar a origem do limite de abuso; aviso `origin unavailable` atribuído ao formulário, que não o emite | evidência do formulário pelas respostas; aviso só em `portal-photos` e `institution-brand` |
+| `bundle.test.ts` só procura os segredos do stack local | novo passo 5.1a inspeciona o `dist/` exato do piloto; 5.2 publica o mesmo hash |
+| Backup sem corte comum e com criptografia opcional | corte em 8.1.1 e 8.1.4; dump e cópia criptografados |
+| Reenvio do T05 podia começar com a cota da rede A esgotada; faltava o limite de 24 h | ordem invertida; primeiro envio aceito e intervalo < 24 h registrados |
+| T12 podia fechar sem volume representativo | volume, filtros e páginas definidos em D2 (b); pendência mantida com carga mínima |
+
+Ciclo 2: 3 apontamentos, todos pertinentes e corrigidos.
+
+| Apontamento | Correção |
+|---|---|
+| Portal ainda acessível antes do proxy | 7.8 roda com o portal desligado, porque os limites vêm antes das flags; 7.5 só liga depois |
+| Corte do backup não impede gravações públicas | conferência de `pg_stat_activity` e das contagens de domínio, contas e objetos; parágrafo "Limite do corte" sobre os contadores do limite de abuso |
+| Tabela final fechava o T12 com carga mínima | fechamento condicionado a D2 (b) |
+
+Ciclo 3: 3 apontamentos, todos pertinentes.
+
+| Apontamento | Correção |
+|---|---|
+| Dependência circular: 7.8 dependia de 7.10, que exigia o portal ligado | fotos e logotipo verificados em 7.8.4–7.8.6 com o portal desligado; 7.10 passa a ser a navegação depois da ativação |
+| Backup aprovável com bytes corrompidos de mesmo tamanho | manifesto SHA-256 por caminho em 8.1.3, conferido em 8.1.4 e em todos os objetos restaurados (8.2.5) |
+| T12 sem relatórios em volume | a medição de relatórios pela API no isolado já existia (P10.3) e foi citada; no aparelho, a geração do CSV no volume de D2 (b) entra em 7.13 |
+
+**Correções do ciclo 3, sem revisão do Codex:** o limite de três ciclos foi atingido. Elas ficam para decisão do responsável (CLAUDE.md).
+
+## P12.5 Decisões do responsável sobre o roteiro (11/12/2026)
+
+- **Aceite:** o responsável aceitou as três correções do ciclo 3 com a ressalva de que ficaram sem nova revisão do Codex.
+- **Decisões D1–D4:**
+  - cabeçalhos configurados na hospedagem escolhida;
+  - poucos dados fictícios pela interface; a medição do T12 em grande volume no celular continua pendente;
+  - rclone para copiar o Storage;
+  - restauração num stack local exclusivo.
+- **Autorização desta rodada:** só a documentação e o PR.
+- **Próximo passo, antes de criar recursos:** apresentar ao responsável as opções de hospedagem e SMTP, o custo previsto e o primeiro passo.
+

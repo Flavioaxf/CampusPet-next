@@ -30,6 +30,10 @@
 | [12 — Relatório da E3](12-relatorio-etapa-E3.md) | Aprovações e adoções |
 | [13 — Relatório da E4](13-relatorio-etapa-E4.md) | Gestão financeira |
 | [14 — Relatório da E5](14-relatorio-etapa-E5.md) | Portal público e personalização |
+| [15 — Relatório da E6](15-relatorio-etapa-E6.md) | Indicadores, relatórios e PWA |
+| [16 — Relatório da E7](16-relatorio-etapa-E7.md) | Integração, correções e entrega (em andamento) |
+| [17 — Matriz de aceite](17-matriz-de-aceite.md) | Conferência dos critérios T01–T13 |
+| [18 — Roteiro do piloto](18-roteiro-piloto.md) | Piloto Supabase Cloud com dados sintéticos (não executado) |
 | [Registro de continuidade](registro-continuidade.md) | Pendências, limitações e decisões a levar adiante |
 
 ## Histórico das revisões

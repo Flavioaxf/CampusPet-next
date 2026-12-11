@@ -214,6 +214,8 @@ Na E6, o build e a prévia foram executados com `npx vite build --outDir <pasta>
 
 ## 3. Implantação piloto Supabase Cloud
 
+Roteiro detalhado, com o que o responsável precisa providenciar, quem executa cada passo, resultado esperado e evidência: [docs/18](18-roteiro-piloto.md). Ele foi elaborado em 11/12/2026 e **não foi executado**.
+
 1. Criar projeto próprio, sem reutilizar instalação de outra organização. Registrar ref e região em configuração administrativa não pública. Conferir limites do plano.
 2. Com autorização explícita, autenticar a CLI (`supabase login`), vincular ao projeto piloto (`supabase link --project-ref <ref-do-piloto>`), verificar ref ativa e migrations; revisar SQL e backup. Usar `supabase db push --remote --dry-run` e `supabase db push --remote` se suportados pela versão fixada; conferir `--help` antes de executar. Não enviar seed fictícia para produção. Nunca usar `db reset --remote`.
 3. Criar/configurar buckets privados e implantar Edge Functions autorizadas usando comandos verificados (`supabase functions deploy <nome>`; em E2: `team-admin` e `animal-photos`; em E4: `financial-attachments`; em E5: `portal-interest`, `portal-photos` e `institution-brand`, com `verify_jwt` desligado só nessas três; conferir que os buckets `animal-photos`, `financial-attachments` e `institution-brand` continuam sem políticas para clientes), secrets no painel/CLI, schemas/grants/RLS e RPCs conforme documento 05. Desabilitar Realtime no painel e localmente; conferir ausência de publicação de domínio e testar subscrições bloqueadas.

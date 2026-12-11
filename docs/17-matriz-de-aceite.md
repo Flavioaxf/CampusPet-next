@@ -275,7 +275,7 @@ Testes integrados à develop no PR #13 (merge `bfc8107`, CI aprovado). Integraç
 
 **Lacunas:**
 - **Paginação no servidor das outras listas** (pendências, interesses e adoções): usam o mesmo padrão de limite e deslocamento, mas não têm teste próprio.
-- **Medir listas em volume documentado:** não feito.
+- **Medição em volume:** feita no isolado em 10/12/2026 (docs/16, Parte 10), sem metas numéricas. Lentidão encontrada na lista financeira sem filtro (até 3,7 s com 50 mil lançamentos) e na auditoria (cerca de 0,6 s com 200 mil eventos). As abas Saúde e Histórico da ficha carregam todos os registros do animal. Correções aguardam decisão.
 - Backup e restauração coerentes de banco e Storage, no piloto (A-08).
 
 ### T13 — Publicação (RNF-11)
@@ -317,7 +317,7 @@ O repositório está público por decisão do responsável, para a avaliação d
 | T09 | coberto |
 | T10 | parcial: anonimização autorizada não implementada (decisão pendente) |
 | T11 | parcial: no Android, aprovados o retorno do foco ao cancelar (TalkBack), a instalação, o uso sem conexão e o zoom do Chrome em 150%; a fonte do sistema não teve efeito perceptível; a confirmação falada após o envio segue sem teste manual |
-| T12 | parcial: paginação testada no financeiro e na interface; outras listas no servidor e volume sem teste; backup e restauração no piloto (A-08) |
+| T12 | parcial: paginação testada no financeiro e na interface; outras listas no servidor sem teste próprio; volume medido, com lentidão no financeiro e na auditoria em decisão; backup e restauração no piloto (A-08) |
 | T13 | parcial: licença MIT não efetivada (depende de autorização) |
 
 **Lacunas fechadas na E7 com testes no isolado, sem mudar o produto** (branch `test/e7-lacunas-aceite`):

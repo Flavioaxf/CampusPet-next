@@ -898,3 +898,40 @@ Ciclo 3: 3 apontamentos, todos pertinentes.
 - **Autorização desta rodada:** só a documentação e o PR.
 - **Próximo passo, antes de criar recursos:** apresentar ao responsável as opções de hospedagem e SMTP, o custo previsto e o primeiro passo.
 
+# Parte 13 — D1: cabeçalhos do Cloudflare Pages (branch `feat/e7-d1-cabecalhos`)
+
+- **Autorização (11/12/2026):** preparação local da D1, numa branch local, com testes no Supabase isolado. Implantação e SMTP ficam para a próxima decisão. Escolhas do responsável: Cloudflare Pages, Supabase Free e Gmail exclusivo com senha de app; compra de domínio adiada.
+
+## P13.1 Alterações
+
+- **`vite.pwa.ts`:** o build gera `dist/_headers` a partir de `VITE_SUPABASE_URL`.
+  - `Cache-Control` igual ao da prévia (`cacheControlFor`). Nas regras específicas, `! Cache-Control` retira o valor geral, que o Pages juntaria por vírgula.
+  - CSP: só a própria origem e a do Supabase; `blob:` para imagens; sem `unsafe-inline` nem `unsafe-eval`; `frame-ancestors 'none'`.
+  - `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy` e `Cross-Origin-Opener-Policy`.
+  - O build falha sem uma `VITE_SUPABASE_URL` http(s) válida.
+- **`src/pwa/sw-routing.ts`:** `/_headers` fora do precache.
+- **`src/lib/zod-config.ts`, importado primeiro em `src/main.tsx`:** o Zod roda sem compilar validadores por `new Function`. Sem isso, a sonda do Zod gerava uma violação de CSP (`script-src eval`) a cada carregamento. A validação continua a mesma, pelo caminho sem compilação.
+- **Roteamento:** o build não tem `404.html`, então o Pages devolve o shell para rotas sem arquivo. Não foi criado `_redirects`.
+
+## P13.2 Testes executados
+
+- **Unitários:** 377/377, com 3 casos novos do `_headers` (cache, CSP e recusa sem URL). Tipos, lint (0 erros, 4 avisos já existentes) e build padrão ok; `dist/_headers` gerado.
+- **Simulador do Pages** (`wrangler pages dev` 4.173.1, instalado fora do projeto), com o build apontado ao isolado (55321):
+  - `curl` em 15 caminhos. `/`, `/app`, `/app/`, `/app/animais`, `/app/animais/<id>`, `/adocao/<id>`, `/login`, `/convite` e uma rota inexistente devolvem o shell com 200 e `no-cache`. `/assets/*` sai imutável; `sw.js` e manifest com `no-cache, must-revalidate` (manifest com `application/manifest+json`); `/_headers` não é servido; `/index.html` responde 308 para `/`. CSP presente em todas as respostas.
+  - Navegador (Playwright, Chromium): `/app` aberto direto leva ao login; login do gestor; recarregar `/app`; `/app/animais` e uma ficha abertas direto e recarregadas; foto interna carregada (`blob:`, pela função `animal-photos`); foto do portal carregada (URL assinada do Supabase); service worker no controle; precache só com shell, assets e ícones; sem erros de instalabilidade; **nenhuma violação de CSP**.
+  - **Falhou:** abertura sem conexão (B-33, P13.3).
+- **Controle na prévia do Vite** (mesmo build, sem o `_headers`): todos os passos passaram, inclusive a abertura sem conexão.
+- **Falso negativo corrigido no roteiro:** uma sessão CDP aberta antes da etapa sem conexão fazia `navigator.onLine` continuar verdadeiro. A página ficava em "Encerrando sessão…". A checagem de instalabilidade passou para depois dessa etapa.
+- A demonstração ficou intacta antes e depois: 9 animais, 3 contas, 16 objetos, 9 lançamentos.
+
+## P13.3 Falha de produto encontrada: B-33 (correção aguarda decisão)
+
+- O service worker guarda o shell buscando `/index.html`. O Pages responde 308 para `/`, e a resposta guardada fica marcada como redirecionada.
+- Sem conexão, o Chrome recusa usá-la numa navegação (`net::ERR_FAILED`). A PWA instalada não abre o shell com o aviso "Sem conexão" (T11).
+- Com rede, nada muda.
+
+## P13.4 Não verificado
+
+- Hospedagem real: HTTPS, HSTS, certificado e aplicação efetiva do `_headers` pelo Pages em produção (docs/18, 5.3).
+- Fluxos com CSP fora do pedido: envio de comprovante e de logotipo, exportação de CSV e páginas de convite e recuperação com links reais.
+

@@ -19,6 +19,69 @@ export function cacheControlFor(pathname: string): string {
   return 'no-cache';
 }
 
+/**
+ * Arquivo `_headers` do Cloudflare Pages (D1, A-06), gerado no build a partir de `VITE_SUPABASE_URL`:
+ * a origem do Supabase muda em cada instalação e precisa constar na CSP (API, funções e fotos).
+ * Repete o `Cache-Control` de `cacheControlFor` e acrescenta os cabeçalhos de segurança do shell.
+ */
+export function contentSecurityPolicy(supabaseUrl: string): string {
+  const supabase = supabaseOrigin(supabaseUrl);
+  return [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self'",
+    // Fotos internas e logotipo chegam como blob:; fotos do portal, como URL assinada do Supabase.
+    `img-src 'self' blob: ${supabase}`,
+    `connect-src 'self' ${supabase}`,
+    "font-src 'self'",
+    "manifest-src 'self'",
+    "worker-src 'self'",
+    "frame-src 'none'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join('; ');
+}
+
+export function supabaseOrigin(supabaseUrl: string | undefined): string {
+  let url: URL;
+  try {
+    url = new URL(supabaseUrl ?? '');
+  } catch {
+    throw new Error('Cabeçalhos: VITE_SUPABASE_URL ausente ou inválida; ela entra na CSP do _headers.');
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:')
+    throw new Error('Cabeçalhos: VITE_SUPABASE_URL precisa ser http(s).');
+  return url.origin;
+}
+
+export function pagesHeaders(supabaseUrl: string): string {
+  // No Pages, várias regras podem casar com o mesmo caminho; `! Cache-Control` retira o valor da regra
+  // geral antes de aplicar o específico (sem isso, os valores seriam juntados por vírgula).
+  const specific = (path: string, extra: string[] = []) => [
+    path,
+    '  ! Cache-Control',
+    `  Cache-Control: ${cacheControlFor(path.replace('*', 'x'))}`,
+    ...extra.map((line) => `  ${line}`),
+  ];
+  return [
+    '# Gerado pelo build (vite.pwa.ts). Cloudflare Pages: cabeçalhos por caminho (docs/08 §2.7).',
+    '/*',
+    `  Cache-Control: ${cacheControlFor('/')}`,
+    `  Content-Security-Policy: ${contentSecurityPolicy(supabaseUrl)}`,
+    '  X-Content-Type-Options: nosniff',
+    '  X-Frame-Options: DENY',
+    '  Referrer-Policy: strict-origin-when-cross-origin',
+    '  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+    '  Cross-Origin-Opener-Policy: same-origin',
+    ...specific('/assets/*'),
+    ...specific('/sw.js'),
+    ...specific('/manifest.webmanifest', ['Content-Type: application/manifest+json; charset=utf-8']),
+    '',
+  ].join('\n');
+}
+
 function headers(req: IncomingMessage, res: ServerResponse, next: () => void) {
   const pathname = new URL(req.url ?? '/', 'http://local').pathname;
   res.setHeader('Cache-Control', cacheControlFor(pathname));
@@ -27,7 +90,16 @@ function headers(req: IncomingMessage, res: ServerResponse, next: () => void) {
 }
 
 export function pwaPlugin(): Plugin[] {
+  let supabaseUrl: string | undefined;
   return [
+    {
+      name: 'campuspet-pages-headers',
+      apply: 'build',
+      configResolved: (config) => void (supabaseUrl = config.env.VITE_SUPABASE_URL as string | undefined),
+      generateBundle() {
+        this.emitFile({ type: 'asset', fileName: '_headers', source: pagesHeaders(supabaseOrigin(supabaseUrl)) });
+      },
+    },
     {
       name: 'campuspet-pwa-headers',
       configureServer: (server) => void server.middlewares.use(headers),

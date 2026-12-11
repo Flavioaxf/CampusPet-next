@@ -10,7 +10,8 @@ export type SwRoute = 'precache' | 'shell' | 'network';
 export type SwRequest = { method: string; url: string; mode: string };
 
 /** Nunca entram no precache nem são atendidos do cache. */
-export const NEVER_CACHED = new Set(['/sw.js', '/manifest.webmanifest']);
+// `_headers` é configuração da hospedagem (Cloudflare Pages), não servida ao navegador.
+export const NEVER_CACHED = new Set(['/sw.js', '/manifest.webmanifest', '/_headers']);
 
 export function routeFor(request: SwRequest, origin: string, precached: ReadonlySet<string>): SwRoute {
   if (request.method !== 'GET') return 'network';

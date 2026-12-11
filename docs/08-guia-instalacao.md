@@ -195,6 +195,13 @@ Na E6, o build e a prévia foram executados com `npx vite build --outDir <pasta>
   | `/assets/*` | `public, max-age=31536000, immutable` |
   | demais (shell, rotas SPA, ícones) | `no-cache` |
 
+- **Cloudflare Pages (D1, E7; verificado só no simulador local `wrangler pages dev` 4.173.1, não na hospedagem real):**
+  - O build gera `dist/_headers` a partir de `VITE_SUPABASE_URL` (`vite.pwa.ts`), com o `Cache-Control` da tabela acima e os cabeçalhos de segurança do shell: CSP, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy` e `Cross-Origin-Opener-Policy`. O build falha se `VITE_SUPABASE_URL` faltar ou for inválida.
+  - A CSP libera só a própria origem e a origem do Supabase (API, funções e fotos assinadas), mais `blob:` para imagens. Não há `unsafe-inline` nem `unsafe-eval`; o Zod roda sem compilação por `new Function` (`src/lib/zod-config.ts`). Se a instalação usar um domínio próprio para o Supabase, o build precisa usar essa URL.
+  - Roteamento: sem `404.html` no build, o Pages devolve o shell (status 200) para qualquer rota sem arquivo, como `/app` ou `/app/animais/<id>`. Não é preciso `_redirects`. O próprio `_headers` não é servido.
+  - O Pages redireciona `/index.html` para `/` (308). Isso quebra a abertura sem conexão (B-33, pendente de decisão).
+  - HSTS e o certificado ficam com a hospedagem; conferir no piloto.
+  - Comando usado: `npx wrangler pages dev <pasta do build> --ip 127.0.0.1 --port <porta>`, com o wrangler instalado fora do projeto.
 - **Instalação:** exige HTTPS (ou `localhost`) e navegador compatível. Verificado com o Chromium: nenhum erro de instalabilidade (`Page.getInstallabilityErrors`). No Android (Chrome), o menu do painel mostra "Instalar aplicativo" quando o navegador oferece a instalação. No iPhone (Safari), a instalação é manual: Compartilhar → Adicionar à Tela de Início.
 - **Teste E2E da PWA:** `npm run test:e2e:pwa` (`playwright.pwa.config.ts`). Ele **reseta o banco local**, gera o build e sobe a prévia. São 6 casos:
   - manifest, ícones e cabeçalhos;

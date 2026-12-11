@@ -1035,3 +1035,4 @@ O Codex não conseguiu consultar a ajuda da CLI: a CLI tentou gravar telemetria,
   - 8.2.3 manda conferir que o destino do rclone é o stack local, e não o piloto.
 - **Lembrete do Codex para o ensaio da fase 8:** depois de `stop`/`start`, repetir a conferência da URL assinada, do histórico de migrações e dos hashes dos objetos.
 
+- **Aceite do responsável (11/12/2026):** aceitas as correções do ciclo 3 e do ciclo extra sem nova revisão do Codex; publicação autorizada.

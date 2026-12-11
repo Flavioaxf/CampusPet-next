@@ -710,12 +710,12 @@ Arquivo novo: `tests/integration/pagination.test.ts`.
 | Interesses (`adoption_request_list`) | gestor; voluntária com filtro de situação | aprovado |
 | Financeiro (`finance_entry_list`) | lançamentos de outro animal e sem animal nas mesmas datas; percurso com filtro de animal e com período combinado (as duas pontas inclusivas, com registros logo antes e logo depois) | aprovado |
 | Auditoria (`audit_list`) | percurso completo e com período combinado (início inclusivo e fim exclusivo, com um evento exatamente no instante final) | aprovado |
-| Adoções efetivadas (`adoption_list`) | nenhuma repetição ou omissão, com empate na fronteira | **falhou: B-27** |
+| Adoções efetivadas (`adoption_list`) | nenhuma repetição ou omissão, com empate na fronteira | falhou (B-27); aprovado depois da correção (P11.11) |
 
 - **Teste A-10 de `finance.test.ts` (Parte 8):** continua valendo. Na mutação descrita abaixo ele não detectou o erro, porque, rodando só ele, o banco tinha apenas os lançamentos do teste e o total coincidiu. Daí o caso novo do Financeiro, com lançamentos fora do filtro.
 - **Mutação, só no isolado:** retirar o filtro da contagem fez falhar o teste da Auditoria (sem filtro de entidade) e o do Financeiro (sem filtro de animal). Com a versão correta, os dois passam.
 
-## P11.5 Falha de produto encontrada: B-27 (não corrigida)
+## P11.5 Falha de produto encontrada: B-27 (corrigida na P11.11)
 
 - **O que acontece:** `adoption_list` ordena por `effective_on desc, created_at desc`, sem desempate único; as demais listas paginadas terminam pelo `id`. Com duas ou mais adoções empatadas nas duas chaves, a ordem dos empates pode mudar entre chamadas. A página seguinte então repete uma adoção e omite outra.
 - **Reprodução:**
@@ -726,7 +726,7 @@ Arquivo novo: `tests/integration/pagination.test.ts`.
   - no uso normal, cada adoção é registrada em uma transação própria, com `created_at` distinto, então o caso é improvável;
   - ele pode surgir com cargas em massa, importação ou registros de mesmo instante;
   - não há exposição de dados nem efeito em fatos oficiais: só a listagem.
-- **Correção proposta, não aplicada:** acrescentar `d.id` ao final da ordem, como nas demais listas. O teste está pulado (`it.skip`, B-27) e passa a valer como regressão depois da correção.
+- **Correção:** autorizada em 11/12/2026 e aplicada na P11.11.
 
 ## P11.6 Abas Saúde e Histórico no navegador (implementação mantida)
 
@@ -779,8 +779,7 @@ Arquivo novo: `tests/integration/pagination.test.ts`.
 
 ## P11.8 Situação do T12
 
-**Parcial.** Faltam:
-- a decisão e a correção da B-27;
+**Parcial.** Faltam (a B-27, antes listada aqui, foi corrigida na P11.11):
 - a medição em aparelho e rede reais do piloto;
 - backup e restauração no piloto (A-08).
 
@@ -793,9 +792,20 @@ Arquivo novo: `tests/integration/pagination.test.ts`.
 - **Ciclo 2:** 1 apontamento, corrigido. As falhas da rodada completa passaram a constar com a causa indeterminada.
 - **Ciclo 3:** aprovado, sem apontamentos. Nenhuma correção ficou sem revisão.
 
-## P11.10 Para decisão do responsável
+## P11.10 Para decisão do responsável (situação ao fim do ciclo 3)
 
-- **B-27:** autorizar a correção (acrescentar `d.id` ao final da ordem de `adoption_list`, com migração), que reativa o teste pulado. Ou aceitar o risco até depois do piloto.
-- **Falhas intermitentes da integração:** causa indeterminada (P11.7).
-- **Publicação desta branch** (`perf/e7-t12-listas`): aguarda autorização.
+- B-27: decidida em 11/12/2026, corrigir nesta branch (P11.11).
+- Falhas intermitentes da integração: causa indeterminada (P11.7).
+- Publicação da branch `perf/e7-t12-listas`: aguarda autorização.
 
+## P11.11 Correção da B-27
+
+- **Autorização:** dada pelo responsável em 11/12/2026, nesta branch.
+- **Migração `20261211000300_b27_adoption_list_order.sql`:** `adoption_list` passa a ordenar por `effective_on desc, created_at desc, id`. Assinatura, retorno, autorização, campos ocultos ao voluntário, filtro, total e grants ficam iguais (`create or replace`). A única linha alterada é a da ordem.
+- **Teste reativado** em `pagination.test.ts`: confere a sequência exata do contrato (data de efeito desc, registro desc, id asc), em três percursos por papel (gestor e voluntária). O empate na fronteira das páginas foi mantido.
+- **Mutação, só no isolado:** com a ordem antiga, sem o `id`, o teste falhou nas 3 rodadas. A falha pode vir da repetição de uma adoção ou só da ordem dos empates, que o contrato antigo não definia. Com a correção, passa.
+- **Execuções (isolado; demonstração intacta antes e depois):**
+  - arquivo de paginação 5/5;
+  - pgTAP 411/411;
+  - integração completa: 146 aprovados e 1 pulado (o teste lento do token), sem falhas nesta rodada.
+- **Não reexecutados:** unidade, build e lint, porque não houve mudança no código do cliente. Os tipos e o lint do arquivo de teste foram conferidos.

@@ -116,11 +116,9 @@ describe('paginação no servidor (T12, A-10)', () => {
     );
   });
 
-  // B-27 (aberta, aguardando decisão): `adoption_list` ordena só por data de efeito e registro, sem
-  // desempate único. Com empate exato, a página seguinte pode repetir uma adoção e omitir outra quando o
-  // plano muda entre chamadas (reproduzido no isolado: plano genérico do PL/pgSQL a partir da 2ª rodada).
-  // Pulado até a correção ser autorizada; depois dela, este teste passa a valer como regressão.
-  it.skip('Adoções efetivadas: com empate de data e de registro, nenhuma adoção se repete ou fica de fora (B-27)', async () => {
+  // B-27 (corrigida): antes, sem desempate único, a página seguinte podia repetir uma adoção e omitir
+  // outra quando o plano mudava entre chamadas (plano genérico do PL/pgSQL a partir da 2ª rodada).
+  it('Adoções efetivadas: com empate de data e de registro, nenhuma adoção se repete ou fica de fora (B-27)', async () => {
     const animalId = await newAnimal('Paginação Adoções');
     // Data de efeito intercalada; o empate (mesma data e mesmo registro) atravessa a fronteira.
     const effective = ['2026-03-02', '2026-03-01', '2026-03-01', '2026-03-01', '2026-02-27', '2026-02-28', '2026-02-26'];
@@ -135,17 +133,17 @@ describe('paginação no servidor (T12, A-10)', () => {
     );
     expect(ids).toHaveLength(N);
 
+    // Contrato: data de efeito desc, registro desc, id asc.
+    const expected = ids
+      .map((id, i) => ({ id, eff: effective[i]!, at: stamps[i]! }))
+      .sort((a, b) => b.eff.localeCompare(a.eff) || b.at.localeCompare(a.at) || byIdAsc(a.id, b.id))
+      .map((f) => f.id);
     // Três percursos por papel: a troca para o plano genérico acontece depois de algumas chamadas.
     for (const client of [manager, manager, manager, vol1, vol1, vol1]) {
       const pages = await walk(client, 'adoption_list', { p_animal_id: animalId }, N);
       const seen = pages.flat();
       expect(new Set(seen).size).toBe(seen.length);
-      expect([...seen].sort()).toEqual([...ids].sort());
-      expect(pages.map((p) => p.length)).toEqual([2, 2, 2, 1]);
-      // Ordem do contrato nas chaves de tempo: data de efeito desc, registro desc.
-      const pos = new Map(ids.map((id, i) => [id, i]));
-      const keys = seen.map((id) => `${effective[pos.get(id)!]}|${stamps[pos.get(id)!]}`);
-      expect(keys).toEqual([...keys].sort().reverse());
+      expect(pages).toEqual(chunk(expected));
     }
   });
 

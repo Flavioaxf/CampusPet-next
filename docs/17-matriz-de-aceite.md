@@ -274,7 +274,7 @@ Testes integrados à develop no PR #13 (merge `bfc8107`, CI aprovado). Integraç
   - integração `finance.test.ts`: "as páginas trazem exatamente os lançamentos criados, na ordem do contrato, sem sobreposição" (datas intercaladas e empate de confirmação na fronteira entre páginas).
 
 **Lacunas:**
-- **Paginação no servidor das outras listas:** testes de Pendências, Interesses e Auditoria em `pagination.test.ts` (docs/16, P11.4), com empate na fronteira entre páginas. O teste de Adoções efetivadas encontrou a B-27 (repetição e omissão com empate), não corrigida e com o teste pulado até a decisão.
+- **Paginação no servidor das outras listas:** testes de Pendências, Interesses e Auditoria em `pagination.test.ts` (docs/16, P11.4), com empate na fronteira entre páginas. O de Adoções efetivadas encontrou a B-27 (repetição e omissão com empate), corrigida e com o teste valendo como regressão (docs/16, P11.11).
 - **Medição em volume:** feita no isolado (docs/16, Partes 10 e 11), sem metas numéricas.
   - Financeiro e Auditoria corrigidos, com totais, filtros e ordem idênticos antes e depois (docs/16, P11.3). Pela API, em mediana e máximo:
     - Financeiro, "Todo o histórico", 1ª página: de 367 / 3.686 ms para 18 / 32 ms;
@@ -325,7 +325,7 @@ O repositório está público por decisão do responsável, para a avaliação d
 | T09 | coberto |
 | T10 | parcial: anonimização autorizada não implementada (decisão pendente) |
 | T11 | parcial: no Android, aprovados o retorno do foco ao cancelar (TalkBack), a instalação, o uso sem conexão e o zoom do Chrome em 150%; a fonte do sistema não teve efeito perceptível; a confirmação falada após o envio segue sem teste manual |
-| T12 | parcial: paginação no servidor testada (Adoções efetivadas com a B-27 aberta); Financeiro e Auditoria corrigidos em volume; Saúde e Histórico medidos em emulação, sem aparelho real; backup e restauração no piloto (A-08) |
+| T12 | parcial: paginação no servidor testada (B-27 corrigida); Financeiro e Auditoria corrigidos em volume; Saúde e Histórico medidos em emulação, sem aparelho real; backup e restauração no piloto (A-08) |
 | T13 | parcial: licença MIT não efetivada (depende de autorização) |
 
 **Lacunas fechadas na E7 com testes no isolado, sem mudar o produto** (branch `test/e7-lacunas-aceite`):

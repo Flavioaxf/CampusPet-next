@@ -274,8 +274,16 @@ Testes integrados à develop no PR #13 (merge `bfc8107`, CI aprovado). Integraç
   - integração `finance.test.ts`: "as páginas trazem exatamente os lançamentos criados, na ordem do contrato, sem sobreposição" (datas intercaladas e empate de confirmação na fronteira entre páginas).
 
 **Lacunas:**
-- **Paginação no servidor das outras listas** (pendências, interesses e adoções): usam o mesmo padrão de limite e deslocamento, mas não têm teste próprio.
-- **Medição em volume:** feita no isolado em 10/12/2026 (docs/16, Parte 10), sem metas numéricas. Lentidão encontrada na lista financeira sem filtro (até 3,7 s com 50 mil lançamentos) e na auditoria (cerca de 0,6 s com 200 mil eventos). As abas Saúde e Histórico da ficha carregam todos os registros do animal. Correções aguardam decisão.
+- **Paginação no servidor das outras listas:** testes de Pendências, Interesses e Auditoria em `pagination.test.ts` (docs/16, P11.4), com empate na fronteira entre páginas. O de Adoções efetivadas encontrou a B-27 (repetição e omissão com empate), corrigida e com o teste valendo como regressão (docs/16, P11.11).
+- **Medição em volume:** feita no isolado (docs/16, Partes 10 e 11), sem metas numéricas.
+  - Financeiro e Auditoria corrigidos, com totais, filtros e ordem idênticos antes e depois (docs/16, P11.3). Pela API, em mediana e máximo:
+    - Financeiro, "Todo o histórico", 1ª página: de 367 / 3.686 ms para 18 / 32 ms;
+    - Financeiro, última página: de 2.948 / 3.777 ms para 66 / 89 ms;
+    - Auditoria, 1ª página: de 572 / 979 ms para 51 / 65 ms;
+    - Auditoria, última página: de 612 / 654 ms para 134 / 266 ms.
+  - O "antes" foi medido com 50.008 lançamentos e o "depois" com 52.008; a auditoria tinha 200.046 eventos nas duas medições.
+  - Abas Saúde e Histórico mantidas: na ficha com 608 eventos, a aba Saúde abre em cerca de 0,4 s no navegador de mesa e 2,6 s no celular emulado.
+  - Aparelho e rede reais do piloto não medidos.
 - Backup e restauração coerentes de banco e Storage, no piloto (A-08).
 
 ### T13 — Publicação (RNF-11)
@@ -317,7 +325,7 @@ O repositório está público por decisão do responsável, para a avaliação d
 | T09 | coberto |
 | T10 | parcial: anonimização autorizada não implementada (decisão pendente) |
 | T11 | parcial: no Android, aprovados o retorno do foco ao cancelar (TalkBack), a instalação, o uso sem conexão e o zoom do Chrome em 150%; a fonte do sistema não teve efeito perceptível; a confirmação falada após o envio segue sem teste manual |
-| T12 | parcial: paginação testada no financeiro e na interface; outras listas no servidor sem teste próprio; volume medido, com lentidão no financeiro e na auditoria em decisão; backup e restauração no piloto (A-08) |
+| T12 | parcial: paginação no servidor testada (B-27 corrigida); Financeiro e Auditoria corrigidos em volume; Saúde e Histórico medidos em emulação, sem aparelho real; backup e restauração no piloto (A-08) |
 | T13 | parcial: licença MIT não efetivada (depende de autorização) |
 
 **Lacunas fechadas na E7 com testes no isolado, sem mudar o produto** (branch `test/e7-lacunas-aceite`):

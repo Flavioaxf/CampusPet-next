@@ -971,3 +971,25 @@ Ciclo 3: 3 apontamentos, todos pertinentes.
 ## P13.8 Revisão do Codex, ciclo 3
 
 Aprovado, sem apontamentos. O guia 08 §2.7 e o roteiro 18 §5.3 concordam com as regras geradas. A B-33 preserva a conferência do hash antes de gravar a cópia do shell. Resta conferir a hospedagem real no passo 5.3 do piloto.
+
+# Parte 14 — Passos do piloto já feitos pelo responsável e conferência local da CLI (11/12/2026)
+
+## P14.1 Feito pelo responsável, no painel (relato dele; nenhum comando remoto)
+
+Sem custo:
+- Gmail exclusivo do piloto, com verificação em duas etapas e senha de app guardada no gerenciador de senhas do navegador;
+- verificação em duas etapas no GitHub;
+- projeto Supabase `campuspet-piloto` criado no plano Free, região São Paulo, sem integração com o GitHub;
+- na criação do projeto: Data API ligada, acesso automático de novas tabelas à API desligado, RLS automático ligado;
+- passo 1.2: cadastro público desligado, só o esquema `public` exposto (o `graphql_public` foi retirado) e Realtime desligado.
+
+## P14.2 Passo 0.2: comandos da CLI conferidos localmente
+
+- **Ajuda (`--help`) da CLI 3.5.0:** `login`, `link`, `db push`, `functions deploy`, `secrets set`, `secrets list`, `db dump` e `migration list`. O dump também foi simulado com `--dry-run` no isolado. Nada foi executado contra o piloto.
+- **Achado:** sem `--remote`, `db push`, `db dump` e `migration list` atuam no banco local. O roteiro trazia `supabase db push --dry-run` e `supabase db push` sem `--remote`; seguidos ao pé da letra, agiriam no stack local da demonstração. O guia 08 §3 já trazia `--remote`.
+- **Correções no roteiro (docs/18):**
+  - 2.1–2.3: `--remote` explícito; sem `--include-seed`, `--include-all` nem `--yes`; conferência com `migration list --remote`;
+  - 3.1: uma função por vez com `--use-api`, `--no-verify-jwt` só nas três públicas, nunca `--prune`;
+  - 3.2: `secrets set` e `secrets list`;
+  - 8.1.2: três dumps (papéis, esquema e dados) e o que cada um inclui.
+- **Versão:** a CLI avisa que a 3.6.0 existe; o roteiro continua fixado na 3.5.0.

@@ -964,3 +964,7 @@ Ciclo 3: 3 apontamentos, todos pertinentes.
   - Agora o critério exige `immutable` só para o JS e o CSS emitidos, e `no-cache` para um caminho inexistente sob `/assets/`, com evidência por `curl -I` dos dois casos.
   - Correção documental de critério de aceite; volta ao Codex no ciclo 3.
 
+
+## P13.8 Revisão do Codex, ciclo 3
+
+Aprovado, sem apontamentos. O guia 08 §2.7 e o roteiro 18 §5.3 concordam com as regras geradas. A B-33 preserva a conferência do hash antes de gravar a cópia do shell. Resta conferir a hospedagem real no passo 5.3 do piloto.

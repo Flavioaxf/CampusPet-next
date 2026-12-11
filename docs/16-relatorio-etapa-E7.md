@@ -1027,3 +1027,11 @@ O Codex não conseguiu consultar a ajuda da CLI: a CLI tentou gravar telemetria,
 - **Pendente de decisão do responsável:** aceitar essa correção sem revisão do Codex (CLAUDE.md, limite de três ciclos).
 - **Não ensaiado:** a restauração completa (fase 8).
 
+## P14.6 Ciclo extra do Codex (autorizado pelo responsável, único)
+
+- **Aprovado:** a correção do ciclo 3 (variáveis antes do primeiro `start`).
+- **Apontamento (médio), pertinente e corrigido sem nova revisão:** o `config.jsonc` do projeto traz `storage.s3_protocol.enabled: false`; copiado para o stack de restauração, deixaria o rclone sem destino. Correção:
+  - 8.2.1 liga o protocolo S3 na configuração da pasta de restauração antes do primeiro `start`;
+  - 8.2.3 manda conferir que o destino do rclone é o stack local, e não o piloto.
+- **Lembrete do Codex para o ensaio da fase 8:** depois de `stop`/`start`, repetir a conferência da URL assinada, do histórico de migrações e dos hashes dos objetos.
+

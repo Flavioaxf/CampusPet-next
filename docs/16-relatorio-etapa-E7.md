@@ -857,3 +857,33 @@ Documento novo: `docs/18-roteiro-piloto.md`, com base no guia 08 (§3, §4, §5 
 - **T12:** a matriz passa a separar o que foi medido no isolado do que falta no aparelho e na rede reais.
 - **T13:** sem mudança; aguarda confirmação de titularidade e autorização para a MIT.
 
+## P12.4 Revisão do Codex (adversarial-review), 3 de 3 ciclos
+
+Ciclo 1: 5 apontamentos, todos pertinentes e corrigidos.
+
+| Apontamento | Correção |
+|---|---|
+| Portal aberto antes de validar a origem do limite de abuso; aviso `origin unavailable` atribuído ao formulário, que não o emite | evidência do formulário pelas respostas; aviso só em `portal-photos` e `institution-brand` |
+| `bundle.test.ts` só procura os segredos do stack local | novo passo 5.1a inspeciona o `dist/` exato do piloto; 5.2 publica o mesmo hash |
+| Backup sem corte comum e com criptografia opcional | corte em 8.1.1 e 8.1.4; dump e cópia criptografados |
+| Reenvio do T05 podia começar com a cota da rede A esgotada; faltava o limite de 24 h | ordem invertida; primeiro envio aceito e intervalo < 24 h registrados |
+| T12 podia fechar sem volume representativo | volume, filtros e páginas definidos em D2 (b); pendência mantida com carga mínima |
+
+Ciclo 2: 3 apontamentos, todos pertinentes e corrigidos.
+
+| Apontamento | Correção |
+|---|---|
+| Portal ainda acessível antes do proxy | 7.8 roda com o portal desligado, porque os limites vêm antes das flags; 7.5 só liga depois |
+| Corte do backup não impede gravações públicas | conferência de `pg_stat_activity` e das contagens de domínio, contas e objetos; parágrafo "Limite do corte" sobre os contadores do limite de abuso |
+| Tabela final fechava o T12 com carga mínima | fechamento condicionado a D2 (b) |
+
+Ciclo 3: 3 apontamentos, todos pertinentes.
+
+| Apontamento | Correção |
+|---|---|
+| Dependência circular: 7.8 dependia de 7.10, que exigia o portal ligado | fotos e logotipo verificados em 7.8.4–7.8.6 com o portal desligado; 7.10 passa a ser a navegação depois da ativação |
+| Backup aprovável com bytes corrompidos de mesmo tamanho | manifesto SHA-256 por caminho em 8.1.3, conferido em 8.1.4 e em todos os objetos restaurados (8.2.5) |
+| T12 sem relatórios em volume | a medição de relatórios pela API no isolado já existia (P10.3) e foi citada; no aparelho, a geração do CSV no volume de D2 (b) entra em 7.13 |
+
+**Correções do ciclo 3, sem revisão do Codex:** o limite de três ciclos foi atingido. Elas ficam para decisão do responsável (CLAUDE.md).
+

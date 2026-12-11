@@ -505,4 +505,118 @@ Decisão do responsável (10/12/2026): 120 chamadas de fotos e 60 de logotipo po
     - A limpeza do teste podia apagar um logotipo anterior.
   - **Ciclo 2:** 1 apontamento, corrigido. A unidade da compensação não provava o comportamento da função. Ela foi trocada por um teste do fluxo real, com um gatilho temporário no isolado.
   - **Ciclo 3:** 1 apontamento, corrigido **sem nova revisão**, porque o limite de ciclos foi atingido. A instalação do gatilho temporário passou a ser atômica e a ficar dentro do bloco de limpeza, que confere a remoção.
+- **Decisão do responsável (10/12/2026):** aceitou a correção do ciclo 3 sem nova revisão do Codex. O PR #14 foi integrado à develop (merge `1c8a797`), e as branches das Partes 7 a 9 foram excluídas do GitHub depois da conferência de que suas pontas estavam na develop.
 - **Limite:** as funções de fotos e de comprovantes não foram alteradas. A recusa da sessão no registro, depois do envio, continua tratada nelas como resultado ambíguo, e o arquivo fica para a limpeza de órfãos.
+
+# Parte 10 — T12: paginação e medição em volume (branch `docs/e7-t12-volume`)
+
+Só avaliação e medição. Nenhum código de produto ou teste foi alterado.
+
+## P10.1 Listas: paginação no servidor ou carga completa
+
+Levantamento feito no catálogo do banco isolado (funções que devolvem conjuntos e têm `p_limit`/`p_offset`) e nas chamadas do cliente (`src/features/**/api.ts`).
+
+| Lista | Tela | Como carrega |
+|---|---|---|
+| `animal_list` | Animais | página de 20 no servidor |
+| `finance_entry_list` | Financeiro | página de 20 no servidor |
+| `approval_list` | Pendências | página de 20 no servidor |
+| `adoption_request_list`, `adoption_list` | Adoções | página de 20 no servidor |
+| `audit_list` | Auditoria | página no servidor |
+| `portal_showcase` | Portal público (vitrine) | página no servidor |
+| `dashboard_attention_animals` | Visão geral | limite de 6, com continuação por cursor |
+| `health_event_list` | Ficha do animal, aba Saúde | **tudo do animal** |
+| `animal_history_list` | Ficha do animal, aba Histórico | **tudo do animal** |
+| `animal_photo_list` | Ficha do animal, fotos | tudo do animal |
+| `team_list` | Equipe | **toda a equipe** |
+| `finance_category_list` | Financeiro, Configurações | todas as categorias |
+| `finance_attachment_list` | Comprovantes de um lançamento | todos, com teto de 5 por envio |
+| `portal_cover_candidates` | Configurações do portal | todas as candidatas |
+| `report_*` | Relatórios | tudo do período, com teto de 1.000 linhas (`report_too_large`) |
+
+Os indicadores (`dashboard_overview`, `finance_summary`, `finance_animal_costs`, `portal_transparency`) devolvem uma linha agregada.
+
+## P10.2 Volume fictício usado
+
+- **Onde:** Supabase isolado (55321/55322), depois de `db reset` e das sementes da prévia, do financeiro e do painel. A demonstração ficou intacta antes e depois (9 animais, 3 contas, 16 objetos, 9 lançamentos).
+- **Como:** carga SQL em massa com os gatilhos desligados só na sessão da carga (`session_replication_role = replica`), nomes sintéticos e e-mails `@exemplo.test`. O script e o medidor ficaram fora do repositório.
+- **Volume total:**
+
+| Tabela | Linhas |
+|---|---|
+| animais | 5.008 |
+| histórico dos animais | 20.517 |
+| eventos de saúde | 40.600 |
+| lançamentos financeiros (5 anos) | 50.008 |
+| pendências | 10.003 (200 abertas) |
+| interesses de adoção | 10.003 |
+| auditoria | 200.046 |
+| equipe | 62 |
+| publicações ativas | 304 |
+
+- **Animal "pesado":** um animal com 608 eventos de saúde e 504 registros de histórico, para medir as abas sem paginação. O animal típico tem 8 eventos e 4 registros.
+- **Escala:** o volume é proposital acima do esperado para uma instituição pequena. Não há meta numérica documentada (RNF-07).
+
+## P10.3 Tempos observados
+
+- **Método:** chamada HTTP à API local (PostgREST), com a sessão do gestor e o mesmo caminho do app; 1 aquecimento e 5 repetições; mediana e máximo.
+- **Ressalva:** a máquina estava com 76–82% de CPU ocupada por outros processos durante a medição. Os números servem para comparar as listas entre si, não como tempo de produção. Não houve medição no navegador nem na rede do piloto.
+
+| Tela | Chamada | Linhas | Tamanho | Mediana | Máx. |
+|---|---|---|---|---|---|
+| Animais | 1ª página | 20 | 6,9 KB | 77 ms | 124 ms |
+| Animais | última página | 0 | — | 76 ms | 92 ms |
+| Animais | busca por nome | 20 | 6,9 KB | 31 ms | 41 ms |
+| Ficha | histórico, animal pesado | 504 | 150,8 KB | 75 ms | 101 ms |
+| Ficha | histórico, típico | 4 | 0,9 KB | 35 ms | 66 ms |
+| Ficha | saúde, animal pesado | 608 | 224,0 KB | 68 ms | 139 ms |
+| Ficha | saúde, típico | 8 | 2,8 KB | 31 ms | 50 ms |
+| Ficha | custos do animal | 1 | 0,1 KB | 24 ms | 30 ms |
+| **Financeiro** | **1ª página, sem filtro** | 20 | 12,5 KB | **367 ms** | **3.686 ms** |
+| Financeiro | mês atual | 20 | 12,5 KB | 138 ms | 181 ms |
+| **Financeiro** | **última página** | 20 | 12,0 KB | **2.948 ms** | **3.777 ms** |
+| Financeiro | resumo do mês | 1 | 0,2 KB | 23 ms | 52 ms |
+| Financeiro | resumo de 5 anos | 1 | 0,2 KB | 91 ms | 111 ms |
+| Pendências | abertas, 1ª página | 20 | 9,7 KB | 48 ms | 74 ms |
+| Pendências | todas, última página | 20 | 11,2 KB | 79 ms | 102 ms |
+| Adoções | interesses, 1ª página | 20 | 8,1 KB | 35 ms | 80 ms |
+| Adoções | interesses, última página | 20 | 8,3 KB | 52 ms | 65 ms |
+| **Auditoria** | **1ª página** | 50 | 23,2 KB | **572 ms** | 979 ms |
+| **Auditoria** | **última página** | 50 | 17,4 KB | **612 ms** | 654 ms |
+| Visão geral | indicadores do mês | 1 | 0,5 KB | 32 ms | 33 ms |
+| Visão geral | precisa de atenção | 6 | 0,7 KB | 14 ms | 16 ms |
+| Equipe | lista completa (62) | 62 | 14,9 KB | 13 ms | 14 ms |
+| Relatórios | animais | 4 | 0,4 KB | 15 ms | 17 ms |
+| Relatórios | categorias, 5 anos | 5 | 0,9 KB | 72 ms | 115 ms |
+| Relatórios | despesas por animal, 1 ano | 990 | 165,6 KB | 49 ms | 76 ms |
+| Configurações | candidatas à capa | 8 | 1,3 KB | 17 ms | 25 ms |
+| Portal público | vitrine, 1ª página | 24 | 4,4 KB | 18 ms | 27 ms |
+| Portal público | transparência | 1 | 0,3 KB | 48 ms | 53 ms |
+
+- **Relatório de despesas por animal em 5 anos:** recusado com `report_too_large` (mais de 1.000 linhas), em cerca de 1 s. O app mostra a mensagem "O resultado passou de 1.000 linhas. Reduza o período ou use os filtros."
+
+## P10.4 Causa provável das listas lentas
+
+Medição direta no banco, com o papel `authenticated` e as claims do gestor:
+
+- `finance_entry_list`, última página: 912 ms; 1ª página: 145 ms.
+- `audit_list`, 1ª página: 724 ms na primeira chamada, 171 ms na seguinte.
+- A mesma ordenação, só com os ids da página: 1 ms (1ª página) e 22 ms (última página) no financeiro; 0,4 ms na auditoria.
+
+As duas funções calculam o total com `count(*) over ()`. Isso obriga a montar todas as linhas do filtro antes do `limit`, com as junções e as colunas calculadas (no financeiro, `money_text` e a contagem de comprovantes por linha). Com o deslocamento grande, o custo cresce mais. A causa não foi confirmada com `EXPLAIN ANALYZE`; a correção não foi feita nem testada.
+
+## P10.5 Efeito nas telas
+
+- **Financeiro (lista sem filtro de período):** a mais afetada. Com 50 mil lançamentos, a 1ª página levou de 0,4 s a 3,7 s e as últimas páginas cerca de 3 s. Com o filtro do mês, 0,14 s.
+- **Auditoria:** cerca de 0,6 s por página com 200 mil eventos.
+- **Ficha do animal (abas Saúde e Histórico):** sem paginação. O tempo do servidor ficou baixo (até 0,14 s), mas um animal com centenas de registros transfere 150–224 KB e a tela monta todos os itens de uma vez. A renderização no navegador e no celular não foi medida. No caso típico (8 eventos), o efeito é nulo.
+- **Relatórios:** rápidos até o teto. Acima de 1.000 linhas, recusam com mensagem clara; o usuário precisa reduzir o período.
+- **Equipe, categorias, comprovantes e candidatas à capa:** listas pequenas por natureza, sem efeito observado.
+- **Animais, Pendências, Adoções, Visão geral e portal público:** abaixo de 0,1 s na mediana, com o volume acima.
+
+## P10.6 Para decisão do responsável (sem correção aplicada)
+
+- **Financeiro e auditoria:** separar o total da página ou calcular as colunas só nas linhas da página. A correção altera funções SQL e exigiria migração, testes e revisão.
+- **Abas Saúde e Histórico da ficha:** paginar no servidor, ou aceitar a carga completa com o volume real esperado.
+- **Escala do piloto:** se o volume real do piloto ficar muito abaixo do usado aqui, os tempos tendem a ficar menores. Isso não foi medido.
+- **Não executados:** medição no navegador, em celular e na rede do piloto; teste próprio de paginação no servidor para pendências, interesses e adoções (A-10).

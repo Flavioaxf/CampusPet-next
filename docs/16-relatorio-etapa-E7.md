@@ -1018,3 +1018,12 @@ Sem custo:
 
 O Codex não conseguiu consultar a ajuda da CLI: a CLI tentou gravar telemetria, o que o modo somente leitura bloqueou. A conferência dele foi pelo código instalado da CLI.
 
+## P14.5 Revisão do Codex, ciclo 3 (limite atingido)
+
+- **Aprovado:** o pré-requisito do `migration repair`.
+- **Apontamento (médio), pertinente e corrigido sem nova revisão do Codex:** a URL pública do stack de restauração era definida em 8.2.4, depois do primeiro `start`, sem reiniciar os serviços.
+  - Agora todas as variáveis das funções são definidas na configuração da pasta antes do primeiro `start` (8.2.1) e só conferidas em 8.2.4.
+  - Mudanças posteriores são reaplicadas com `stop` e `start`, sem `--no-backup` e sem `db reset`.
+- **Pendente de decisão do responsável:** aceitar essa correção sem revisão do Codex (CLAUDE.md, limite de três ciclos).
+- **Não ensaiado:** a restauração completa (fase 8).
+

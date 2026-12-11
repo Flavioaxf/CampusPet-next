@@ -766,8 +766,12 @@ Arquivo novo: `tests/integration/pagination.test.ts`.
 - **pgTAP:** 411/411 (11 arquivos).
 - **Integração completa:**
   - primeira rodada, antes do caso do Financeiro: 144 aprovados e 2 pulados (o teste lento do token e o da B-27);
-  - rodada depois das correções do ciclo 1 do Codex: 143 aprovados, 2 pulados e 2 falhas fora desta mudança. Foram um tempo esgotado em 30 s (`approvals.test.ts`, concorrência de óbito e adoção) e um `fetch failed` (`storage-cleanup.test.ts`), com a CPU ocupada por outros processos;
-  - os dois arquivos, reexecutados isoladamente em seguida: 29/29. É a falha intermitente já registrada na Parte 8, com a causa ainda em aberto.
+  - rodada depois das correções do ciclo 1 do Codex: 143 aprovados, 2 pulados e 2 falhas:
+    - tempo esgotado em 30 s em `approvals.test.ts` (concorrência de óbito e adoção);
+    - `fetch failed` em `storage-cleanup.test.ts` (plano com mais de 1.000 itens);
+  - os arquivos desses dois testes não fazem parte do diff, mas eles rodaram no mesmo banco, com a migração desta etapa;
+  - reexecutados isoladamente em seguida, os dois arquivos deram 29/29;
+  - **causa indeterminada:** os resultados mostram que as falhas não se repetiram, não que não têm relação com a mudança. A Parte 8 registra tempos esgotados semelhantes, em outros testes, também sem causa investigada.
 - **Mutação do limite superior (ciclo 1), só no isolado:** sem `p_to` no Financeiro e com `<=` no lugar de `<` na Auditoria, os dois testes falham. A versão correta passa.
 - **Unidade:** 374/374.
 - **Build:** sem erros.

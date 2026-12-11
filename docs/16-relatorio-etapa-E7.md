@@ -807,6 +807,7 @@ Arquivo novo: `tests/integration/pagination.test.ts`.
 - **Ciclo 1 do Codex (B-27):** os dados não distinguiam uma regressão na segunda chave, porque, onde a data de efeito empatava, o instante também empatava.
   - Correção: uma adoção na mesma data dos empatados, com registro mais antigo e o menor id possível (fixo).
   - Nova verificação: arquivo de paginação 5/5. As três mutações falham: sem a segunda chave, com ela invertida (`created_at asc`) e sem o `id`.
+- **Ciclo 2 do Codex (B-27):** aprovado, sem apontamentos. Nenhuma correção da B-27 ficou sem revisão.
 - **Execuções (isolado; demonstração intacta antes e depois):**
   - arquivo de paginação 5/5;
   - pgTAP 411/411;

@@ -784,3 +784,18 @@ Arquivo novo: `tests/integration/pagination.test.ts`.
 - a medição em aparelho e rede reais do piloto;
 - backup e restauração no piloto (A-08).
 
+## P11.9 Revisão do Codex (adversarial-review), 3 de 3 ciclos
+
+- **Ciclo 1:** 3 apontamentos, corrigidos.
+  - Os testes aceitavam a perda do limite superior do período. Passaram a usar fronteiras exatas, conferidas por mutação.
+  - A matriz atribuía à Auditoria um tempo não sustentado. Passou a registrar os tempos por lista e a diferença de volume.
+  - O relatório remetia a uma bateria final inexistente. Passou a registrar as rodadas reais.
+- **Ciclo 2:** 1 apontamento, corrigido. As falhas da rodada completa passaram a constar com a causa indeterminada.
+- **Ciclo 3:** aprovado, sem apontamentos. Nenhuma correção ficou sem revisão.
+
+## P11.10 Para decisão do responsável
+
+- **B-27:** autorizar a correção (acrescentar `d.id` ao final da ordem de `adoption_list`, com migração), que reativa o teste pulado. Ou aceitar o risco até depois do piloto.
+- **Falhas intermitentes da integração:** causa indeterminada (P11.7).
+- **Publicação desta branch** (`perf/e7-t12-listas`): aguarda autorização.
+

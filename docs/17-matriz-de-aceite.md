@@ -64,7 +64,9 @@ A primeira tentativa do e2e da PWA não executou nenhum teste ("No tests found")
 
 **Lacunas:**
 - E-mails de convite e recuperação por SMTP real, no piloto (A-09). Localmente, os e-mails vão para o servidor de teste do Supabase.
-- **Falha de produto encontrada (E7), não corrigida:** `institution-brand` (logotipo) responde **500** a token vencido ou inválido, em vez de 401. A função dispensa a verificação do gateway (`verify_jwt: false`, porque também atende o logotipo público) e não mapeia a recusa do PostgREST (`PGRST303`, `PGRST301`). O acesso continua negado; as outras funções autenticadas (fotos, comprovantes, equipe) respondem 401 pelo gateway. Impacto: no painel, o logotipo só deixa de aparecer; no envio de logotipo com sessão vencida, a mensagem é de erro inesperado, não de sessão expirada; e o servidor registra a recusa como falha de RPC. A correção (mapear esses códigos para 401) aguarda decisão do responsável (B-26). O teste registra a falha como esperada (`it.fails` do requisito 401) e confere a recusa com 500.
+- **Falha de produto encontrada na E7 e corrigida (B-26, PR separado):** `institution-brand` (logotipo) respondia **500** a token vencido ou inválido, em vez de 401. A função dispensa a verificação do gateway (`verify_jwt: false`, porque também atende o logotipo público) e não mapeava a recusa do PostgREST (`PGRST301`, `PGRST302`, `PGRST303`). Agora, nas chamadas feitas com a sessão do usuário, ela responde 401 (`not_authenticated`, que a interface mostra como "Sua sessão expirou"); a leitura pública com a credencial do servidor mantém 5xx e registro no log. Se a sessão for recusada no registro, depois de o arquivo ter sido gravado, o arquivo é removido.
+  - Verificação de regressão (integração, bloco "institution-brand (B-26)"): sessão válida envia e lê; token vencido, malformado ou com assinatura inválida recebe 401 na leitura e no envio, sem trocar o logotipo nem deixar arquivo; sessão recusada no registro (simulada no isolado) recebe 401 e o arquivo é removido; o visitante vê o logotipo só com o portal habilitado, mesmo com sessão vencida no navegador.
+  - Teste de mutação: sem a correção, os testes de 401 e de remoção do arquivo falham.
 - **Tolerância de relógio:** o PostgREST 16 aceita o token até cerca de 30 s depois do vencimento (diferença de relógio). Observado no teste lento: 5 s depois de `exp`, o token ainda era aceito; o teste espera 45 s.
 - **Cobertura no CI:** o teste lento não roda no CI (15 min); o teste rápido roda.
 
@@ -143,9 +145,22 @@ Também cobrem o critério:
 **Saldo inicial:** ausente por decisão, e nenhuma função o aceita.
 
 **Repetição depois de 24 h (requisito de aceite):** o texto do T06 em 07 §5 inclui "repetir operação financeira após janela pública de 24 h sem duplicar". O cenário faz parte do critério de aceite, não é cobertura complementar. Reforça isso a restrição do CLAUDE.md: "proteção durável para adoção efetivada e operações financeiras". Testes da E7:
-- integração `finance.test.ts`, bloco "repetição depois da janela pública de 24 h": a chave e os registros são envelhecidos em 25 h no isolado (o teste confere as linhas atingidas). Casos: lançamento direto do gestor, proposta do voluntário, proposta já aprovada e estorno. Em todos, o mesmo envio devolve o mesmo resultado, e a mesma chave com outro conteúdo é recusada;
-- **reenvio x novo lançamento legítimo:** um lançamento com o mesmo valor e a mesma descrição, mas com chave nova, é aceito e gera um segundo lançamento (gestor) ou uma segunda pendência (voluntário). A deduplicação depende da chave da solicitação, não do conteúdo;
-- pgTAP 11: a limpeza real da janela pública (executada na recepção de interesse do portal) apaga a chave pública vencida e preserva a chave financeira de 2 dias; o reenvio depois da limpeza devolve o mesmo lançamento.
+
+Testes integrados à develop no PR #13 (merge `bfc8107`, CI aprovado). Integração `finance.test.ts`, bloco "repetição depois da janela pública de 24 h (T06, 07 §5)". Em cada caso, a chave e os registros são envelhecidos em 25 h no isolado, e o teste confere as linhas atingidas.
+
+| Caso aprovado | Teste | O que comprova |
+|---|---|---|
+| Lançamento direto do gestor | "gestor: o mesmo envio depois de 24 h devolve o mesmo lançamento; um novo lançamento igual é aceito" | o reenvio devolve o mesmo lançamento; a mesma chave com outro valor é recusada; um único lançamento |
+| Proposta do voluntário | "voluntário: a mesma proposta depois de 24 h devolve a mesma pendência; uma proposta igual nova cria outra" | o reenvio devolve a mesma pendência; a mesma chave com outro valor é recusada |
+| Proposta já aprovada | "pendência aprovada há mais de 24 h: o reenvio não gera segundo lançamento" | o reenvio devolve a pendência aprovada; um único lançamento |
+| Estorno direto | "estorno direto repetido depois de 24 h não gera segundo estorno" | o reenvio devolve o mesmo estorno; um único estorno, e outra chave também não estorna de novo |
+
+**Novo lançamento legítimo continua aceito:** nos dois primeiros testes, um envio com o mesmo valor e a mesma descrição, mas com chave própria, é aceito. Ele gera um segundo lançamento (gestor) ou uma segunda pendência (voluntário). A deduplicação depende da chave da solicitação, não do conteúdo.
+
+**Limpeza da janela pública:** pgTAP `11_acceptance_gaps.test.sql`, seção 3.
+- A recepção de interesse do portal apaga a chave pública vencida e preserva a chave financeira de 2 dias.
+- O reenvio depois da limpeza devolve o mesmo lançamento.
+- A mesma chave com outro conteúdo continua recusada.
 
 ### T07 — Aprovações e auditoria (RF-12/13; RN-13/14/15)
 
@@ -291,7 +306,7 @@ O repositório está público por decisão do responsável, para a avaliação d
 
 | Critério | Situação |
 |---|---|
-| T01 | parcial: SMTP real no piloto (A-09); expiração natural testada; falha do `institution-brand` (500 em vez de 401) registrada, sem correção |
+| T01 | parcial: SMTP real no piloto (A-09); expiração natural testada; `institution-brand` corrigido para 401 (B-26) |
 | T02 | coberto |
 | T03 | coberto (retificação excepcional adiada, A-01, fora de escopo) |
 | T04 | coberto |
@@ -309,12 +324,11 @@ O repositório está público por decisão do responsável, para a avaliação d
 1. Falha da auditoria reverte o efeito (T07).
 2. DELETE na auditoria recusado (T07).
 3. Repetição de operação financeira depois de 24 h sem duplicar (T06).
-4. Expiração natural do token de acesso (T01). O teste revelou a falha do `institution-brand`, registrada no T01.
+4. Expiração natural do token de acesso (T01). O teste revelou a falha do `institution-brand`, corrigida na B-26.
 5. Paginação (A-10, T12): interface e lista financeira.
 
 **Dependem de decisão ou de outro ambiente (situação em 10/12/2026):**
 - anonimização autorizada (T10): funcionalidade ausente, decisão de escopo pendente;
-- correção do `institution-brand` para responder 401 a token vencido (T01);
 - piloto: e-mail real, proxy, backup e restauração (A-08, A-09), por decisão do responsável;
 - inspeção manual da PWA e validação com pessoas (A-06, A-11);
 - confirmação falada pelo TalkBack depois de um envio (T11): teste manual;

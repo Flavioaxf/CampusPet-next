@@ -10,6 +10,7 @@
 // Bytes servidos com `no-store`, `nosniff` e CSP restritiva; nunca SVG/HTML.
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 import { shouldRemoveAfterRegisterError } from '../_shared/compensation.ts';
+import { isSessionRejected } from '../_shared/session.ts';
 import {
   clientOrigin,
   corsHeaders,
@@ -34,6 +35,10 @@ Deno.serve(async (req) => {
     if (status === 500) console.error('institution-brand rpc failure', error.code);
     return reply(status, { error: status === 500 ? 'unexpected' : (error.message ?? 'unexpected') });
   };
+  // Chamadas com o token do usuário: esta função dispensa a verificação de JWT do gateway (também
+  // serve o logotipo público), então a recusa da sessão pelo PostgREST chega aqui e vira 401 (B-26).
+  const userRpcFailure = (error: { code?: string; message?: string }) =>
+    isSessionRejected(error.code) ? reply(401, { error: 'not_authenticated' }) : rpcFailure(error);
   if (req.method === 'OPTIONS') return preflight(origin, METHODS);
   if (req.method !== 'GET' && req.method !== 'POST') return reply(405, { error: 'invalid_request' });
 
@@ -69,7 +74,7 @@ Deno.serve(async (req) => {
     } else if (audience === 'staff') {
       if (!authorization.startsWith('Bearer ')) return reply(401, { error: 'not_authenticated' });
       const res = await userClient().rpc('institution_logo_staff');
-      if (res.error) return rpcFailure(res.error);
+      if (res.error) return userRpcFailure(res.error);
       rows = res.data as typeof rows;
     } else {
       return reply(400, { error: 'invalid_request' });
@@ -97,7 +102,7 @@ Deno.serve(async (req) => {
   if (declared > MAX_REQUEST_BYTES) return reply(413, { error: 'photo_too_large' });
   const user = userClient();
   const allowed = await user.rpc('institution_logo_check');
-  if (allowed.error) return rpcFailure(allowed.error);
+  if (allowed.error) return userRpcFailure(allowed.error);
 
   const raw = await readLimited(req, MAX_REQUEST_BYTES);
   if (raw === 'too_large') return reply(413, { error: 'photo_too_large' });
@@ -139,13 +144,15 @@ Deno.serve(async (req) => {
     p_size_bytes: bytes.length,
   });
   if (registered.error) {
-    if (shouldRemoveAfterRegisterError(registered.error.code)) {
+    // Sessão recusada no registro (por exemplo, vencida durante o envio): nada foi executado no
+    // banco, então o objeto recém-gravado é removido (B-26).
+    if (shouldRemoveAfterRegisterError(registered.error.code) || isSessionRejected(registered.error.code)) {
       const cleanup = await server.storage.from(BUCKET).remove([path]);
       if (cleanup.error) console.error('institution-brand orphan cleanup failure');
     } else {
       console.error('institution-brand ambiguous register result');
     }
-    return rpcFailure(registered.error);
+    return userRpcFailure(registered.error);
   }
   return reply(200, { status: 'updated' });
 });

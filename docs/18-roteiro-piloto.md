@@ -112,11 +112,11 @@ Os testes automatizados do repositório não rodam contra o piloto: eles resetam
 | 7.2 Conta desativada | T01 | R+C | desativada durante o uso: a sessão aberta perde o acesso; não renova e não entra de novo (hook); reativação restaura | sequência de respostas (401/403), sem tokens |
 | 7.3 Expiração do token | T01 | C | depois de 15 min sem renovação, RPC e funções recusam; a renovação volta a funcionar | respostas, sem tokens |
 | 7.4 Realtime | T01 | C | inscrição em canal recusada | resposta |
-| 7.5 Ligar o portal **para os testes, sem divulgar a URL** (acesso restrito ao responsável), só depois de 7.1–7.4 e dos testes negativos de 7.6. A divulgação a outros visitantes do piloto só depois de 7.8 aprovado (08 §2.5) | T09 | R | seções públicas ligadas pelo gestor; URL não divulgada | captura e registro de que a URL não foi divulgada |
+| 7.5 Ligar o portal só depois de 7.1–7.4, dos testes negativos de 7.6 **e de 7.8 aprovado** (08 §2.5). Até lá, as seções públicas ficam desligadas: os três limites públicos são aplicados antes de as funções consultarem as flags do portal, então 7.8 roda com o portal desligado, pela mesma hospedagem e pela mesma cadeia de proxy dos visitantes | T09 | R | seções públicas ligadas pelo gestor | captura com horário posterior ao de 7.8 |
 | 7.6 Acessos negados por papel (anônimo, voluntário, desativado) em RPC, REST, Storage e funções | T10 | C | as mesmas recusas do stack local (docs/17, T10) | tabela de chamada e status |
 | 7.7 Fotos do portal em HTTPS | T04, T09 | C | URLs assinadas em `https://<ref>.supabase.co`, validade de 300 s, sem cache; nenhuma mistura de conteúdo HTTP na página HTTPS; foto despublicada não gera URL nova | URLs com o token cortado; console do navegador sem aviso de conteúdo misto |
-| 7.8 Proxy e origem do rate limit, **depois de 7.9** | T05 (A-08) | R+C | ver a tabela 7.8 abaixo | ver a tabela 7.8 |
-| 7.9 Reenvio do formulário com troca de rede, **antes de 7.8** (com as cotas das duas redes livres) | T05 | R+C | 1º envio pela rede A **aceito**; a mesma chave e o mesmo conteúdo, pela rede B, **em menos de 24 h**: mesma resposta genérica e uma única solicitação; a mesma chave com outro conteúdo, recusada | horários dos envios (intervalo < 24 h), respostas e contagem de solicitações do animal |
+| 7.8 Proxy e origem do rate limit, **com o portal ainda desligado** | T05 (A-08) | R+C | ver a tabela 7.8 abaixo | ver a tabela 7.8 |
+| 7.9 Reenvio do formulário com troca de rede, depois de 7.5 e numa janela de 10 min nova em relação a 7.8 (cotas das duas redes livres) | T05 | R+C | 1º envio pela rede A **aceito**; a mesma chave e o mesmo conteúdo, pela rede B, **em menos de 24 h**: mesma resposta genérica e uma única solicitação; a mesma chave com outro conteúdo, recusada | horários dos envios (intervalo < 24 h), respostas e contagem de solicitações do animal |
 | 7.10 Limites das fotos e do logotipo (B-19) | T05, T09 | C | 121ª chamada de fotos e 61ª de logotipo na janela recebem 429, com o portal ainda navegável; registrar se algum visitante legítimo no Wi-Fi recebeu 429 | respostas e contagem |
 | 7.11 Comprovantes | T06 | R | gestor e autor abrem; outro voluntário é recusado; arquivo sempre como anexo | capturas e status |
 | 7.12 Android: instalação, uso sem conexão e TalkBack | T11 | R | instala pelo HTTPS real; sem rede, abre o shell com "Sem conexão" e nenhum dado; **com o TalkBack, depois de um envio, a confirmação é falada** (registrar evento de saúde, salvar lançamento e enviar o formulário de interesse no portal) | relato do responsável com as palavras dele, como na E6 |
@@ -126,10 +126,10 @@ Os testes automatizados do repositório não rodam contra o piloto: eles resetam
 
 | Passo | Quem | Precisa de | Resultado esperado | Evidência |
 |---|---|---|---|---|
-| 7.8.1 Da rede A, 11 tentativas do formulário na janela de 10 min | R+C | 7.5 e 7.9 concluídos; ou nova janela de 10 min depois de 7.9 | a 11ª recebe 429 | respostas |
-| 7.8.2 Logo em seguida, da rede B | R+C | 7.8.1 | a 1ª tentativa é aceita: a origem é contada por rede | resposta |
+| 7.8.1 Da rede A, com o portal desligado, 11 tentativas do formulário na janela de 10 min | R+C | 7.6 concluído; portal desligado | as 10 primeiras recebem a recusa de portal indisponível; a 11ª recebe 429 | respostas |
+| 7.8.2 Logo em seguida, da rede B | R+C | 7.8.1 | recusa de portal indisponível, e não 429: a origem é contada por rede | resposta |
 | 7.8.3 Da rede A, com `X-Forwarded-For` forjado pelo cliente | C | 7.8.1 | continua 429: o cabeçalho do cliente não muda a origem | resposta |
-| 7.8.4 Origem ausente | R+C | 7.8.1–7.8.3 e 7.10 | **formulário:** a evidência são as respostas de 7.8.1–7.8.3 (o `portal-interest` não registra aviso de origem ausente); se a rede B também receber 429 em 7.8.2, a origem está ausente ou compartilhada. **Fotos e logotipo:** frequência de `origin unavailable` nos logs de `portal-photos` e `institution-brand` (sem dado pessoal). Em qualquer dos casos, rever `APP_TRUSTED_PROXY_HOPS` antes da divulgação | respostas e contagem no log |
+| 7.8.4 Origem ausente | R+C | 7.8.1–7.8.3; 7.10 para fotos e logotipo | **formulário:** a evidência são as respostas de 7.8.1–7.8.3 (o `portal-interest` não registra aviso de origem ausente); se a rede B receber 429 em 7.8.2, a origem está ausente ou compartilhada e o portal não é ligado. **Fotos e logotipo:** frequência de `origin unavailable` nos logs de `portal-photos` e `institution-brand` (sem dado pessoal). Em qualquer caso, rever `APP_TRUSTED_PROXY_HOPS` | respostas e contagem no log |
 
 **T12 — o que já foi medido e o que falta (7.13):**
 
@@ -146,10 +146,12 @@ Os testes automatizados do repositório não rodam contra o piloto: eles resetam
 
 | Passo | Quem | Precisa de | Resultado esperado | Evidência |
 |---|---|---|---|---|
-| 8.1.1 **Corte comum de banco e Storage:** anunciar a janela; desligar as seções públicas do portal; garantir que ninguém use o app (só o operador conectado); conferir que não há envio em andamento. Registrar commit, lista de migrações, configuração (sem segredos) e horário; contar os objetos por bucket e o último registro da auditoria | R+C | piloto com dados de 6.4 | gravações suspensas durante 8.1.2 e 8.1.3 | horário do corte; contagens e último registro da auditoria antes do dump |
+| 8.1.1 **Corte comum de banco e Storage:** anunciar a janela; desligar as seções públicas do portal; garantir que ninguém use o app (só o operador conectado); conferir no banco que não há outra sessão com transação em andamento (`pg_stat_activity`). Registrar commit, lista de migrações, configuração (sem segredos) e horário; registrar as contagens das tabelas do domínio, de `auth.users` e de `storage.objects` por bucket | R+C | piloto com dados de 6.4 | gravações do domínio, das contas e do Storage suspensas durante 8.1.2 e 8.1.3 | horário do corte; contagens antes do dump |
 | 8.1.2 Dump lógico do banco pela CLI (`supabase db dump`: esquema, dados e papéis). Conferir em 0.2 se e como a CLI inclui os esquemas `auth` (contas sintéticas) e `storage` (metadados dos objetos); `app_private` precisa estar no dump, com os segredos da instalação | R+C | autorização própria; senha do banco no terminal do responsável | arquivos de dump fora do repositório, **criptografados e** em local de acesso restrito (o dump contém os segredos de `app_private`; 08 §7) | tamanho e hash dos arquivos; contagens de referência por tabela |
 | 8.1.3 Cópia dos bytes do Storage dos 3 buckets (D3) | R+C | autorização; D3; mesmo corte de 8.1.1 | todos os objetos copiados, com os mesmos caminhos | contagem e tamanho por bucket; cópia criptografada e de acesso restrito, como o dump |
-| 8.1.4 Fim do corte: repetir as contagens por bucket e o último registro da auditoria; conferir que todo caminho em `storage.objects` do dump tem arquivo copiado e vice-versa; só então religar o portal | C | 8.1.3 | contagens e último registro iguais aos de 8.1.1; correspondência completa de caminhos | tabela comparativa; se algo mudou, repetir o backup |
+| 8.1.4 Fim do corte: repetir as contagens de 8.1.1; conferir que todo caminho em `storage.objects` do dump tem arquivo copiado e vice-versa; só então religar o portal | C | 8.1.3 | contagens iguais às de 8.1.1; correspondência completa de caminhos | tabela comparativa; se algo mudou, repetir o backup |
+
+**Limite do corte:** chamadas diretas às funções públicas não podem ser bloqueadas sem mudança de código. Com o portal desligado, elas ainda gravam os contadores do limite de abuso (`app_private.public_rate_limits`), e as tentativas recusadas não chegam ao domínio. Esses contadores são transitórios, não referenciam o Storage e ficam fora da conferência do corte. Qualquer diferença nas tabelas do domínio, em `auth.users` ou em `storage.objects` invalida o backup.
 
 **8.2 Restauração em ambiente separado (D4):**
 
@@ -181,7 +183,7 @@ Os testes automatizados do repositório não rodam contra o piloto: eles resetam
 | T09 | coberto | 7.5, 7.7 (confirmação no ambiente real) | — |
 | T10 | parcial | 7.6 (confirmação no ambiente real) | anonimização, adiada para este piloto sintético; decisão a retomar antes do uso com dados reais |
 | T11 | parcial | 7.12 (confirmação falada após o envio) | — |
-| T12 | parcial | 7.13, 8.1, 8.2 | — |
+| T12 | parcial | 7.13 **com o volume definido em D2 (b)**, 8.1, 8.2 | se o piloto usar só a carga mínima: a medição das listas e da ficha pesada em volume, no aparelho real |
 | T13 | parcial | — | confirmação de titularidade e autorização da MIT |
 
 ## 4. Modelo de registro de evidência

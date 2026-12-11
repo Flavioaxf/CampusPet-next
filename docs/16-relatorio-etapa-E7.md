@@ -813,3 +813,47 @@ Arquivo novo: `tests/integration/pagination.test.ts`.
   - pgTAP 411/411;
   - integração completa: 146 aprovados e 1 pulado (o teste lento do token), sem falhas nesta rodada.
 - **Não reexecutados:** unidade, build e lint, porque não houve mudança no código do cliente. Os tipos e o lint do arquivo de teste foram conferidos.
+
+# Parte 12 — Roteiro local do piloto (branch `docs/e7-roteiro-piloto`)
+
+- **Autorização:** dada pelo responsável em 11/12/2026, só para elaborar o documento local. A criação de recursos, os custos e as operações remotas ficam para aprovação posterior.
+- **Nada foi executado no remoto.** Não houve teste nesta parte, além da conferência local dos arquivos citados.
+
+## P12.1 Roteiro
+
+Documento novo: `docs/18-roteiro-piloto.md`, com base no guia 08 (§3, §4, §5 e §7), na matriz (docs/17) e no código da `develop` (`3d99e75`).
+
+- **Abertura:** o que o responsável precisa providenciar (P1–P9) e as decisões prévias (D1–D4).
+- **Fases 0 a 9:** em cada passo, quem executa, o que precisa estar disponível, o resultado esperado e a evidência a registrar.
+- **Conteúdo pedido:**
+  - migrações;
+  - SMTP e limites de e-mail;
+  - Custom Access Token Hook;
+  - proxy e troca de rede;
+  - fotos do portal em HTTPS;
+  - medição no celular pela rede do piloto;
+  - backup, com restauração em ambiente separado e conferência prática (ficha, foto e comprovante com o perfil autorizado);
+  - roteiro do Android com a confirmação falada do TalkBack.
+
+**Achados do levantamento, registrados como decisões prévias:**
+- **D1:** o app não define CSP nem cabeçalhos de segurança do shell; o guia pede validá-los no piloto (A-06).
+- **D2:** não há semente sintética para o Cloud; `demo:seed` só aceita o stack local.
+- **D3:** não há rotina de cópia dos bytes do Storage.
+- **Testes no piloto:** os testes automatizados não rodam contra o piloto, porque resetam o banco e usam `docker exec`. No piloto, a conferência é manual ou por chamadas preparadas.
+
+## P12.2 Divergência do T05, conferida antes da contagem
+
+- **O que a matriz dizia:** "coberto", com uma lacuna: troca de rede real no reenvio de 24 h e proxy real, para o piloto.
+- **O que o T05 exige (07 §5):** "testar reenvio público dentro de 24 h com troca de rede" e "confirmar proteção persistente contra abuso".
+- **Definição da própria matriz (§1):** "coberto" exige que todos os cenários do critério tenham teste automatizado aprovado.
+- **Evidência existente:** a independência da origem foi testada só de forma estrutural (pgTAP 05, "idempotência pública não depende da origem"). O stack local tem uma única origem efetiva.
+- **Conclusão:** o T05 é parcial. A matriz foi corrigida. A divergência estava só na classificação da própria matriz; os documentos 01–08 não se contradizem.
+- **Contagem:** de 8 cobertos e 5 parciais para 7 cobertos (T02–T04 e T06–T09) e 6 parciais (T01, T05 e T10–T13).
+
+## P12.3 Decisões do responsável registradas (11/12/2026)
+
+- **T10:** anonimização adiada para o piloto sintético; o critério continua parcial; retomar antes do uso com dados reais (registro A-12).
+- **T11:** pendente de aceite só a confirmação falada após o envio, incluída no roteiro do Android (docs/18, 7.12). Zoom de 200%, fonte do sistema, atualização do app instalado e validação com pessoas ficam como limites registrados, sem pendência de aceite.
+- **T12:** a matriz passa a separar o que foi medido no isolado do que falta no aparelho e na rede reais.
+- **T13:** sem mudança; aguarda confirmação de titularidade e autorização para a MIT.
+

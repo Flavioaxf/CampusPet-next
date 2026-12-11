@@ -110,7 +110,7 @@ E2E: "gestor cadastra, edita, registra e corrige saúde, envia foto e consulta a
 
 ### T05 — Formulário público e adoção (RF-07/08)
 
-**Situação:** coberto. A proteção contra abuso no proxy real depende do piloto (A-08).
+**Situação:** parcial (corrigido em 11/12/2026; antes constava "coberto"). Os cenários locais estão cobertos. O reenvio dentro de 24 h com troca de rede e a proteção contra abuso no proxy real, exigidos pelo texto do T05 (07 §5), dependem do piloto (A-08; roteiro, docs/18, passos 7.8 e 7.9). Pela definição de "coberto" (§1), o critério não podia constar como coberto com essa lacuna.
 
 | Cenário | Evidência |
 |---|---|
@@ -123,7 +123,7 @@ E2E: "gestor cadastra, edita, registra e corrige saúde, envia foto e consulta a
 | Versão da solicitação alterada | "versão da solicitação alterada após a submissão gera conflito sem efeito" |
 | Autor original e confirmador distintos | "proposta do voluntário aprovada preserva autor original e gestor confirmador; voluntário não vê o adotante" |
 
-**Lacuna:** a troca de rede real no reenvio de 24 h foi coberta de forma estrutural (pgTAP 05). No stack local há uma única origem efetiva, então a conferência com o proxy real fica para o piloto (A-08).
+**Lacuna:** a troca de rede real no reenvio de 24 h foi coberta só de forma estrutural (pgTAP 05, "idempotência pública não depende da origem"). No stack local há uma única origem efetiva, então a conferência com o proxy real e com duas redes fica para o piloto (A-08; docs/18, 7.8 e 7.9).
 
 ### T06 — Financeiro (RF-09/10/11)
 
@@ -219,7 +219,7 @@ Testes integrados à develop no PR #13 (merge `bfc8107`, CI aprovado). Integraç
 - **Bundle sem segredos:** `bundle.test.ts`.
 - **Banco:** pgTAP 01 a 10 (RLS, grants e funções da chave de servidor).
 
-**Lacuna:** "anonimização autorizada sem duplicar PII em auditoria/idempotência" (07 §5). Não há função de anonimização implementada. Para esta rodada, ela fica registrada como **funcionalidade ausente, com decisão de escopo pendente** (responsável, 10/12/2026).
+**Lacuna:** "anonimização autorizada sem duplicar PII em auditoria/idempotência" (07 §5). Não há função de anonimização implementada. **Decisão do responsável (11/12/2026):** a implementação fica adiada para o piloto sintético. O T10 continua parcial, e a decisão deve ser retomada antes de qualquer uso com dados reais.
 
 ### T11 — Telas, acessibilidade e PWA (RNF-05/06)
 
@@ -249,12 +249,13 @@ Testes integrados à develop no PR #13 (merge `bfc8107`, CI aprovado). Integraç
   - **Zoom do Chrome em 150%:** aprovado. O conteúdo ampliou, e o menu e o seletor de mês continuaram utilizáveis.
   - **Fonte do sistema:** não teve efeito perceptível dentro do app. A causa não foi investigada (configuração do Chrome no aparelho ou comportamento da página). Registrado como observação, sem conclusão de defeito.
 
-**Lacunas:**
-- **Confirmação falada pelo TalkBack depois de um envio:** pendente de teste manual (P4.10, P4.11 e P4.13 da E6).
+**Pendência de aceite:** só a **confirmação falada pelo TalkBack depois de um envio** (P4.10, P4.11 e P4.13 da E6). Incluída no roteiro do Android do piloto (docs/18, passo 7.12). Decisão do responsável, 11/12/2026.
+
+**Limites registrados, sem pendência de aceite** (mantidos para conhecimento):
 - **Zoom de 200%:** o teste no aparelho foi feito a 150%. A cobertura automática é de reflow em 320 px e de fonte base de 16, 18 e 20 px em navegador com tela simulada (docs/15, seção 3, Leiaute).
 - **Fonte do sistema sem efeito no app:** observação em aberto, sem investigação.
 - **Atualização do app já instalado:** não testada no aparelho. O e2e da PWA cobre a revalidação do service worker.
-- **Validação com pessoas:** pendente (A-11).
+- **Validação com pessoas:** A-11, que pode ocorrer depois do marco (07 §3).
 
 ### T12 — Operação (RNF-07/08/09/10)
 
@@ -284,7 +285,10 @@ Testes integrados à develop no PR #13 (merge `bfc8107`, CI aprovado). Integraç
   - O "antes" foi medido com 50.008 lançamentos e o "depois" com 52.008; a auditoria tinha 200.046 eventos nas duas medições.
   - Abas Saúde e Histórico mantidas: na ficha com 608 eventos, a aba Saúde abre em cerca de 0,4 s no navegador de mesa e 2,6 s no celular emulado.
   - Aparelho e rede reais do piloto não medidos.
-- Backup e restauração coerentes de banco e Storage, no piloto (A-08).
+- **Medido no isolado x pendente no piloto** (roteiro, docs/18, passo 7.13):
+  - feito no isolado: listas do Financeiro e da Auditoria pela API, antes e depois da correção; abas Saúde e Histórico no navegador de mesa e no celular **emulado** (Pixel 5, CPU 4×, rede próxima de 4G);
+  - pendente no piloto: as mesmas telas no aparelho real, por Wi-Fi e por dados móveis, com a latência real até o projeto Cloud. A ficha pesada no piloto depende de semente sintética remota (docs/18, decisão D2).
+- Backup e restauração coerentes de banco e Storage, no piloto (A-08), com restauração em ambiente separado e conferência prática de ficha, foto e comprovante (docs/18, fase 8).
 
 ### T13 — Publicação (RNF-11)
 
@@ -318,15 +322,15 @@ O repositório está público por decisão do responsável, para a avaliação d
 | T02 | coberto |
 | T03 | coberto (retificação excepcional adiada, A-01, fora de escopo) |
 | T04 | coberto |
-| T05 | coberto; proxy real no piloto (A-08) |
+| T05 | parcial: reenvio com troca de rede real e proxy real no piloto (A-08); antes constava como coberto |
 | T06 | coberto: repetição depois de 24 h testada (requisito de aceite), distinguindo reenvio de novo lançamento legítimo |
 | T07 | coberto: falha da auditoria desfaz a operação; DELETE e TRUNCATE recusados |
 | T08 | coberto |
 | T09 | coberto |
-| T10 | parcial: anonimização autorizada não implementada (decisão pendente) |
-| T11 | parcial: no Android, aprovados o retorno do foco ao cancelar (TalkBack), a instalação, o uso sem conexão e o zoom do Chrome em 150%; a fonte do sistema não teve efeito perceptível; a confirmação falada após o envio segue sem teste manual |
-| T12 | parcial: paginação no servidor testada (B-27 corrigida); Financeiro e Auditoria corrigidos em volume; Saúde e Histórico medidos em emulação, sem aparelho real; backup e restauração no piloto (A-08) |
-| T13 | parcial: licença MIT não efetivada (depende de autorização) |
+| T10 | parcial: anonimização adiada para o piloto sintético (decisão de 11/12/2026); retomar antes do uso com dados reais |
+| T11 | parcial: no Android, aprovados o retorno do foco ao cancelar (TalkBack), a instalação, o uso sem conexão e o zoom do Chrome em 150%; pendente só a confirmação falada após o envio, incluída no roteiro do piloto |
+| T12 | parcial: paginação no servidor testada (B-27 corrigida); volume medido no isolado (API e celular emulado); aparelho e rede reais, backup e restauração no piloto (A-08) |
+| T13 | parcial: licença MIT não efetivada; aguarda confirmação de titularidade e autorização |
 
 **Lacunas fechadas na E7 com testes no isolado, sem mudar o produto** (branch `test/e7-lacunas-aceite`):
 1. Falha da auditoria reverte o efeito (T07).
@@ -335,9 +339,10 @@ O repositório está público por decisão do responsável, para a avaliação d
 4. Expiração natural do token de acesso (T01). O teste revelou a falha do `institution-brand`, corrigida na B-26.
 5. Paginação (A-10, T12): interface e lista financeira.
 
-**Dependem de decisão ou de outro ambiente (situação em 10/12/2026):**
-- anonimização autorizada (T10): funcionalidade ausente, decisão de escopo pendente;
-- piloto: e-mail real, proxy, backup e restauração (A-08, A-09), por decisão do responsável;
-- inspeção manual da PWA e validação com pessoas (A-06, A-11);
-- confirmação falada pelo TalkBack depois de um envio (T11): teste manual;
+**Contagem (11/12/2026):** 7 critérios cobertos (T02–T04 e T06–T09) e 6 parciais (T01, T05 e T10–T13). Antes da correção do T05, constavam 8 cobertos (T02–T09) e 5 parciais.
+
+**Dependem de decisão ou de outro ambiente (situação em 11/12/2026):**
+- anonimização autorizada (T10): adiada para o piloto sintético; retomar antes do uso com dados reais;
+- piloto (roteiro em docs/18): e-mail real (T01), proxy e troca de rede (T05), aparelho e rede reais, backup e restauração (T12), confirmação falada do TalkBack (T11), com autorização própria para cada operação remota;
+- validação com pessoas (A-11), que pode ocorrer depois do marco;
 - licença MIT (T13): confirmação de titularidade e autorização específica.

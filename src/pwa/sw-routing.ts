@@ -46,6 +46,13 @@ export async function precacheVerified(
       if (!response.ok) throw new Error(`precache: ${path} respondeu ${response.status}`);
       const body = await response.clone().arrayBuffer();
       if ((await digest(body)) !== sha256) throw new Error(`precache: ${path} é de outra versão`);
+      // Hospedagens como o Cloudflare Pages redirecionam `/index.html` para `/` (B-33). Uma resposta
+      // marcada como redirecionada é recusada pelo navegador quando usada numa navegação: guarda-se
+      // uma cópia com o mesmo conteúdo já conferido, sem essa marca.
+      if (response.redirected) {
+        const { status, statusText, headers } = response;
+        return { path, response: new Response(body, { status, statusText, headers }) };
+      }
       return { path, response };
     }),
   );

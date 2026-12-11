@@ -38,6 +38,47 @@ describe('precache conferido', () => {
     expect(stored).toEqual([]);
   });
 
+  it('shell redirecionado pela hospedagem (B-33): guarda uma cópia conferida, sem a marca de redirecionamento', async () => {
+    const files: Record<string, string> = { '/index.html': 'shell A', '/assets/index-a.js': 'script A' };
+    const stored = new Map<string, Response>();
+    const redirected = (body: string) =>
+      Object.defineProperty(
+        new Response(body, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }),
+        'redirected',
+        {
+          value: true,
+        },
+      );
+    await precacheVerified(
+      entries,
+      { put: async (path, response) => void stored.set(path, response) },
+      async (path) => (path === '/index.html' ? redirected(files[path]!) : new Response(files[path])),
+      digest,
+    );
+    const shell = stored.get('/index.html')!;
+    expect(shell.redirected).toBe(false);
+    expect(shell.status).toBe(200);
+    expect(shell.headers.get('Content-Type')).toBe('text/html; charset=utf-8');
+    expect(await shell.text()).toBe('shell A');
+    expect(await stored.get('/assets/index-a.js')!.text()).toBe('script A');
+  });
+
+  it('redirecionado para conteúdo de outra versão: falha sem guardar nada', async () => {
+    const stored: string[] = [];
+    await expect(
+      precacheVerified(
+        entries,
+        { put: async (path) => void stored.push(path) },
+        async (path) =>
+          Object.defineProperty(new Response(path === '/index.html' ? 'shell B' : 'script A'), 'redirected', {
+            value: true,
+          }),
+        digest,
+      ),
+    ).rejects.toThrow('precache: /index.html é de outra versão');
+    expect(stored).toEqual([]);
+  });
+
   it('arquivo ausente (404): falha sem guardar nada', async () => {
     const stored: string[] = [];
     await expect(

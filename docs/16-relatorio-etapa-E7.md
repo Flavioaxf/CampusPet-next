@@ -924,7 +924,7 @@ Ciclo 3: 3 apontamentos, todos pertinentes.
 - **Falso negativo corrigido no roteiro:** uma sessão CDP aberta antes da etapa sem conexão fazia `navigator.onLine` continuar verdadeiro. A página ficava em "Encerrando sessão…". A checagem de instalabilidade passou para depois dessa etapa.
 - A demonstração ficou intacta antes e depois: 9 animais, 3 contas, 16 objetos, 9 lançamentos.
 
-## P13.3 Falha de produto encontrada: B-33 (correção aguarda decisão)
+## P13.3 Falha de produto encontrada: B-33 (corrigida na P13.5)
 
 - O service worker guarda o shell buscando `/index.html`. O Pages responde 308 para `/`, e a resposta guardada fica marcada como redirecionada.
 - Sem conexão, o Chrome recusa usá-la numa navegação (`net::ERR_FAILED`). A PWA instalada não abre o shell com o aviso "Sem conexão" (T11).
@@ -934,4 +934,14 @@ Ciclo 3: 3 apontamentos, todos pertinentes.
 
 - Hospedagem real: HTTPS, HSTS, certificado e aplicação efetiva do `_headers` pelo Pages em produção (docs/18, 5.3).
 - Fluxos com CSP fora do pedido: envio de comprovante e de logotipo, exportação de CSV e páginas de convite e recuperação com links reais.
+
+## P13.5 Correção da B-33 (autorizada pelo responsável em 11/12/2026)
+
+- **`src/pwa/sw-routing.ts` (`precacheVerified`):** depois de conferir o hash, uma resposta redirecionada é gravada como cópia com o mesmo conteúdo, status e cabeçalhos, sem a marca de redirecionamento. Conteúdo de outra versão continua recusado antes de qualquer gravação.
+- **Testes unitários:** 2 casos novos em `sw-routing.test.ts`: shell redirecionado guardado sem a marca, e redirecionado com conteúdo de outra versão recusado. Unitários 379/379. Tipos, lint (0 erros) e build ok.
+- **Mutação:** desligar a correção faz o caso novo falhar.
+- **Navegador**, com o build refeito apontado ao isolado:
+  - simulador do Pages: os 15 passos aprovados, inclusive a abertura sem conexão com o aviso e a volta da rede; nenhuma violação de CSP;
+  - prévia do Vite: os mesmos 15 passos aprovados.
+- A demonstração ficou intacta (guarda depois dos testes).
 

@@ -28,7 +28,7 @@
 
 **Decisões prévias (P9), sem as quais alguns passos não fecham:**
 - **D1 — Cabeçalhos de segurança e CSP da hospedagem (A-06):** o app não define hoje uma política CSP nem cabeçalhos como `X-Content-Type-Options` e `frame-ancestors` para o shell (só `referrer` no `index.html`). O guia pede validar "headers/CSP" no piloto (08 §3, passo 5). Proposta: definir a política e o arquivo de configuração da hospedagem escolhida (cabeçalhos e rota SPA) numa mudança de código própria, testada no isolado e revisada pelo Codex antes do piloto.
-- **D2 — Semente sintética para o piloto:** `npm run demo:seed` recusa destinos que não sejam o stack local. Para o piloto há duas opções: (a) criar poucos dados pela própria interface (suficiente para T01, T05, T11 e a restauração); (b) um script novo de semente sintética remota, pelas mesmas RPCs, necessário para repetir no aparelho real a medição da ficha com centenas de eventos (T12). A opção (b) é código novo e pede autorização.
+- **D2 — Semente sintética para o piloto:** `npm run demo:seed` recusa destinos que não sejam o stack local. Para o piloto há duas opções: (a) criar poucos dados pela própria interface (suficiente para T01, T05, T11 e a restauração); (b) um script novo de semente sintética remota, pelas mesmas RPCs, necessário para repetir no aparelho real a medição da ficha com centenas de eventos (T12). A opção (b) é código novo e pede autorização. Para que a medição do T12 valha como medição **em volume**, a semente (b) precisa definir antes, por escrito, o volume de lançamentos financeiros e de registros de auditoria, os filtros e as páginas a medir, tomando como referência o volume do isolado (docs/16, P10.2). Se o piloto tiver só a carga mínima, a medição das listas em volume continua pendente.
 - **D3 — Cópia dos bytes do Storage:** não existe rotina de cópia. A rotina `admin:storage-audit` só lê para a memória. Opções: (a) ferramenta S3 de terceiros (por exemplo, rclone) com as chaves S3 do Storage do projeto, geradas no painel; (b) um script novo de exportação e importação pela API, com a chave de servidor. A escolha pede decisão; (b) é código novo.
 - **D4 — Ambiente da restauração:** opção (a) ou (b) de P2.
 
@@ -87,8 +87,9 @@ Nunca usar `db reset` remoto nem enviar `supabase/seed.sql` sem decisão.
 
 | Passo | Quem | Precisa de | Resultado esperado | Evidência |
 |---|---|---|---|---|
-| 5.1 Build com `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` do piloto | C | 0.1, 1.1 | build sem erros; `bundle.test.ts` aplicado ao build (sem chave de servidor nem segredo JWT) | saída do build e do teste |
-| 5.2 Publicação na hospedagem | R (conta), C (arquivos) | P3, D1 | site em HTTPS; rota SPA (abrir `/app/animais` direto) funciona | URL e captura |
+| 5.1 Build com **só** as variáveis públicas `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` do piloto, num terminal sem outras variáveis do projeto | C | 0.1, 1.1 | build sem erros | saída do build e lista das variáveis `VITE_*` usadas (nomes, sem valores) |
+| 5.1a Inspeção do artefato exato que será publicado (`dist/`), antes de 5.2. O `tests/integration/bundle.test.ts` só procura os segredos do stack local e **não serve de evidência para o piloto** | R+C | 5.1 | nenhuma ocorrência de: prefixo `sb_secret_`; JWT cujo conteúdo tenha `service_role`; a chave de servidor e a senha do banco do piloto. As duas últimas buscas são feitas pelo responsável, no próprio terminal, com o valor lido do gerenciador de senhas e saída só da contagem (por exemplo, `grep -rcF`), sem imprimir o valor | contagens (todas zero) e hash do `dist/` inspecionado; se alguma for diferente de zero, não publicar |
+| 5.2 Publicação na hospedagem do mesmo `dist/` inspecionado em 5.1a | R (conta), C (arquivos) | P3, D1, 5.1a | site em HTTPS; hash do `dist/` publicado igual ao de 5.1a; rota SPA (abrir `/app/animais` direto) funciona | URL, hash e captura |
 | 5.3 Cabeçalhos | C | 5.2 | `Cache-Control` conforme 08 §2.7 (manifest e `sw.js` revalidados; `/assets/*` imutáveis; demais `no-cache`); `Content-Type` do manifest; cabeçalhos de segurança e CSP conforme D1 | saída de `curl -I` de cada caminho |
 | 5.4 Manifest e service worker | C | 5.2 | sem erros de instalabilidade no Chromium; `sw.js` registrado só no build | relatório da ferramenta do navegador |
 
@@ -111,11 +112,11 @@ Os testes automatizados do repositório não rodam contra o piloto: eles resetam
 | 7.2 Conta desativada | T01 | R+C | desativada durante o uso: a sessão aberta perde o acesso; não renova e não entra de novo (hook); reativação restaura | sequência de respostas (401/403), sem tokens |
 | 7.3 Expiração do token | T01 | C | depois de 15 min sem renovação, RPC e funções recusam; a renovação volta a funcionar | respostas, sem tokens |
 | 7.4 Realtime | T01 | C | inscrição em canal recusada | resposta |
-| 7.5 Portal ligado só depois de 7.1–7.4 e dos testes negativos de 7.6 | T09 | R | seções públicas ligadas pelo gestor | captura |
+| 7.5 Ligar o portal **para os testes, sem divulgar a URL** (acesso restrito ao responsável), só depois de 7.1–7.4 e dos testes negativos de 7.6. A divulgação a outros visitantes do piloto só depois de 7.8 aprovado (08 §2.5) | T09 | R | seções públicas ligadas pelo gestor; URL não divulgada | captura e registro de que a URL não foi divulgada |
 | 7.6 Acessos negados por papel (anônimo, voluntário, desativado) em RPC, REST, Storage e funções | T10 | C | as mesmas recusas do stack local (docs/17, T10) | tabela de chamada e status |
 | 7.7 Fotos do portal em HTTPS | T04, T09 | C | URLs assinadas em `https://<ref>.supabase.co`, validade de 300 s, sem cache; nenhuma mistura de conteúdo HTTP na página HTTPS; foto despublicada não gera URL nova | URLs com o token cortado; console do navegador sem aviso de conteúdo misto |
-| 7.8 Proxy e origem do rate limit | T05 (A-08) | R+C | ver a tabela 7.8 abaixo | ver a tabela 7.8 |
-| 7.9 Reenvio do formulário com troca de rede | T05 | R+C | mesma chave e mesmo conteúdo enviados pela rede A e depois pela rede B: mesma resposta genérica e uma única solicitação; mesma chave com outro conteúdo, recusada | respostas e contagem de solicitações do animal |
+| 7.8 Proxy e origem do rate limit, **depois de 7.9** | T05 (A-08) | R+C | ver a tabela 7.8 abaixo | ver a tabela 7.8 |
+| 7.9 Reenvio do formulário com troca de rede, **antes de 7.8** (com as cotas das duas redes livres) | T05 | R+C | 1º envio pela rede A **aceito**; a mesma chave e o mesmo conteúdo, pela rede B, **em menos de 24 h**: mesma resposta genérica e uma única solicitação; a mesma chave com outro conteúdo, recusada | horários dos envios (intervalo < 24 h), respostas e contagem de solicitações do animal |
 | 7.10 Limites das fotos e do logotipo (B-19) | T05, T09 | C | 121ª chamada de fotos e 61ª de logotipo na janela recebem 429, com o portal ainda navegável; registrar se algum visitante legítimo no Wi-Fi recebeu 429 | respostas e contagem |
 | 7.11 Comprovantes | T06 | R | gestor e autor abrem; outro voluntário é recusado; arquivo sempre como anexo | capturas e status |
 | 7.12 Android: instalação, uso sem conexão e TalkBack | T11 | R | instala pelo HTTPS real; sem rede, abre o shell com "Sem conexão" e nenhum dado; **com o TalkBack, depois de um envio, a confirmação é falada** (registrar evento de saúde, salvar lançamento e enviar o formulário de interesse no portal) | relato do responsável com as palavras dele, como na E6 |
@@ -125,16 +126,16 @@ Os testes automatizados do repositório não rodam contra o piloto: eles resetam
 
 | Passo | Quem | Precisa de | Resultado esperado | Evidência |
 |---|---|---|---|---|
-| 7.8.1 Da rede A, 11 tentativas do formulário na janela de 10 min | R+C | 7.5 | a 11ª recebe 429 | respostas |
+| 7.8.1 Da rede A, 11 tentativas do formulário na janela de 10 min | R+C | 7.5 e 7.9 concluídos; ou nova janela de 10 min depois de 7.9 | a 11ª recebe 429 | respostas |
 | 7.8.2 Logo em seguida, da rede B | R+C | 7.8.1 | a 1ª tentativa é aceita: a origem é contada por rede | resposta |
 | 7.8.3 Da rede A, com `X-Forwarded-For` forjado pelo cliente | C | 7.8.1 | continua 429: o cabeçalho do cliente não muda a origem | resposta |
-| 7.8.4 Logs das funções | R+C | 7.8.1–7.8.3 | frequência de `origin unavailable` (sem dado pessoal); se alta, rever `APP_TRUSTED_PROXY_HOPS` | contagem no log |
+| 7.8.4 Origem ausente | R+C | 7.8.1–7.8.3 e 7.10 | **formulário:** a evidência são as respostas de 7.8.1–7.8.3 (o `portal-interest` não registra aviso de origem ausente); se a rede B também receber 429 em 7.8.2, a origem está ausente ou compartilhada. **Fotos e logotipo:** frequência de `origin unavailable` nos logs de `portal-photos` e `institution-brand` (sem dado pessoal). Em qualquer dos casos, rever `APP_TRUSTED_PROXY_HOPS` antes da divulgação | respostas e contagem no log |
 
 **T12 — o que já foi medido e o que falta (7.13):**
 
 | Medida | Isolado (feito) | Piloto, aparelho e rede reais (pendente) |
 |---|---|---|
-| Listas do Financeiro e da Auditoria em volume | feito pela API, antes e depois da correção (docs/16, P11.3) | tempo de abertura das telas no aparelho, com os dados do piloto |
+| Listas do Financeiro e da Auditoria em volume | feito pela API, antes e depois da correção (docs/16, P11.3), com o volume de P10.2 | tempo de abertura no aparelho, com o volume, os filtros e as páginas definidos em D2 (b); as contagens entram na evidência. Com só a carga mínima, a medição em volume continua pendente |
 | Abas Saúde e Histórico da ficha pesada | navegador de mesa e **celular emulado** (Pixel 5, CPU 4×, rede próxima de 4G): 2,6 s e 1,4 s na ficha pesada (docs/16, P11.6) | o mesmo no aparelho real; precisa da ficha pesada no piloto (D2, opção b) |
 | Ficha típica, Visão geral, portal | emulação e API | aparelho real, Wi-Fi e dados móveis |
 | Rede | local, sem latência real; 4G só emulado | latência real até a região do projeto |
@@ -145,9 +146,10 @@ Os testes automatizados do repositório não rodam contra o piloto: eles resetam
 
 | Passo | Quem | Precisa de | Resultado esperado | Evidência |
 |---|---|---|---|---|
-| 8.1.1 Registrar o corte: commit, lista de migrações, configuração (sem segredos), horário | C | piloto com dados de 6.4 | registro do momento do backup | registro |
-| 8.1.2 Dump lógico do banco pela CLI (`supabase db dump`: esquema, dados e papéis). Conferir em 0.2 se e como a CLI inclui os esquemas `auth` (contas sintéticas) e `storage` (metadados dos objetos); `app_private` precisa estar no dump, com os segredos da instalação | R+C | autorização própria; senha do banco no terminal do responsável | arquivos de dump fora do repositório, criptografados ou em local de acesso restrito | tamanho e hash dos arquivos; contagens de referência por tabela |
-| 8.1.3 Cópia dos bytes do Storage dos 3 buckets (D3) | R+C | autorização; D3 | todos os objetos copiados, com os mesmos caminhos | contagem e tamanho por bucket, conferidos com o banco |
+| 8.1.1 **Corte comum de banco e Storage:** anunciar a janela; desligar as seções públicas do portal; garantir que ninguém use o app (só o operador conectado); conferir que não há envio em andamento. Registrar commit, lista de migrações, configuração (sem segredos) e horário; contar os objetos por bucket e o último registro da auditoria | R+C | piloto com dados de 6.4 | gravações suspensas durante 8.1.2 e 8.1.3 | horário do corte; contagens e último registro da auditoria antes do dump |
+| 8.1.2 Dump lógico do banco pela CLI (`supabase db dump`: esquema, dados e papéis). Conferir em 0.2 se e como a CLI inclui os esquemas `auth` (contas sintéticas) e `storage` (metadados dos objetos); `app_private` precisa estar no dump, com os segredos da instalação | R+C | autorização própria; senha do banco no terminal do responsável | arquivos de dump fora do repositório, **criptografados e** em local de acesso restrito (o dump contém os segredos de `app_private`; 08 §7) | tamanho e hash dos arquivos; contagens de referência por tabela |
+| 8.1.3 Cópia dos bytes do Storage dos 3 buckets (D3) | R+C | autorização; D3; mesmo corte de 8.1.1 | todos os objetos copiados, com os mesmos caminhos | contagem e tamanho por bucket; cópia criptografada e de acesso restrito, como o dump |
+| 8.1.4 Fim do corte: repetir as contagens por bucket e o último registro da auditoria; conferir que todo caminho em `storage.objects` do dump tem arquivo copiado e vice-versa; só então religar o portal | C | 8.1.3 | contagens e último registro iguais aos de 8.1.1; correspondência completa de caminhos | tabela comparativa; se algo mudou, repetir o backup |
 
 **8.2 Restauração em ambiente separado (D4):**
 

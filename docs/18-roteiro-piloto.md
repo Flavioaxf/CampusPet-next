@@ -126,7 +126,7 @@ Os testes automatizados do repositório não rodam contra o piloto: eles resetam
 
 | Passo | Quem | Precisa de | Resultado esperado | Evidência |
 |---|---|---|---|---|
-| 7.8.1 Da rede A, com o portal desligado, 11 tentativas do formulário na janela de 10 min | R+C | 7.6 concluído; portal desligado | as 10 primeiras recebem a recusa de portal indisponível; a 11ª recebe 429 | respostas |
+| 7.8.1 Da rede A, com o portal desligado, 11 tentativas do formulário com corpo válido (animal sintético, chave nova) na janela de 10 min | R+C | 7.6 concluído; portal desligado | as 10 primeiras recebem 404 `portal_unavailable`; a 11ª recebe 429 | respostas |
 | 7.8.2 Logo em seguida, da rede B | R+C | 7.8.1 | recusa de portal indisponível, e não 429: a origem é contada por rede | resposta |
 | 7.8.3 Da rede A, com `X-Forwarded-For` forjado pelo cliente | C | 7.8.1 | continua 429: o cabeçalho do cliente não muda a origem | resposta |
 | 7.8.4 Origem ausente | R+C | 7.8.1–7.8.3; 7.10 para fotos e logotipo | **formulário:** a evidência são as respostas de 7.8.1–7.8.3 (o `portal-interest` não registra aviso de origem ausente); se a rede B receber 429 em 7.8.2, a origem está ausente ou compartilhada e o portal não é ligado. **Fotos e logotipo:** frequência de `origin unavailable` nos logs de `portal-photos` e `institution-brand` (sem dado pessoal). Em qualquer caso, rever `APP_TRUSTED_PROXY_HOPS` | respostas e contagem no log |

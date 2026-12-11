@@ -32,6 +32,13 @@
 - **D3 — Cópia dos bytes do Storage:** não existe rotina de cópia. A rotina `admin:storage-audit` só lê para a memória. Opções: (a) ferramenta S3 de terceiros (por exemplo, rclone) com as chaves S3 do Storage do projeto, geradas no painel; (b) um script novo de exportação e importação pela API, com a chave de servidor. A escolha pede decisão; (b) é código novo.
 - **D4 — Ambiente da restauração:** opção (a) ou (b) de P2.
 
+**Decisões do responsável (11/12/2026):**
+- **D1:** os cabeçalhos de segurança e a CSP serão configurados na hospedagem escolhida. A política e o arquivo de configuração ainda serão escritos, testados no isolado e revisados antes do piloto.
+- **D2:** opção (a): poucos dados fictícios criados pela interface. Por isso, a medição do T12 em grande volume no celular **continua pendente** depois do piloto (7.13 e tabela da seção 3).
+- **D3:** opção (a): cópia dos bytes do Storage com rclone, usando as chaves S3 do projeto geradas pelo responsável e guardadas no gerenciador de senhas.
+- **D4:** opção (b): restauração num stack local exclusivo, separado da demonstração e do isolado de testes.
+- **Antes de qualquer passo remoto:** criar o projeto Cloud, contratar hospedagem ou SMTP e executar passos do piloto dependem de autorização posterior. Antes disso, o responsável recebe as opções de hospedagem e SMTP, o custo previsto e o primeiro passo.
+
 ## 2. Passos
 
 Legenda de quem executa:

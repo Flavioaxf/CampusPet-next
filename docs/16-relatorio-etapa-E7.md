@@ -887,3 +887,14 @@ Ciclo 3: 3 apontamentos, todos pertinentes.
 
 **Correções do ciclo 3, sem revisão do Codex:** o limite de três ciclos foi atingido. Elas ficam para decisão do responsável (CLAUDE.md).
 
+## P12.5 Decisões do responsável sobre o roteiro (11/12/2026)
+
+- **Aceite:** o responsável aceitou as três correções do ciclo 3 com a ressalva de que ficaram sem nova revisão do Codex.
+- **Decisões D1–D4:**
+  - cabeçalhos configurados na hospedagem escolhida;
+  - poucos dados fictícios pela interface; a medição do T12 em grande volume no celular continua pendente;
+  - rclone para copiar o Storage;
+  - restauração num stack local exclusivo.
+- **Autorização desta rodada:** só a documentação e o PR.
+- **Próximo passo, antes de criar recursos:** apresentar ao responsável as opções de hospedagem e SMTP, o custo previsto e o primeiro passo.
+

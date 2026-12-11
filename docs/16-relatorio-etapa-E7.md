@@ -1007,3 +1007,14 @@ Sem custo:
 - A ajuda de `migration repair`, `projects list` e `start` foi conferida localmente.
 - A ordem de importação, o modo réplica e os erros esperados ficam marcados como **procedimento a ensaiar**; a restauração não foi executada.
 
+## P14.4 Revisão do Codex, ciclo 2
+
+2 apontamentos, pertinentes e corrigidos:
+
+| Apontamento | Correção |
+|---|---|
+| O `migration repair` da CLI 3.5.0 exige o arquivo de cada versão, mas 8.2.1 manda deixar `supabase/migrations` vazia | a pasta fica vazia na inicialização e na importação; depois da carga, copiam-se os 16 arquivos do commit do piloto, roda o `repair` local e o histórico é comparado com 8.1.1. Proibido `db reset` nesse stack |
+| Sem `APP_PUBLIC_API_URL`, a `portal-photos` do stack de restauração assinaria URLs para a porta da demonstração (54321) | `APP_PUBLIC_API_URL` com a URL da API do stack de restauração em 8.2.4, conferida com uma foto do portal |
+
+O Codex não conseguiu consultar a ajuda da CLI: a CLI tentou gravar telemetria, o que o modo somente leitura bloqueou. A conferência dele foi pelo código instalado da CLI.
+

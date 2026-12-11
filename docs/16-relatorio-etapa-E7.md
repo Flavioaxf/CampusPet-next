@@ -993,3 +993,17 @@ Sem custo:
   - 3.2: `secrets set` e `secrets list`;
   - 8.1.2: três dumps (papéis, esquema e dados) e o que cada um inclui.
 - **Versão:** a CLI avisa que a 3.6.0 existe; o roteiro continua fixado na 3.5.0.
+
+## P14.3 Revisão do Codex, ciclo 1
+
+3 apontamentos, todos pertinentes e corrigidos no roteiro:
+
+| Apontamento | Correção |
+|---|---|
+| A restauração local (8.2.4) remetia aos passos 3.1–3.2, que atuam no projeto vinculado: seguida na mesma cópia, podia reconfigurar o piloto | 3.1 e 3.2 com `--remote=<ref do piloto>` explícito e conferência com `projects list`; 8.2.1–8.2.4 num stack local em pasta própria, nunca vinculada, com `--workdir` e sem `--remote`; variáveis na configuração local, nunca `secrets set` nem `functions deploy` |
+| Os dumps usavam caminhos relativos e podiam ser gravados dentro do repositório | `-f` com caminho absoluto numa pasta criptografada fora do repositório e do OneDrive (nova decisão D5) |
+| O dump exclui o histórico de migrações, mas a restauração exigia o mesmo histórico | histórico registrado em 8.1.1 (`migration list --remote`) e recomposto em 8.2.2 com `migration repair --status applied`, conferido com `migration list` |
+
+- A ajuda de `migration repair`, `projects list` e `start` foi conferida localmente.
+- A ordem de importação, o modo réplica e os erros esperados ficam marcados como **procedimento a ensaiar**; a restauração não foi executada.
+

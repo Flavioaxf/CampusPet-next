@@ -149,6 +149,44 @@ describe('paginação no servidor (T12, A-10)', () => {
     }
   });
 
+  it('Financeiro: total do filtro (não da tabela), ordem do contrato e lançamentos fora do filtro ausentes', async () => {
+    const animalId = await newAnimal('Paginação Financeiro');
+    const otherId = await newAnimal('Paginação Financeiro (outro)');
+    // Mesma data de efeito nas posições do empate: o desempate fica com confirmação e id.
+    const effective = ['2026-03-02', '2026-03-01', '2026-03-01', '2026-03-01', '2026-02-27', '2026-02-28', '2026-02-26'];
+    const categoryId = insertIds(
+      `insert into app_private.financial_categories (kind, name, created_by, updated_by)
+       values ('expense', 'Paginação T12 ${crypto.randomUUID().slice(0, 8)}', '${managerId}', '${managerId}') returning id;`,
+    )[0]!;
+    const insert = (target: string | null, eff: string[], at: string[]) =>
+      insertIds(
+        `insert into app_private.financial_entries (kind, category_id, animal_id, effective_on, description, amount, method,
+           confirmed_at, created_by, confirmed_by)
+         select 'expense', '${categoryId}',
+                ${target === null ? 'null' : `'${target}'`}, s.eff::date, 'Paginação T12 ' || s.n, 10.5, 'pix',
+                s.at::timestamptz, '${managerId}', '${managerId}'
+         from unnest(array['${eff.join("','")}'], array['${at.join("','")}']) with ordinality s(eff, at, n)
+         order by s.n
+         returning id;`,
+      );
+    const ids = insert(animalId, effective, stamps);
+    // Fora do filtro, nas mesmas datas: outro animal e despesa geral.
+    insert(otherId, effective.slice(0, 3), stamps.slice(0, 3));
+    insert(null, effective.slice(0, 2), stamps.slice(0, 2));
+    const expected = ids
+      .map((id, i) => ({ id, eff: effective[i]!, at: stamps[i]! }))
+      .sort((a, b) => b.eff.localeCompare(a.eff) || b.at.localeCompare(a.at) || byIdAsc(a.id, b.id))
+      .map((f) => f.id);
+
+    expect(await walk(manager, 'finance_entry_list', { p_animal_id: animalId }, N)).toEqual(chunk(expected));
+    // Filtro de período combinado: de 01/03 em diante, 4 lançamentos do animal.
+    const inPeriod = expected.filter((id) => effective[ids.indexOf(id)]! >= '2026-03-01');
+    expect(inPeriod).toHaveLength(4);
+    expect(
+      await walk(manager, 'finance_entry_list', { p_animal_id: animalId, p_from: '2026-03-01', p_to: '2026-03-02' }, 4),
+    ).toEqual(chunk(inPeriod));
+  });
+
   it('Auditoria: páginas na ordem do contrato, sem repetição nem omissão, e total do filtro', async () => {
     const entityId = crypto.randomUUID();
     const ids = insertIds(

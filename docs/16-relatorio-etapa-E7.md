@@ -620,3 +620,159 @@ As duas funções calculam o total com `count(*) over ()`. Isso obriga a montar 
 - **Abas Saúde e Histórico da ficha:** paginar no servidor, ou aceitar a carga completa com o volume real esperado.
 - **Escala do piloto:** se o volume real do piloto ficar muito abaixo do usado aqui, os tempos tendem a ficar menores. Isso não foi medido.
 - **Não executados:** medição no navegador, em celular e na rede do piloto; teste próprio de paginação no servidor para pendências, interesses e adoções (A-10).
+
+# Parte 11 — T12: correção do Financeiro e da Auditoria e testes de paginação (branch `perf/e7-t12-listas`)
+
+- **Autorização:** dada pelo responsável em 10/12/2026: investigar o Financeiro em "Todo o histórico" e a Auditoria, corrigir se a causa se confirmasse, completar os testes de paginação no servidor e medir as abas Saúde e Histórico no navegador e no celular, sem alterá-las.
+- **Ambiente:** Supabase isolado com o volume da Parte 10, mais 2.000 lançamentos fictícios de um voluntário, para comparar também a visão do voluntário (total de 52.008 lançamentos). Demonstração intacta antes e depois de cada execução.
+
+## P11.1 Planos de execução (antes da correção)
+
+`EXPLAIN ANALYZE` da consulta das funções, sem filtro, como gestor. A máquina estava sob carga de outros processos; vale a proporção entre as partes.
+
+| Lista | Página | Consulta atual | Só a contagem | Só a página (ids) |
+|---|---|---|---|---|
+| Financeiro (50.008) | 1ª | 936 ms | 6 ms | 2 ms |
+| Financeiro (50.008) | última | 4.581 ms | 14 ms | 52 ms |
+| Auditoria (200.046) | 1ª | 3.206 ms | 144 ms | 5 ms |
+| Auditoria (200.046) | última | 2.860 ms | 32 ms | 118 ms |
+
+- **Onde vai o tempo:** quase todo em montar todas as linhas do filtro antes do `limit`. Isso inclui as junções com categoria, autores, animal e estorno, o `count(*) over ()` sobre 50 mil ou 200 mil linhas e as colunas calculadas. No financeiro, a contagem de comprovantes rodou 50.008 vezes e o `money_text` foi aplicado a todas as linhas puladas pelo deslocamento.
+- **Causa confirmada.** A contagem e a página, isoladas, custam uma pequena fração do total.
+
+## P11.2 Correção
+
+Migração `20261211000200_t12_list_pagination.sql`, para `finance_entry_list` e `audit_list`:
+
+- a página é escolhida só na tabela base, com o mesmo filtro e a mesma ordem;
+- o total é contado à parte, com o mesmo filtro;
+- junções e colunas calculadas passam a ser montadas só para as linhas da página.
+
+**O que não mudou:** assinatura, retorno, autorização, filtros, campos ocultos ao voluntário, ordem e grants (`create or replace`).
+
+**Por que o total não muda:**
+- Financeiro: as junções internas não removem linhas, porque categoria, autor e confirmador são chaves estrangeiras obrigatórias. O estorno não duplica linhas, porque há no máximo um por lançamento.
+- Auditoria: perfil e histórico são buscados pela chave primária, no máximo uma linha cada.
+
+## P11.3 Antes e depois, com os mesmos dados e filtros
+
+**Método:**
+- chamada da função no banco, com o papel `authenticated` e as claims do gestor (ou do voluntário);
+- 1 chamada de conferência e 5 medidas por caso; mediana e máximo;
+- datas dos filtros fixas;
+- a "impressão" é o md5 de todas as linhas devolvidas, na ordem.
+
+**Resultado:** linhas, totais e impressões idênticos antes e depois nos 15 casos.
+
+| Caso | Linhas | Total | Antes (mediana / máx.) | Depois (mediana / máx.) |
+|---|---|---|---|---|
+| Financeiro, todo o histórico, 1ª página | 20 | 52.008 | 196 / 1.565 ms | 10 / 16 ms |
+| Financeiro, todo o histórico, 2ª página | 20 | 52.008 | 1.182 / 1.291 ms | 6 / 11 ms |
+| Financeiro, todo o histórico, última página | 18 | 52.008 | 1.664 / 2.166 ms | 46 / 52 ms |
+| Financeiro, depois do fim | 0 | — | 1.720 / 1.791 ms | 39 / 65 ms |
+| Financeiro, mês atual | 20 | 347 | 17 / 24 ms | 6 / 11 ms |
+| Financeiro, só despesas | 20 | 27.004 | 69 / 590 ms | 6 / 9 ms |
+| Financeiro, filtro por animal | 10 | 10 | **8 / 9 ms** | **26 / 30 ms** |
+| Financeiro, último ano, página 501 | 20 | 11.187 | 263 / 296 ms | 15 / 16 ms |
+| Financeiro, voluntário, 1ª página | 20 | 2.000 | 37 / 41 ms | 6 / 9 ms |
+| Financeiro, voluntário, última página | 10 | 2.000 | 40 / 43 ms | 23 / 28 ms |
+| Auditoria, 1ª página | 50 | 200.046 | 275 / 303 ms | 11 / 12 ms |
+| Auditoria, última página | 50 | 200.046 | 367 / 568 ms | 91 / 112 ms |
+| Auditoria, tipo "animal", 3ª página | 50 | 50.013 | 83 / 113 ms | 6 / 10 ms |
+| Auditoria, 30 dias | 50 | 3.323 | 23 / 31 ms | 18 / 24 ms |
+| Auditoria, perfil (com motivo do histórico) | 2 | 2 | 22 / 28 ms | 0,5 / 0,5 ms |
+
+- **Único caso mais lento depois:** o filtro por animal (10 lançamentos), de 8 para 26 ms. Continua abaixo de 0,1 s e não foi investigado.
+- **Pela API** (mesmo medidor da Parte 10, sessão do gestor, CPU em 61–63%):
+
+| Caso | Parte 10 (antes) | Depois |
+|---|---|---|
+| Financeiro, 1ª página sem filtro | 367 / 3.686 ms | 18 / 32 ms |
+| Financeiro, mês atual | 138 / 181 ms | 13 / 15 ms |
+| Financeiro, última página | 2.948 / 3.777 ms | 66 / 89 ms |
+| Auditoria, 1ª página | 572 / 979 ms | 51 / 65 ms |
+| Auditoria, última página | 612 / 654 ms | 134 / 266 ms |
+
+A coluna "antes" vem da Parte 10, com 50.008 lançamentos; a coluna "depois", com 52.008.
+
+## P11.4 Testes de paginação no servidor
+
+Arquivo novo: `tests/integration/pagination.test.ts`.
+
+- **Montagem:** cada lista recebe 7 registros de um animal (ou entidade) só do teste, criados por SQL.
+- **Datas:** intercaladas, com um empate exato de ordenação nas posições 2 a 4, que atravessa a fronteira entre a 1ª e a 2ª página (páginas de 2).
+- **Percurso:** até uma página vazia depois do fim.
+- **Verificação:** em cada página, o total do filtro; no conjunto, a sequência exata da ordem do contrato, calculada sem a RPC.
+
+| Lista | Verificação | Resultado |
+|---|---|---|
+| Pendências (`approval_list`) | gestor e voluntária autora veem as mesmas páginas; outro voluntário não vê nenhuma | aprovado |
+| Interesses (`adoption_request_list`) | gestor; voluntária com filtro de situação | aprovado |
+| Financeiro (`finance_entry_list`) | lançamentos de outro animal e sem animal nas mesmas datas; percurso com filtro de animal e com período combinado | aprovado |
+| Auditoria (`audit_list`) | percurso completo e com filtro de período combinado | aprovado |
+| Adoções efetivadas (`adoption_list`) | nenhuma repetição ou omissão, com empate na fronteira | **falhou: B-27** |
+
+- **Teste A-10 de `finance.test.ts` (Parte 8):** continua valendo. Na mutação descrita abaixo ele não detectou o erro, porque, rodando só ele, o banco tinha apenas os lançamentos do teste e o total coincidiu. Daí o caso novo do Financeiro, com lançamentos fora do filtro.
+- **Mutação, só no isolado:** retirar o filtro da contagem fez falhar o teste da Auditoria (sem filtro de entidade) e o do Financeiro (sem filtro de animal). Com a versão correta, os dois passam.
+
+## P11.5 Falha de produto encontrada: B-27 (não corrigida)
+
+- **O que acontece:** `adoption_list` ordena por `effective_on desc, created_at desc`, sem desempate único; as demais listas paginadas terminam pelo `id`. Com duas ou mais adoções empatadas nas duas chaves, a ordem dos empates pode mudar entre chamadas. A página seguinte então repete uma adoção e omite outra.
+- **Reprodução:**
+  - no teste: 7 vistas, 6 distintas;
+  - no banco: 10 rodadas da mesma paginação na mesma sessão. Na 2ª rodada, a página 2 repetiu uma adoção da página 1 e omitiu outra. Da 3ª em diante, os empates saíram em outra ordem, sem repetição. É compatível com a troca para o plano genérico do PL/pgSQL.
+- **Impacto:**
+  - o empate exige a mesma data de efeito e o mesmo instante de registro;
+  - no uso normal, cada adoção é registrada em uma transação própria, com `created_at` distinto, então o caso é improvável;
+  - ele pode surgir com cargas em massa, importação ou registros de mesmo instante;
+  - não há exposição de dados nem efeito em fatos oficiais: só a listagem.
+- **Correção proposta, não aplicada:** acrescentar `d.id` ao final da ordem, como nas demais listas. O teste está pulado (`it.skip`, B-27) e passa a valer como regressão depois da correção.
+
+## P11.6 Abas Saúde e Histórico no navegador (implementação mantida)
+
+**Método:**
+- build da branch apontado para o isolado, servido localmente;
+- Playwright com Chromium, logado como gestor;
+- tempo do clique na aba até a lista desenhada, medido dentro da página;
+- 3 repetições, com a ficha recarregada a cada uma.
+
+**Perfis:**
+- **Navegador de mesa:** 1366×768.
+- **Celular emulado:** perfil Pixel 5, CPU 4× mais lenta e rede próxima de 4G (60 ms; 9 / 1,5 Mbit/s).
+- **Ficha pesada:** "Animal Volume 0001", com 608 eventos de saúde e 504 registros de histórico. A ficha típica tem 8 e 4.
+
+| Perfil | Ficha | Aba | Itens | Dados | Nós na página | Mediana | Máx. |
+|---|---|---|---|---|---|---|---|
+| Mesa | pesada | Saúde | 608 | 224,0 KB | 6.871 | 435 ms | 755 ms |
+| Mesa | pesada | Histórico | 504 | 150,8 KB | 2.663 | 215 ms | 250 ms |
+| Mesa | típica | Saúde | 8 | 2,8 KB | 255 | 104 ms | 250 ms |
+| Mesa | típica | Histórico | 4 | 0,9 KB | 164 | 137 ms | 277 ms |
+| Celular emulado | pesada | Saúde | 608 | 224,0 KB | 6.871 | **2.581 ms** | 3.168 ms |
+| Celular emulado | pesada | Histórico | 504 | 150,8 KB | 2.663 | **1.413 ms** | 1.479 ms |
+| Celular emulado | típica | Saúde | 8 | 2,8 KB | 255 | 296 ms | 309 ms |
+| Celular emulado | típica | Histórico | 4 | 0,9 KB | 164 | 168 ms | 201 ms |
+
+- **Rolagem da aba Saúde da ficha pesada** (cerca de 89 mil px, passos de 400 px):
+  - mesa: quadro de 17 ms na mediana e 18 ms no p95, com um pico de 217 ms;
+  - celular emulado: 17 ms na mediana, 23 ms no p95 e 36 ms no máximo.
+- **Leitura:**
+  - na ficha típica, o efeito é pequeno nos dois perfis;
+  - na ficha pesada, abrir a aba Saúde leva cerca de 2,6 s no celular emulado e 0,4 s na mesa;
+  - depois de aberta, a rolagem fica fluida.
+- **Não medido:** aparelho real e rede real do piloto. A emulação só aproxima um celular intermediário.
+
+## P11.7 Execuções
+
+- **pgTAP:** 411/411 (11 arquivos).
+- **Integração completa:** 144 aprovados e 2 pulados (o teste lento do token e o da B-27), antes do acréscimo do caso do Financeiro. Com o caso acrescentado, o arquivo de paginação deu 4 aprovados e 1 pulado. A bateria completa final está na P11.9.
+- **Unidade:** 374/374.
+- **Build:** sem erros.
+- **Lint e tipos:** sem erros (4 avisos já existentes).
+
+## P11.8 Situação do T12
+
+**Parcial.** Faltam:
+- a decisão e a correção da B-27;
+- a medição em aparelho e rede reais do piloto;
+- backup e restauração no piloto (A-08).
+

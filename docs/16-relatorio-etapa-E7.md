@@ -957,3 +957,10 @@ Ciclo 3: 3 apontamentos, todos pertinentes.
   - roteiro de navegador no Pages repetido 3 vezes. Na 1ª, logo depois do build, a foto interna não carregou no prazo; nas 2 seguintes, as 14 verificações passaram. Causa não confirmada; a hipótese é a primeira chamada à função recém-iniciada.
   - lint 0 erros; build padrão ok.
 
+## P13.7 Revisão do Codex, ciclo 2
+
+- **Código:** a correção do cache de assets ausentes e a B-33 foram aprovadas. O Codex conferiu que o CSS é emitido antes da leitura do bundle e que nenhum plugin posterior emite arquivos em `assets/`.
+- **Apontamento (médio), pertinente e corrigido:** o passo 5.3 do roteiro (docs/18) e a tabela do guia 08 §2.7 ainda exigiam `/assets/*` imutável.
+  - Agora o critério exige `immutable` só para o JS e o CSS emitidos, e `no-cache` para um caminho inexistente sob `/assets/`, com evidência por `curl -I` dos dois casos.
+  - Correção documental de critério de aceite; volta ao Codex no ciclo 3.
+

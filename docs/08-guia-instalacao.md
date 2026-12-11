@@ -192,7 +192,8 @@ Na E6, o build e a prévia foram executados com `npx vite build --outDir <pasta>
   | Caminho | `Cache-Control` |
   |---|---|
   | `/manifest.webmanifest` (com `Content-Type: application/manifest+json`) e `/sw.js` | `no-cache, must-revalidate` |
-  | `/assets/*` | `public, max-age=31536000, immutable` |
+  | `/assets/*` que existem no build (JS e CSS com hash) | `public, max-age=31536000, immutable` |
+  | caminho inexistente sob `/assets/` (no Pages, devolve o shell) | `no-cache` |
   | demais (shell, rotas SPA, ícones) | `no-cache` |
 
 - **Cloudflare Pages (D1, E7; verificado só no simulador local `wrangler pages dev` 4.173.1, não na hospedagem real):**

@@ -941,8 +941,9 @@ Ciclo 3: 3 apontamentos, todos pertinentes.
 - **Testes unitários:** 2 casos novos em `sw-routing.test.ts`: shell redirecionado guardado sem a marca, e redirecionado com conteúdo de outra versão recusado. Unitários 379/379. Tipos, lint (0 erros) e build ok.
 - **Mutação:** desligar a correção faz o caso novo falhar.
 - **Navegador**, com o build refeito apontado ao isolado:
-  - simulador do Pages: os 15 passos aprovados, inclusive a abertura sem conexão com o aviso e a volta da rede; nenhuma violação de CSP;
-  - prévia do Vite: os mesmos 15 passos aprovados.
+  - simulador do Pages: as 14 verificações aprovadas, inclusive a abertura sem conexão com o aviso e a volta da rede; nenhuma violação de CSP;
+  - prévia do Vite: as mesmas 14 verificações aprovadas.
+  - **Contagem corrigida em 11/12/2026:** este registro dizia "15 passos". O roteiro tem 14 verificações; a 15ª chamada de `check` só registra uma exceção inesperada e não roda numa execução normal. A contagem anterior incluía a linha informativa sobre a resposta do shell no cache.
 - A demonstração ficou intacta (guarda depois dos testes).
 
 ## P13.6 Revisão do Codex (adversarial-review), ciclo 1
@@ -954,7 +955,9 @@ Ciclo 3: 3 apontamentos, todos pertinentes.
 - **Testes:**
   - unitários 381/381, com 2 casos novos;
   - no simulador: JS e CSS do build imutáveis; o asset ausente agora sai com `no-cache`; `/app/animais`, `sw.js` e manifest sem mudança;
-  - roteiro de navegador no Pages repetido 3 vezes. Na 1ª, logo depois do build, a foto interna não carregou no prazo; nas 2 seguintes, as 14 verificações passaram. Causa não confirmada; a hipótese é a primeira chamada à função recém-iniciada.
+  - roteiro de navegador no Pages repetido 3 vezes com o build final (código de `b992fab`; os commits seguintes são só documentação):
+    - 1ª rodada, logo depois do build: a foto interna não carregou no prazo. Por isso a recarga da ficha não rodou, e foram 12 aprovadas e 1 falha. Causa não confirmada; a hipótese é a primeira chamada à função recém-iniciada.
+    - 2ª e 3ª rodadas: as 14 verificações passaram. **A reabertura sem conexão passou nas três rodadas**, com o shell guardado sem a marca de redirecionamento.
   - lint 0 erros; build padrão ok.
 
 ## P13.7 Revisão do Codex, ciclo 2

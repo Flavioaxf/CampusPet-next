@@ -120,14 +120,19 @@ describe('paginação no servidor (T12, A-10)', () => {
   // outra quando o plano mudava entre chamadas (plano genérico do PL/pgSQL a partir da 2ª rodada).
   it('Adoções efetivadas: com empate de data e de registro, nenhuma adoção se repete ou fica de fora (B-27)', async () => {
     const animalId = await newAnimal('Paginação Adoções');
-    // Data de efeito intercalada; o empate (mesma data e mesmo registro) atravessa a fronteira.
-    const effective = ['2026-03-02', '2026-03-01', '2026-03-01', '2026-03-01', '2026-02-27', '2026-02-28', '2026-02-26'];
+    // Data de efeito intercalada; o empate (mesma data e mesmo registro) atravessa a fronteira. A 5ª adoção
+    // tem a mesma data de efeito dos empatados, registro mais antigo e o menor id possível: sem a segunda
+    // chave, ou com ela invertida, ela subiria para antes dos empatados.
+    const effective = ['2026-03-02', '2026-03-01', '2026-03-01', '2026-03-01', '2026-03-01', '2026-02-28', '2026-02-26'];
+    const fixedIds = ['', '', '', '', '00000000-0000-4000-8000-000000000b27', '', ''];
     const ids = insertIds(
-      `insert into app_private.adoptions (animal_id, adopter_name, adopter_contact, effective_on, status, closed_on,
+      `insert into app_private.adoptions (id, animal_id, adopter_name, adopter_contact, effective_on, status, closed_on,
          closure_reason, created_at, created_by, confirmed_by)
-       select '${animalId}', 'Adotante Paginação ' || s.n, 'adotante' || s.n || '@exemplo.test', s.eff::date, 'returned',
+       select coalesce(nullif(s.fid, '')::uuid, gen_random_uuid()), '${animalId}', 'Adotante Paginação ' || s.n,
+              'adotante' || s.n || '@exemplo.test', s.eff::date, 'returned',
               s.eff::date, 'Retorno (fixture de paginação)', s.at::timestamptz, '${managerId}', '${managerId}'
-       from unnest(array['${effective.join("','")}'], array['${stamps.join("','")}']) with ordinality s(eff, at, n)
+       from unnest(array['${effective.join("','")}'], array['${stamps.join("','")}'], array['${fixedIds.join("','")}'])
+            with ordinality s(eff, at, fid, n)
        order by s.n
        returning id;`,
     );

@@ -804,6 +804,9 @@ Arquivo novo: `tests/integration/pagination.test.ts`.
 - **Migração `20261211000300_b27_adoption_list_order.sql`:** `adoption_list` passa a ordenar por `effective_on desc, created_at desc, id`. Assinatura, retorno, autorização, campos ocultos ao voluntário, filtro, total e grants ficam iguais (`create or replace`). A única linha alterada é a da ordem.
 - **Teste reativado** em `pagination.test.ts`: confere a sequência exata do contrato (data de efeito desc, registro desc, id asc), em três percursos por papel (gestor e voluntária). O empate na fronteira das páginas foi mantido.
 - **Mutação, só no isolado:** com a ordem antiga, sem o `id`, o teste falhou nas 3 rodadas. A falha pode vir da repetição de uma adoção ou só da ordem dos empates, que o contrato antigo não definia. Com a correção, passa.
+- **Ciclo 1 do Codex (B-27):** os dados não distinguiam uma regressão na segunda chave, porque, onde a data de efeito empatava, o instante também empatava.
+  - Correção: uma adoção na mesma data dos empatados, com registro mais antigo e o menor id possível (fixo).
+  - Nova verificação: arquivo de paginação 5/5. As três mutações falham: sem a segunda chave, com ela invertida (`created_at asc`) e sem o `id`.
 - **Execuções (isolado; demonstração intacta antes e depois):**
   - arquivo de paginação 5/5;
   - pgTAP 411/411;

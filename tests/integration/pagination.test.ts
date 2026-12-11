@@ -1,0 +1,170 @@
+// E7 (T12, A-10): paginação no servidor de Pendências, Interesses, Adoções efetivadas e Auditoria.
+// Com dados estáveis, percorrer as páginas não repete nem omite registro, o total é o do filtro e a
+// ordem é a do contrato de cada lista. O conjunto de cada lista é isolado por um animal (ou entidade)
+// só deste teste, montado por SQL: o que está em teste é a leitura paginada, não a criação. As datas
+// são intercaladas e há um empate exato de ordenação na fronteira entre a 1ª e a 2ª página.
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { beforeAll, describe, expect, inject, it } from 'vitest';
+import { localSql } from '../support/local-sql';
+import { createAuthUser, signedInClient, syntheticEmail, syntheticPassword } from '../support/local-supabase';
+
+const env = inject('localEnv');
+const managerCreds = inject('manager');
+
+let manager: SupabaseClient;
+let managerId: string;
+let vol1: SupabaseClient;
+let vol1Id: string;
+let vol2: SupabaseClient;
+
+const SIZE = 2;
+const N = 7;
+// Posições 1, 2 e 3 (0-based) empatam em todas as chaves de tempo e atravessam a fronteira da 1ª página.
+const TIE = '2026-03-01 10:00:00+00';
+const stamps = ['2026-03-02 08:00:00+00', TIE, TIE, TIE, '2026-02-27 08:00:00+00', '2026-02-28 08:00:00+00', '2026-02-26 08:00:00+00'];
+
+async function newVolunteer(name: string) {
+  const email = syntheticEmail('vol.t12');
+  const password = syntheticPassword();
+  const id = await createAuthUser(env, email, password);
+  const { error } = await manager.rpc('team_register_member', { p_user_id: id, p_display_name: name, p_role: 'volunteer' });
+  if (error) throw error;
+  return { id, client: (await signedInClient(env, email, password)).client };
+}
+
+async function newAnimal(name: string) {
+  const { data, error } = await manager.rpc('animal_create', { p_name: name, p_species: 'cat' });
+  if (error) throw error;
+  return data as string;
+}
+
+/** Ids inseridos, na ordem de `values`. */
+function insertIds(sql: string): string[] {
+  return localSql(`set session_replication_role = replica;\n${sql}`).split('\n').filter(Boolean);
+}
+
+/** Percorre as páginas até uma página vazia depois do fim; confere o total em cada linha. */
+async function walk(client: SupabaseClient, fn: string, args: Record<string, unknown>, expectedTotal: number) {
+  const pages: string[][] = [];
+  for (let offset = 0; offset <= expectedTotal; offset += SIZE) {
+    const { data, error } = await client.rpc(fn, { ...args, p_limit: SIZE, p_offset: offset });
+    expect(error).toBeNull();
+    const rows = data as Array<{ id: string; total_count: number }>;
+    expect(rows.every((r) => Number(r.total_count) === expectedTotal)).toBe(true);
+    pages.push(rows.map((r) => r.id));
+  }
+  return pages;
+}
+
+const byIdAsc = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+/** Ordem de contrato "carimbo desc, id asc", calculada sem a RPC. */
+function expectedOrder(fixtures: Array<{ id: string; at: string }>) {
+  return [...fixtures].sort((a, b) => b.at.localeCompare(a.at) || byIdAsc(a.id, b.id)).map((f) => f.id);
+}
+const chunk = (ids: string[]) => Array.from({ length: Math.ceil(ids.length / SIZE) + (ids.length % SIZE === 0 ? 1 : 0) }, (_, i) => ids.slice(i * SIZE, i * SIZE + SIZE));
+
+beforeAll(async () => {
+  const m = await signedInClient(env, managerCreds.email, managerCreds.password);
+  manager = m.client;
+  managerId = m.session.user.id;
+  const v1 = await newVolunteer('Voluntária Paginação');
+  vol1 = v1.client;
+  vol1Id = v1.id;
+  vol2 = (await newVolunteer('Voluntário Paginação B')).client;
+});
+
+describe('paginação no servidor (T12, A-10)', () => {
+  it('Pendências: páginas na ordem do contrato, sem repetição nem omissão; voluntário vê só as suas', async () => {
+    const animalId = await newAnimal('Paginação Pendências');
+    const ids = insertIds(
+      `insert into app_private.approvals (operation_type, animal_id, payload, status, submitted_by, submitted_at,
+         decided_by, decided_at, decision_reason, request_key, request_fingerprint)
+       select 'death', '${animalId}', '{}', 'cancelled', '${vol1Id}', s.at::timestamptz, '${vol1Id}', s.at::timestamptz,
+              'Cancelada (fixture de paginação)', gen_random_uuid(), md5(s.n::text) || md5(s.at)
+       from unnest(array['${stamps.join("','")}']) with ordinality s(at, n)
+       order by s.n
+       returning id;`,
+    );
+    expect(ids).toHaveLength(N);
+    const expected = expectedOrder(ids.map((id, i) => ({ id, at: stamps[i]! })));
+    const args = { p_animal_id: animalId };
+
+    expect(await walk(manager, 'approval_list', args, N)).toEqual(chunk(expected));
+    // A autora vê as mesmas páginas; outro voluntário não vê nenhuma.
+    expect(await walk(vol1, 'approval_list', args, N)).toEqual(chunk(expected));
+    const { data, error } = await vol2.rpc('approval_list', { ...args, p_limit: SIZE, p_offset: 0 });
+    expect(error).toBeNull();
+    expect(data).toEqual([]);
+  });
+
+  it('Interesses: páginas na ordem do contrato, sem repetição nem omissão, também com filtro de situação', async () => {
+    const animalId = await newAnimal('Paginação Interesses');
+    const ids = insertIds(
+      `insert into app_private.adoption_requests (animal_id, contact_name, email, message, status, decision_reason,
+         privacy_notice_version, created_at, updated_at)
+       select '${animalId}', 'Pessoa Paginação ' || s.n, 'paginacao' || s.n || '@exemplo.test', 'Mensagem fictícia',
+              'received', null, '2026-12-v1', s.at::timestamptz, s.at::timestamptz
+       from unnest(array['${stamps.join("','")}']) with ordinality s(at, n)
+       order by s.n
+       returning id;`,
+    );
+    const expected = expectedOrder(ids.map((id, i) => ({ id, at: stamps[i]! })));
+
+    expect(await walk(manager, 'adoption_request_list', { p_animal_id: animalId }, N)).toEqual(chunk(expected));
+    expect(await walk(vol1, 'adoption_request_list', { p_animal_id: animalId, p_status: 'received' }, N)).toEqual(
+      chunk(expected),
+    );
+  });
+
+  // B-27 (aberta, aguardando decisão): `adoption_list` ordena só por data de efeito e registro, sem
+  // desempate único. Com empate exato, a página seguinte pode repetir uma adoção e omitir outra quando o
+  // plano muda entre chamadas (reproduzido no isolado: plano genérico do PL/pgSQL a partir da 2ª rodada).
+  // Pulado até a correção ser autorizada; depois dela, este teste passa a valer como regressão.
+  it.skip('Adoções efetivadas: com empate de data e de registro, nenhuma adoção se repete ou fica de fora (B-27)', async () => {
+    const animalId = await newAnimal('Paginação Adoções');
+    // Data de efeito intercalada; o empate (mesma data e mesmo registro) atravessa a fronteira.
+    const effective = ['2026-03-02', '2026-03-01', '2026-03-01', '2026-03-01', '2026-02-27', '2026-02-28', '2026-02-26'];
+    const ids = insertIds(
+      `insert into app_private.adoptions (animal_id, adopter_name, adopter_contact, effective_on, status, closed_on,
+         closure_reason, created_at, created_by, confirmed_by)
+       select '${animalId}', 'Adotante Paginação ' || s.n, 'adotante' || s.n || '@exemplo.test', s.eff::date, 'returned',
+              s.eff::date, 'Retorno (fixture de paginação)', s.at::timestamptz, '${managerId}', '${managerId}'
+       from unnest(array['${effective.join("','")}'], array['${stamps.join("','")}']) with ordinality s(eff, at, n)
+       order by s.n
+       returning id;`,
+    );
+    expect(ids).toHaveLength(N);
+
+    // Três percursos por papel: a troca para o plano genérico acontece depois de algumas chamadas.
+    for (const client of [manager, manager, manager, vol1, vol1, vol1]) {
+      const pages = await walk(client, 'adoption_list', { p_animal_id: animalId }, N);
+      const seen = pages.flat();
+      expect(new Set(seen).size).toBe(seen.length);
+      expect([...seen].sort()).toEqual([...ids].sort());
+      expect(pages.map((p) => p.length)).toEqual([2, 2, 2, 1]);
+      // Ordem do contrato nas chaves de tempo: data de efeito desc, registro desc.
+      const pos = new Map(ids.map((id, i) => [id, i]));
+      const keys = seen.map((id) => `${effective[pos.get(id)!]}|${stamps[pos.get(id)!]}`);
+      expect(keys).toEqual([...keys].sort().reverse());
+    }
+  });
+
+  it('Auditoria: páginas na ordem do contrato, sem repetição nem omissão, e total do filtro', async () => {
+    const entityId = crypto.randomUUID();
+    const ids = insertIds(
+      `insert into app_private.audit_events (actor_id, action, entity_type, entity_id, occurred_at, outcome, changes)
+       select '${managerId}', 'animal.updated', 'animal', '${entityId}', s.at::timestamptz, 'success', '{}'
+       from unnest(array['${stamps.join("','")}']) with ordinality s(at, n)
+       order by s.n
+       returning id;`,
+    );
+    const expected = expectedOrder(ids.map((id, i) => ({ id, at: stamps[i]! })));
+
+    expect(await walk(manager, 'audit_list', { p_entity_id: entityId }, N)).toEqual(chunk(expected));
+    // Filtro de período combinado: só os 4 eventos de 01/03 em diante (o empate e o mais recente).
+    const from = '2026-03-01 10:00:00+00';
+    const inPeriod = expected.filter((id) => stamps[ids.indexOf(id)]! >= from);
+    expect(inPeriod).toHaveLength(4);
+    expect(await walk(manager, 'audit_list', { p_entity_id: entityId, p_from: from }, 4)).toEqual(chunk(inPeriod));
+  });
+});

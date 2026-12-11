@@ -179,11 +179,15 @@ describe('paginação no servidor (T12, A-10)', () => {
       .map((f) => f.id);
 
     expect(await walk(manager, 'finance_entry_list', { p_animal_id: animalId }, N)).toEqual(chunk(expected));
-    // Filtro de período combinado: de 01/03 em diante, 4 lançamentos do animal.
-    const inPeriod = expected.filter((id) => effective[ids.indexOf(id)]! >= '2026-03-01');
+    // Período combinado com fronteiras exatas: 28/02 a 01/03, inclusive nas duas pontas. Ficam de fora 02/03
+    // (depois do fim) e 27/02 e 26/02 (antes do início); entram os 3 empatados em 01/03 e o de 28/02.
+    const inPeriod = expected.filter((id) => {
+      const d = effective[ids.indexOf(id)]!;
+      return d >= '2026-02-28' && d <= '2026-03-01';
+    });
     expect(inPeriod).toHaveLength(4);
     expect(
-      await walk(manager, 'finance_entry_list', { p_animal_id: animalId, p_from: '2026-03-01', p_to: '2026-03-02' }, 4),
+      await walk(manager, 'finance_entry_list', { p_animal_id: animalId, p_from: '2026-02-28', p_to: '2026-03-01' }, 4),
     ).toEqual(chunk(inPeriod));
   });
 
@@ -199,10 +203,15 @@ describe('paginação no servidor (T12, A-10)', () => {
     const expected = expectedOrder(ids.map((id, i) => ({ id, at: stamps[i]! })));
 
     expect(await walk(manager, 'audit_list', { p_entity_id: entityId }, N)).toEqual(chunk(expected));
-    // Filtro de período combinado: só os 4 eventos de 01/03 em diante (o empate e o mais recente).
-    const from = '2026-03-01 10:00:00+00';
-    const inPeriod = expected.filter((id) => stamps[ids.indexOf(id)]! >= from);
+    // Período combinado com fronteiras exatas: início inclusivo no evento de 28/02 08:00 e fim exclusivo
+    // no evento de 02/03 08:00, que fica de fora. Entram os 3 empatados e o de 28/02.
+    const from = '2026-02-28 08:00:00+00';
+    const to = '2026-03-02 08:00:00+00';
+    const inPeriod = expected.filter((id) => {
+      const at = stamps[ids.indexOf(id)]!;
+      return at >= from && at < to;
+    });
     expect(inPeriod).toHaveLength(4);
-    expect(await walk(manager, 'audit_list', { p_entity_id: entityId, p_from: from }, 4)).toEqual(chunk(inPeriod));
+    expect(await walk(manager, 'audit_list', { p_entity_id: entityId, p_from: from, p_to: to }, 4)).toEqual(chunk(inPeriod));
   });
 });

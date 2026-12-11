@@ -276,7 +276,12 @@ Testes integrados à develop no PR #13 (merge `bfc8107`, CI aprovado). Integraç
 **Lacunas:**
 - **Paginação no servidor das outras listas:** testes de Pendências, Interesses e Auditoria em `pagination.test.ts` (docs/16, P11.4), com empate na fronteira entre páginas. O teste de Adoções efetivadas encontrou a B-27 (repetição e omissão com empate), não corrigida e com o teste pulado até a decisão.
 - **Medição em volume:** feita no isolado (docs/16, Partes 10 e 11), sem metas numéricas.
-  - Financeiro e Auditoria corrigidos: "Todo o histórico" passou de até 3,7 s para menos de 0,1 s pela API, com totais, filtros e ordem idênticos.
+  - Financeiro e Auditoria corrigidos, com totais, filtros e ordem idênticos antes e depois (docs/16, P11.3). Pela API, em mediana e máximo:
+    - Financeiro, "Todo o histórico", 1ª página: de 367 / 3.686 ms para 18 / 32 ms;
+    - Financeiro, última página: de 2.948 / 3.777 ms para 66 / 89 ms;
+    - Auditoria, 1ª página: de 572 / 979 ms para 51 / 65 ms;
+    - Auditoria, última página: de 612 / 654 ms para 134 / 266 ms.
+  - O "antes" foi medido com 50.008 lançamentos e o "depois" com 52.008; a auditoria tinha 200.046 eventos nas duas medições.
   - Abas Saúde e Histórico mantidas: na ficha com 608 eventos, a aba Saúde abre em cerca de 0,4 s no navegador de mesa e 2,6 s no celular emulado.
   - Aparelho e rede reais do piloto não medidos.
 - Backup e restauração coerentes de banco e Storage, no piloto (A-08).

@@ -708,8 +708,8 @@ Arquivo novo: `tests/integration/pagination.test.ts`.
 |---|---|---|
 | Pendências (`approval_list`) | gestor e voluntária autora veem as mesmas páginas; outro voluntário não vê nenhuma | aprovado |
 | Interesses (`adoption_request_list`) | gestor; voluntária com filtro de situação | aprovado |
-| Financeiro (`finance_entry_list`) | lançamentos de outro animal e sem animal nas mesmas datas; percurso com filtro de animal e com período combinado | aprovado |
-| Auditoria (`audit_list`) | percurso completo e com filtro de período combinado | aprovado |
+| Financeiro (`finance_entry_list`) | lançamentos de outro animal e sem animal nas mesmas datas; percurso com filtro de animal e com período combinado (as duas pontas inclusivas, com registros logo antes e logo depois) | aprovado |
+| Auditoria (`audit_list`) | percurso completo e com período combinado (início inclusivo e fim exclusivo, com um evento exatamente no instante final) | aprovado |
 | Adoções efetivadas (`adoption_list`) | nenhuma repetição ou omissão, com empate na fronteira | **falhou: B-27** |
 
 - **Teste A-10 de `finance.test.ts` (Parte 8):** continua valendo. Na mutação descrita abaixo ele não detectou o erro, porque, rodando só ele, o banco tinha apenas os lançamentos do teste e o total coincidiu. Daí o caso novo do Financeiro, com lançamentos fora do filtro.
@@ -764,7 +764,11 @@ Arquivo novo: `tests/integration/pagination.test.ts`.
 ## P11.7 Execuções
 
 - **pgTAP:** 411/411 (11 arquivos).
-- **Integração completa:** 144 aprovados e 2 pulados (o teste lento do token e o da B-27), antes do acréscimo do caso do Financeiro. Com o caso acrescentado, o arquivo de paginação deu 4 aprovados e 1 pulado. A bateria completa final está na P11.9.
+- **Integração completa:**
+  - primeira rodada, antes do caso do Financeiro: 144 aprovados e 2 pulados (o teste lento do token e o da B-27);
+  - rodada depois das correções do ciclo 1 do Codex: 143 aprovados, 2 pulados e 2 falhas fora desta mudança. Foram um tempo esgotado em 30 s (`approvals.test.ts`, concorrência de óbito e adoção) e um `fetch failed` (`storage-cleanup.test.ts`), com a CPU ocupada por outros processos;
+  - os dois arquivos, reexecutados isoladamente em seguida: 29/29. É a falha intermitente já registrada na Parte 8, com a causa ainda em aberto.
+- **Mutação do limite superior (ciclo 1), só no isolado:** sem `p_to` no Financeiro e com `<=` no lugar de `<` na Auditoria, os dois testes falham. A versão correta passa.
 - **Unidade:** 374/374.
 - **Build:** sem erros.
 - **Lint e tipos:** sem erros (4 avisos já existentes).

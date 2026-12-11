@@ -971,3 +971,68 @@ Ciclo 3: 3 apontamentos, todos pertinentes.
 ## P13.8 Revisão do Codex, ciclo 3
 
 Aprovado, sem apontamentos. O guia 08 §2.7 e o roteiro 18 §5.3 concordam com as regras geradas. A B-33 preserva a conferência do hash antes de gravar a cópia do shell. Resta conferir a hospedagem real no passo 5.3 do piloto.
+
+# Parte 14 — Passos do piloto já feitos pelo responsável e conferência local da CLI (11/12/2026)
+
+## P14.1 Feito pelo responsável, no painel (relato dele; nenhum comando remoto)
+
+Sem custo:
+- Gmail exclusivo do piloto, com verificação em duas etapas e senha de app guardada no gerenciador de senhas do navegador;
+- verificação em duas etapas no GitHub;
+- projeto Supabase `campuspet-piloto` criado no plano Free, região São Paulo, sem integração com o GitHub;
+- na criação do projeto: Data API ligada, acesso automático de novas tabelas à API desligado, RLS automático ligado;
+- passo 1.2: cadastro público desligado, só o esquema `public` exposto (o `graphql_public` foi retirado) e Realtime desligado.
+
+## P14.2 Passo 0.2: comandos da CLI conferidos localmente
+
+- **Ajuda (`--help`) da CLI 3.5.0:** `login`, `link`, `db push`, `functions deploy`, `secrets set`, `secrets list`, `db dump` e `migration list`. O dump também foi simulado com `--dry-run` no isolado. Nada foi executado contra o piloto.
+- **Achado:** sem `--remote`, `db push`, `db dump` e `migration list` atuam no banco local. O roteiro trazia `supabase db push --dry-run` e `supabase db push` sem `--remote`; seguidos ao pé da letra, agiriam no stack local da demonstração. O guia 08 §3 já trazia `--remote`.
+- **Correções no roteiro (docs/18):**
+  - 2.1–2.3: `--remote` explícito; sem `--include-seed`, `--include-all` nem `--yes`; conferência com `migration list --remote`;
+  - 3.1: uma função por vez com `--use-api`, `--no-verify-jwt` só nas três públicas, nunca `--prune`;
+  - 3.2: `secrets set` e `secrets list`;
+  - 8.1.2: três dumps (papéis, esquema e dados) e o que cada um inclui.
+- **Versão:** a CLI avisa que a 3.6.0 existe; o roteiro continua fixado na 3.5.0.
+
+## P14.3 Revisão do Codex, ciclo 1
+
+3 apontamentos, todos pertinentes e corrigidos no roteiro:
+
+| Apontamento | Correção |
+|---|---|
+| A restauração local (8.2.4) remetia aos passos 3.1–3.2, que atuam no projeto vinculado: seguida na mesma cópia, podia reconfigurar o piloto | 3.1 e 3.2 com `--remote=<ref do piloto>` explícito e conferência com `projects list`; 8.2.1–8.2.4 num stack local em pasta própria, nunca vinculada, com `--workdir` e sem `--remote`; variáveis na configuração local, nunca `secrets set` nem `functions deploy` |
+| Os dumps usavam caminhos relativos e podiam ser gravados dentro do repositório | `-f` com caminho absoluto numa pasta criptografada fora do repositório e do OneDrive (nova decisão D5) |
+| O dump exclui o histórico de migrações, mas a restauração exigia o mesmo histórico | histórico registrado em 8.1.1 (`migration list --remote`) e recomposto em 8.2.2 com `migration repair --status applied`, conferido com `migration list` |
+
+- A ajuda de `migration repair`, `projects list` e `start` foi conferida localmente.
+- A ordem de importação, o modo réplica e os erros esperados ficam marcados como **procedimento a ensaiar**; a restauração não foi executada.
+
+## P14.4 Revisão do Codex, ciclo 2
+
+2 apontamentos, pertinentes e corrigidos:
+
+| Apontamento | Correção |
+|---|---|
+| O `migration repair` da CLI 3.5.0 exige o arquivo de cada versão, mas 8.2.1 manda deixar `supabase/migrations` vazia | a pasta fica vazia na inicialização e na importação; depois da carga, copiam-se os 16 arquivos do commit do piloto, roda o `repair` local e o histórico é comparado com 8.1.1. Proibido `db reset` nesse stack |
+| Sem `APP_PUBLIC_API_URL`, a `portal-photos` do stack de restauração assinaria URLs para a porta da demonstração (54321) | `APP_PUBLIC_API_URL` com a URL da API do stack de restauração em 8.2.4, conferida com uma foto do portal |
+
+O Codex não conseguiu consultar a ajuda da CLI: a CLI tentou gravar telemetria, o que o modo somente leitura bloqueou. A conferência dele foi pelo código instalado da CLI.
+
+## P14.5 Revisão do Codex, ciclo 3 (limite atingido)
+
+- **Aprovado:** o pré-requisito do `migration repair`.
+- **Apontamento (médio), pertinente e corrigido sem nova revisão do Codex:** a URL pública do stack de restauração era definida em 8.2.4, depois do primeiro `start`, sem reiniciar os serviços.
+  - Agora todas as variáveis das funções são definidas na configuração da pasta antes do primeiro `start` (8.2.1) e só conferidas em 8.2.4.
+  - Mudanças posteriores são reaplicadas com `stop` e `start`, sem `--no-backup` e sem `db reset`.
+- **Pendente de decisão do responsável:** aceitar essa correção sem revisão do Codex (CLAUDE.md, limite de três ciclos).
+- **Não ensaiado:** a restauração completa (fase 8).
+
+## P14.6 Ciclo extra do Codex (autorizado pelo responsável, único)
+
+- **Aprovado:** a correção do ciclo 3 (variáveis antes do primeiro `start`).
+- **Apontamento (médio), pertinente e corrigido sem nova revisão:** o `config.jsonc` do projeto traz `storage.s3_protocol.enabled: false`; copiado para o stack de restauração, deixaria o rclone sem destino. Correção:
+  - 8.2.1 liga o protocolo S3 na configuração da pasta de restauração antes do primeiro `start`;
+  - 8.2.3 manda conferir que o destino do rclone é o stack local, e não o piloto.
+- **Lembrete do Codex para o ensaio da fase 8:** depois de `stop`/`start`, repetir a conferência da URL assinada, do histórico de migrações e dos hashes dos objetos.
+
+- **Aceite do responsável (11/12/2026):** aceitas as correções do ciclo 3 e do ciclo extra sem nova revisão do Codex; publicação autorizada.

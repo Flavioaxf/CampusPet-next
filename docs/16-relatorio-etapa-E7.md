@@ -1036,3 +1036,207 @@ O Codex não conseguiu consultar a ajuda da CLI: a CLI tentou gravar telemetria,
 - **Lembrete do Codex para o ensaio da fase 8:** depois de `stop`/`start`, repetir a conferência da URL assinada, do histórico de migrações e dos hashes dos objetos.
 
 - **Aceite do responsável (11/12/2026):** aceitas as correções do ciclo 3 e do ciclo extra sem nova revisão do Codex; publicação autorizada.
+
+# Parte 15 — Execução do piloto Supabase Cloud com dados sintéticos (11 e 12/12/2026)
+
+Branch `docs/e7-piloto-registro`, a partir da `develop` (`bcde769`). Roteiro seguido: docs/18. Esta parte só registra resultados; nenhuma linha de código mudou.
+
+**Condições:**
+- **Dados:** sintéticos, com **uma exceção**: uma foto com o rosto de uma pessoa real foi enviada por engano como foto de animal durante 7.7–7.10 (incidente em P15.3). Fora isso, nomes fictícios, e-mails do próprio responsável (apelidos do Gmail) e telefones inventados.
+- **Execução:** o responsável fez as operações de painel, conta, aparelho e e-mail, e digitou todos os segredos no painel ou no próprio terminal. O Claude preparou os comandos, executou os que foram autorizados e conferiu os resultados. Cada operação remota teve autorização própria, dada no chat.
+- **Segredos:** nenhum valor de segredo foi lido, impresso ou gravado pelo Claude. As saídas da CLI que mostram variáveis de conexão foram filtradas para ocultar a senha.
+- **Identificação do ambiente:** a ref do projeto e o endereço do site ficam fora deste relatório (roteiro, 1.1). Aqui aparecem como "projeto do piloto" e "subdomínio `pages.dev` do piloto".
+- **Horários:** em UTC, salvo indicação. O responsável está em UTC−3.
+- **Evidências:** capturas com rosto real ou e-mail real ficam com o responsável, fora do repositório. Este relatório registra só situações, horários e contagens.
+
+## P15.1 Fases 1 a 5 — projeto, migrações, funções, Auth e hospedagem (11/12/2026)
+
+| Passo | Resultado |
+|---|---|
+| 1.1–1.2 | Projeto Free, região São Paulo, sem integração com o GitHub. Cadastro público desligado, só `public` exposto (o `graphql_public` foi retirado) e Realtime desligado. |
+| 2.1 | `login` e `link` feitos pelo responsável, no worktree do commit do piloto. |
+| 2.2 | `db push --remote --dry-run` listou as 16 migrações da `develop`. |
+| 2.3 | `db push --remote` aplicou as 16; `migration list --remote` mostrou 16 nos dois lados. |
+| 2.4 | 3 buckets privados, 0 políticas do Storage, 0 tabelas em publicação Realtime, 0 permissões de DML para `anon` e `authenticated`, 2 segredos da instalação gerados. Funções executáveis: 4 por `anon` e 66 por `authenticated`, depois da correção abaixo. |
+| 3.1 | As 6 funções publicadas com `--use-api`. `verify_jwt` ligado em `team-admin`, `animal-photos` e `financial-attachments`, e desligado só nas três públicas. |
+| 3.2 | `APP_ALLOWED_ORIGINS` e `TEAM_ADMIN_SITE_URL` iguais à origem do site; `APP_TRUSTED_PROXY_HOPS=1` (depois trocado para 2; ver P15.3, 7.8). |
+| 3.3 | CORS: preflight das 6 funções aceito (204) da origem do site e recusado (403) de uma origem estranha e de `localhost:5173`. |
+| 4.1–4.5 | Site URL e redirecionamentos só para `/convite` e `/redefinir-senha`; JWT de 900 s; senha mínima de 10, com letras e números; hook `app_private.auth_access_token_hook` ativo e com permissões conferidas; SMTP próprio (Gmail com senha de app); limite de 20 e-mails por hora. |
+| 5.1–5.4 | Hospedagem no Cloudflare Pages, publicada com `wrangler` 4.173.1 e permissões mínimas (`account:read`, `user:read`, `pages:write`). Cabeçalhos conferidos: rotas com `no-cache`; JS e CSS imutáveis; `/assets/inexistente.js` com `no-cache`; `sw.js` e manifest revalidados; `_headers` não servido; CSP e cabeçalhos de segurança presentes; http redireciona para https (301). No Chromium do Playwright: service worker ativo, 8 arquivos guardados, sem erro de instalabilidade, recarga sem conexão funcionando e console sem erros. |
+
+**Ordem ajustada:** o painel do Auth e as funções foram configurados antes do site, e as variáveis das funções, as URLs do Auth e o SMTP depois, porque dependem da origem do site. O roteiro foi corrigido (P15.7).
+
+## P15.2 Fase 6 — primeiro gestor e dados sintéticos
+
+- **6.1:** o bootstrap respondeu `bootstrapped`. Na segunda execução, `already_bootstrapped` com `invite_sent: true`: o Auth reenviou o convite à conta ainda pendente e invalidou o link anterior. O roteiro esperava que a repetição não reenviasse nada (achado em P15.6).
+- **6.2:** o gestor definiu a senha e entrou.
+  - **Primeira tentativa de recuperação de senha:** falhou, porque a chave publicável do build tinha `<` e `>` em volta e um ponto no fim, copiados da instrução. O Auth recusava com 401, e a tela mostrava sucesso mesmo assim (achado em P15.6).
+  - **Correção:** novo build, inspecionado contra a API com a chave exata e um controle negativo, e nova publicação, com autorização. Depois disso, a recuperação funcionou.
+- **6.3:** identidade "Abrigo Piloto (fictício)", fuso de São Paulo, portal desligado. Categorias de despesa: Alimentação e Veterinário. Categorias de doação: Ração e Roupa.
+- **6.4:** 3 contas (gestor e 2 voluntários convidados por e-mail), 5 animais com 6 fotos, 3 eventos de saúde, 1 publicação, 4 lançamentos com 2 comprovantes e 1 proposta de voluntário aprovada pelo gestor. Sem ficha pesada, conforme a decisão D2 (a).
+
+## P15.3 Fase 7 — testes de aceite
+
+| Passo | Resultado | Evidência registrada |
+|---|---|---|
+| 7.1 Convite e recuperação por SMTP real | **Aprovado.** Convite e recuperação chegaram e funcionaram uma vez cada; o link já usado foi recusado nos dois fluxos. A recuperação para um endereço inexistente mostrou a mesma mensagem genérica, e nenhum e-mail chegou a esse endereço, conferido pelo responsável na caixa do Gmail. | relato e capturas do responsável |
+| 7.2 Conta desativada | **Aprovado.** O voluntário desativado durante o uso perdeu a sessão em cerca de 1 minuto; o novo login foi recusado com a mensagem genérica; a reativação restaurou o acesso. | relato e captura do responsável |
+| 7.3 Expiração do token | **Parcial no piloto, aceito pelo responsável (12/12/2026).** JWT de 900 s conferido no painel (4.2); o 7.2 mostra a renovação bloqueada. A expiração natural de ponta a ponta foi testada só no isolado (`token-expiry.test.ts`, teste lento de 10/12/2026). | configuração e 7.2 |
+| 7.4 Realtime | **Aprovado** (11/12, 23:51–23:52). WebSocket encerrado (1006); a tentativa de upgrade por HTTP recebeu 403 "Realtime was disabled for this tenant". A autorização era de uma tentativa; foram feitas duas (WebSocket e HTTP), o que foi informado ao responsável. | status das respostas |
+| 7.5 Portal ligado | **Aprovado.** Ligado só depois de 7.1–7.4, da parte negativa de 7.6 e de 7.8; seções Sobre, Vitrine e Formulário; o horário ficou na Auditoria. | Auditoria do piloto |
+| 7.6 Acessos negados | **Aprovado** (11/12, 23:54–23:55), como anônimo. Raiz REST 401; esquemas internos 406; GraphQL 406; cadastro 422; listagem do Storage vazia, download `NoSuchKey`, envio recusado pela RLS; funções que exigem sessão: sem credencial 401, e com a chave publicável no lugar da sessão 403 (recusa do banco); RPCs: 75 de 78 recusadas (42501 ou `portal_unavailable`); as outras 3, de limite e recepção pública (`portal_rate_hit`, `portal_asset_rate_hit`, `portal_interest_receive`), não foram chamadas, para não gravar contadores nem pedidos antes do 7.8. Das liberadas ao visitante, `portal_config` devolve só `portal_enabled: false`. Voluntário, por URL direta: sem acesso a Equipe, Auditoria, Configurações e Relatórios. | tabela de status (anônimo) e relato do responsável (voluntário) |
+| 7.7 Fotos e despublicação | **Aprovado.** URLs assinadas no endereço HTTPS do projeto, válidas por 300 s; resposta da `portal-photos` com `no-store`; nenhum recurso HTTP nem aviso de conteúdo misto. Depois de despublicar a Patinha (12/12, 01:19): fotos vazias, `portal_animal_get` com 404 e vitrine vazia. | respostas, com os tokens cortados |
+| 7.8 Limites públicos | **Reprovado com `APP_TRUSTED_PROXY_HOPS=1` e aprovado com 2** (12/12, 00:21–00:25). Com 1, nenhum limite chegou a 429: o banco registrou 6 origens diferentes vindas do mesmo computador, porque a última entrada do `X-Forwarded-For` no Cloud é um proxy interno que se reveza. Com 2: formulário 10 × 404 e depois 429; `X-Forwarded-For` forjado continuou com 429; fotos 120 × 200 e depois 429; logotipo 60 × 404 e depois 429. Pela rede B, nenhum 429 (formulário 404, fotos 200, logotipo 404). 7.8.6: nenhum aviso `origin unavailable` nos logs de `portal-photos` e `institution-brand`. | respostas e contagens por origem |
+| 7.9 Reenvio com troca de rede | **Aprovado** (12/12, 01:04 e 01:08). Rede A: 200, recebido. Rede B, mesma chave e mesmo conteúdo: 200, sem duplicar. Rede B, mesma chave com conteúdo diferente: 409 `request_conflict`. O responsável confirmou exatamente um pedido ("Visitante Sintético 7.9"). | respostas e contagem |
+| 7.10 Portal pelas duas redes | **Aprovado** pelo relato do responsável: portal aberto pelo Wi-Fi do computador e pelo 5G do Android. | captura sem dados pessoais |
+| 7.11 Comprovante | **Aprovado.** O gestor e o autor abrem o comprovante; o outro voluntário não vê o lançamento nem o comprovante. | relato do responsável |
+| 7.12 Android | **Aprovado.** App instalado e aberto; aberto sem conexão, mostra o aviso "Sem conexão" e nenhum dado; com o app aberto e a conexão perdida, os dados já na tela continuam com a faixa de aviso. TalkBack: o responsável relatou que cada passo foi anunciado e que a confirmação foi lida depois do envio de um evento de saúde, de um lançamento financeiro e do formulário de interesse. | relato do responsável; vídeo e capturas com ele |
+| 7.13 Medição no celular | **Parcial**, carga mínima, Samsung A54. Medido quadro a quadro em gravação de tela, do toque no ícone até a Visão geral com os números: **1,45 s no Wi-Fi** (12/12, 01:09, UTC−3) e **2,80 s nos dados móveis** (01:11, UTC−3). Nos dados móveis, a diferença está quase toda na tela de abertura (cerca de 1,7 s contra 0,75 s); a causa não foi investigada. Ficha, Saúde, Histórico, Financeiro e portal: cerca de 1 s cada, pela percepção do responsável, sem cronômetro. A medição em volume (listas, ficha pesada e relatórios) continua pendente, porque o piloto usou só a carga mínima (D2 a). | tempos, aparelho, rede e horário |
+
+**Incidente — foto com rosto real (7.7–7.10):** uma foto com o rosto de uma pessoa real foi usada como foto da Patinha e chegou à vitrine pública. Providências: despublicação (01:19, o que também serviu de evidência do 7.7), troca por foto de animal e nova publicação. O sistema não tem como retirar uma foto interna (B-36), e apagar o arquivo pelo SQL ou pelo painel violaria as restrições do projeto (mutação fora das funções auditadas). Por isso, a foto continua no Storage do projeto do piloto, visível só para a equipe, e entrou no pacote de backup (P15.4). As cópias abertas no computador (dump, cópia do Storage, stack restaurado e arquivos de conferência) foram apagadas. **Destino pendente de decisão do responsável:** excluir o projeto do piloto e o pacote de backup elimina as cópias restantes (P15.10).
+
+**Pedidos de interesse:** além do pedido do 7.9, o responsável enviou 3 pelo portal durante 7.10 e 7.12 (o último no teste do TalkBack, só com telefone). Os 4 aparecem uma vez cada, com conteúdos diferentes; não houve duplicação.
+
+## P15.4 Fase 8 — backup e restauração (12/12/2026)
+
+**Decisões do responsável (12/12/2026):**
+- **D5:** backup numa pasta fora do repositório e do OneDrive, com acesso restrito à conta do responsável, ao sistema e aos administradores. Depois, compactado com 7-Zip (AES-256, nomes também criptografados), com senha só do responsável. O roteiro registrava que ele preferia não instalar programas; ele decidiu instalar o 7-Zip e o rclone.
+- **D3:** rclone 1.76.1 pelo protocolo S3 do Storage, com uma chave S3 temporária criada pelo responsável e usada só no terminal dele.
+
+**8.1 Backup:**
+
+| Passo | Resultado |
+|---|---|
+| 8.1.1 Corte | Portal desligado às 14:55; contas de voluntário e celular desconectados, só o gestor no computador; nenhuma outra sessão com transação aberta (`pg_stat_activity`); migrações 16/16 iguais; commit `bcde769`. Contagens de referência: 26 tabelas do `app_private`, 3 contas em `auth.users` e 8 objetos (6 em `animal-photos`, 2 em `financial-attachments`; `institution-brand` vazio). |
+| 8.1.2 Dump | Os três `--dry-run` conferiram com o roteiro. A primeira execução falhou antes de ler o banco, porque o Docker Desktop estava fechado (a CLI roda o `pg_dump` em contêiner); os arquivos vazios foram apagados. A segunda gravou `roles.sql` (414 bytes, sem senhas), `schema.sql` (342 KB) e `data.sql` (61 KB) às 15:10, com SHA-256 registrado. As linhas de cada tabela no `data.sql` batem com as contagens. Aviso do `pg_dump`: referência circular de chave estrangeira em `health_events`, tratada pela carga em modo réplica. |
+| 8.1.3 Storage | Cópia dos 3 buckets: 6 fotos (655.723 bytes) e 2 comprovantes (2.166.786 bytes), iguais ao `rclone size` do piloto. Os 8 caminhos batem com `storage.objects` do dump nos dois sentidos, e cada tamanho bate com o metadado. Manifesto SHA-256 por arquivo. |
+| 8.1.4 Fim do corte | Contagens repetidas idênticas às de 8.1.1; hashes do dump e do Storage reconferidos; portal religado às 15:21. Pacote 7-Zip testado pelo responsável ("Everything is Ok", 15 arquivos, 8 pastas) e hash do pacote registrado. |
+
+**8.2 Restauração** num stack local exclusivo (D4), numa pasta fora do repositório, sem vínculo com projeto remoto, nas portas 56320–56329 e com o protocolo S3 ligado. As variáveis das funções foram definidas antes do primeiro `start`.
+
+| Passo | Resultado |
+|---|---|
+| 8.2.1 | Stack vazio, sem migrações aplicadas; nenhum comando com `--remote`. |
+| 8.2.2 | Papéis, schema e dados importados sem erros, depois dos passos manuais de P15.5. As 29 contagens (tabelas, contas e buckets) batem com as do piloto. Os 16 arquivos de migração copiados do commit `bcde769`, `migration repair --status applied` local e `migration list` igual ao do piloto. |
+| 8.2.3 | Os 8 arquivos enviados ao S3 local, depois de conferido que o destino era o stack local. Baixados de volta, os 8 hashes batem com o manifesto. Os identificadores dos objetos foram mantidos, sem registros duplicados. |
+| 8.2.4 | As funções respondem no stack restaurado. App gerado numa pasta à parte, apontando só para o stack local, sem referência ao piloto (o `dist/` publicado não foi tocado). Com o portal ligado no app local, a `portal-photos` emitiu uma URL assinada com a base do stack restaurado (`127.0.0.1:56321`), válida por 300 s, e a foto entregue tem o mesmo hash do manifesto. |
+| 8.2.5 | Contagens e hashes conferidos (acima); 0 políticas para clientes nos buckets restaurados. |
+| 8.2.6 | **Aprovado** pelo responsável no app local: login de gestor e voluntários com as senhas originais; a ficha da Patinha com as 2 fotos; o gestor baixou o comprovante; o voluntário que não é autor não vê o lançamento nem o comprovante, e o autor vê o próprio lançamento. |
+| 8.2.7 | Cerca de 1 h do início do corte à conferência prática, incluindo os recomeços do stack. Perdas: nenhum dado do domínio, conta ou arquivo. Ficaram de fora as sessões abertas (é preciso entrar de novo). Cada arquivo ganhou uma versão nova no Storage, o que é esperado no envio. |
+
+**Limpeza (autorizada pelo responsável):** os dumps e a cópia aberta do Storage foram apagados depois do teste do pacote; ficaram só o pacote criptografado, os manifestos e as contagens. O stack de restauração e a pasta dele foram apagados, contêineres e volumes incluídos. A demonstração e o isolado continuaram intactos (guarda: 9 animais, 3 contas, 16 objetos, 9 lançamentos). A chave S3 temporária foi apagada pelo responsável em 12/12/2026.
+
+**Dado pessoal no backup:** a foto com rosto real do incidente de P15.3 também está no pacote, protegida pela senha. O backup foi feito com a etapa em claro de D5, sem considerar o incidente; pelo critério corrigido no roteiro (D5), um backup com dado pessoal real, mesmo acidental, deve ser gravado direto em volume criptografado. Desvio registrado. Os arquivos abertos foram apagados depois do pacote testado, conferido pela listagem da pasta. Enquanto o pacote existir, ele guarda um dado pessoal; o destino dele está pendente (P15.10).
+
+## P15.5 Passos manuais descobertos na restauração
+
+O roteiro marcava a ordem de importação como procedimento a ensaiar. O ensaio mostrou quatro passos que não estavam escritos:
+
+1. **Permissão do dono das funções:** o dump de papéis cria o `app_api_owner`, mas não leva o `grant app_api_owner to postgres` (a CLI descarta concessões de pertencimento). Sem ele, 165 comandos do schema falharam com "must be able to SET ROLE". O stack, ainda vazio, foi recriado.
+2. **Ordem das permissões do schema:** o dump concede `usage, create` no `app_private` e no `public` ao `app_api_owner` só no fim, mas transfere a posse das funções antes. Antes do `schema.sql`, é preciso criar o `app_private` e conceder essas permissões, como faz a migração da fundação. O stack foi recriado de novo, ainda vazio.
+3. **Carga dos dados:** o `data.sql` começa com `SET session_replication_role = replica`, que o `postgres` local não pode definir. A carga foi feita com o superusuário local `supabase_admin`, só no stack de restauração.
+4. **Envio ao Storage:** como os metadados já vêm do dump, o rclone considerava os arquivos presentes e só tentava ajustar a data (404). O envio exigiu `--ignore-times --no-update-modtime`. Cada objeto ganhou uma versão nova, com o mesmo identificador.
+
+## P15.6 Achados
+
+**Configuração e plataforma (corrigidos durante o piloto):**
+- **Função `public.rls_auto_enable()`:** criada pela opção de RLS automático do painel, ficava executável por `anon` e `authenticated`. Revogada pelo responsável depois de ensaio no isolado (o gatilho continua ligando a RLS). O guia passa a pedir essa revogação.
+- **`APP_TRUSTED_PROXY_HOPS` no Cloud:** precisa ser 2, e não 1. Corrigido no piloto (7.8) e nos documentos 08 e 18.
+
+**Falhas de produto, sem correção nesta etapa** (registradas para decisão; nenhuma expõe dados):
+- **Recuperação de senha mostra sucesso em qualquer erro diferente de 429.** Isso escondeu o 401 da chave malformada (6.2). Registro: B-37.
+- **O build aceita uma chave publicável com formato inválido** e só falha em uso. Registro: B-38.
+- **`/convite` diz "inválido ou expirou" também para o link já usado** com a conta confirmada. Registro: B-39.
+- **A repetição do bootstrap antes do aceite reenvia o convite** e invalida o link anterior; a saída informa `invite_sent: true`. Registro: B-40.
+
+**Observações, sem falha:**
+- Com o portal desligado, a `portal-photos` responde 200 com fotos vazias, por desenho (`portal_photo_paths` não devolve nada). O roteiro esperava "recurso indisponível" e foi corrigido.
+- As funções com `verify_jwt` aceitam a chave publicável no gateway; a recusa vem do banco (403). A barreira efetiva é o banco, como no desenho de 05.
+- As imagens servidas pelas URLs assinadas não trazem `Cache-Control`; a resposta da `portal-photos` traz `no-store`.
+- O `pages.dev` não envia HSTS.
+- Os e-mails do Auth saem em inglês (modelos padrão), e o login por link mágico está ligado no projeto.
+- O diretório `.wrangler/`, criado pelo deploy, não está no `.gitignore`. Foi apagado.
+- O navegador embutido do Claude não registra service worker; o teste da PWA usou o Playwright.
+
+**Pedidos do responsável durante o piloto:** B-34 (categoria na doação em dinheiro), B-35 (revisão de interface, incluindo o botão "Ver o portal" com o portal desligado), B-36 (retirada auditada de foto) e B-41 (manual de instalação para leigos e, depois, um script de instalação). Ver o registro de continuidade.
+
+## P15.7 Correções nos documentos
+
+- **Guia 08:**
+  - §2.5: `APP_TRUSTED_PROXY_HOPS` = 2 no Supabase Cloud, com o motivo;
+  - §3: revogação do `rls_auto_enable`, ordem dos passos e referência ao resultado do piloto;
+  - §7: procedimento de backup e restauração com os comandos ensaiados.
+- **Roteiro 18:**
+  - situação do documento e ordem usada no piloto;
+  - D3 e D5 decididos;
+  - 2.4: revogação do `rls_auto_enable`;
+  - 3.2 com `APP_TRUSTED_PROXY_HOPS=2`;
+  - 6.1: o reenvio do convite na repetição;
+  - 5.1a: a chave exata testada contra a API;
+  - 7.8.4: fotos respondem 200 vazio com o portal desligado;
+  - 8.1.2: Docker aberto;
+  - 8.2.2 e 8.2.3: os passos manuais de P15.5;
+  - seção 3: resultado do piloto.
+- **Guia 08, §4:** reenvio do convite na repetição do bootstrap; **§9:** situação atualizada.
+- **Registro de continuidade:** A-08 parcial, A-09 resolvida, B-19 e C-12 com o resultado do piloto, B-37 a B-41 novas.
+- **Matriz 17:** evidências do piloto em T01, T05, T09, T10, T11 e T12; regra de verificação manual registrada acrescentada a §1 (P15.8); T01, T05 e T11 cobertos.
+
+## P15.8 Situação dos critérios
+
+A matriz (docs/17, §1) definia "coberto" como todos os cenários com teste automatizado aprovado; por essa regra, nenhum critério mudaria, porque as lacunas fechadas no piloto foram verificadas manualmente. **Decisão do responsável (12/12/2026):** aceitar como cobertura a verificação manual registrada no piloto quando o cenário não pode ser automatizado sem credenciais pessoais ou ambiente real; ele não quer fornecer dados de e-mail para automatizar o T01. A regra foi acrescentada a §1.
+
+| Critério | Regra anterior | Com a regra de 12/12/2026 | Motivo |
+|---|---|---|---|
+| T01 | parcial | coberto | a lacuna era o SMTP real, verificado em 7.1. A expiração natural conta pelo teste automatizado do isolado; o 7.3, confirmação adicional no Cloud, ficou parcial e foi aceito assim pelo responsável, sem entrar na cobertura |
+| T05 | parcial | coberto | 7.8 e 7.9 aprovados no proxy real, com troca de rede |
+| T09 | coberto | coberto | confirmado em 7.5 e 7.7 |
+| T10 | parcial | parcial | confirmado em 7.6; a anonimização continua adiada |
+| T11 | parcial | coberto | a confirmação falada do TalkBack, única pendência, foi relatada em 7.12 |
+| T12 | parcial | parcial | backup e restauração aprovados; medição no aparelho só com carga mínima; volume pendente |
+| T13 | parcial | parcial | sem mudança |
+
+Antes: 7 cobertos e 6 parciais. Agora: 10 cobertos (T01–T09 e T11) e 3 parciais (T10, T12 e T13).
+
+## P15.9 Não verificado e limitações
+
+- Medição em volume no aparelho real (T12), por falta de semente sintética remota (D2 a).
+- Expiração natural do token no Cloud (7.3).
+- Outros navegadores além do Chrome (Android) e do Chromium (Playwright) e da conferência do responsável no navegador do computador.
+- Limpeza de órfãos no piloto (8.3, opcional): não executada.
+- Atualização do app já instalado: o PWA mostrou "Nova versão disponível" depois da republicação, mas o fluxo não foi testado como passo de aceite.
+- A restauração foi ensaiada uma vez, em stack local. Não houve restauração num segundo projeto Cloud (D4 b).
+
+## P15.10 Pendências para o responsável
+
+- `npx wrangler@4.173.1 logout`, se não houver nova publicação.
+- Decidir o destino do projeto do piloto e do pacote de backup (roteiro, 9.2). Os dois guardam a foto com rosto real do incidente de P15.3; excluí-los é a única forma de eliminá-la, porque não há retirada de foto no sistema (B-36).
+- Decidir sobre B-37 a B-40.
+
+## P15.11 Revisão do Codex (adversarial-review), 3 de 3 ciclos
+
+| Ciclo | Apontamento | Tratamento |
+|---|---|---|
+| 1 | (médio) T01, T05 e T11 marcados como "coberto" contradizem a definição da matriz (§1 exige teste automatizado), porque as lacunas foram fechadas por verificação manual | Pertinente. Os três ficaram parciais pela regra de §1, com a lacuna marcada como verificada manualmente; a mudança da regra virou proposta ao responsável (P15.8) |
+| 2 | (médio) O guia 08 ainda dizia que o hook do piloto não tinha sido habilitado | Pertinente. Corrigidos o §2 (hook), o §4 (bootstrap remoto executado) e a linha da versão |
+| 3 | (médio) A tabela de fechamento do roteiro (seção 3) dava a entender que 7.13 fecharia o T12, embora o piloto tenha usado só a carga mínima | Pertinente. A linha do T12 agora diz que 8.1 e 8.2 foram aprovados e que o 7.13 com carga mínima não fecha o critério. **Correção sem revisão do Codex** (limite de três ciclos atingido) |
+
+O Codex não encontrou ref do projeto nem valor de segredo no diff. Nenhum apontamento foi descartado.
+
+**Ciclos extras (4 a 8), autorizados pelo responsável em 12/12/2026** para deixar a documentação rígida e bem estruturada:
+
+| Ciclo | Apontamento | Tratamento |
+|---|---|---|
+| 4 | (alto) O relatório dizia "só dados sintéticos", mas a foto com rosto real está no projeto e no backup | Pertinente. Exceção declarada nas condições e incidente descrito em P15.3, com providências e cópias restantes |
+| 5 | (médio) O guia 08 §1 afirmava que o piloto usa dados exclusivamente sintéticos | Pertinente. A regra foi separada do incidente no guia e no roteiro |
+| 6 | (médio) Os dumps ficam em claro até a compactação, sem rotina para interrupção | Pertinente. Rotina de falha e volume criptografado (roteiro D5; guia §7.1) |
+| 7 | (alto) O critério do volume criptografado dependia do rótulo "dados reais", e não do conteúdo; (médio) 8.1.2 e 8.1.3 chamavam de criptografados arquivos ainda em claro | Pertinentes. Critério pelo conteúdo (qualquer dado pessoal real, mesmo acidental), desvio do piloto registrado e critérios de 8.1.2 e 8.1.3 corrigidos |
+| 8 | (alto) A foto com dado pessoal continua no projeto e no pacote, e a decisão de eliminá-las está pendente | Pertinente, mas não é defeito do documento: depende da decisão do responsável (P15.10). Ciclos encerrados aqui; as correções do ciclo 7 foram revisadas no ciclo 8 sem novo apontamento sobre elas |
+
+**Revisão da regra de cobertura (P15.8), 4 ciclos, depois da decisão do responsável de 12/12/2026:**
+
+| Ciclo | Apontamento | Tratamento |
+|---|---|---|
+| 1 | (médio) O bloco de pendências da matriz ainda listava como dependências do piloto itens já encerrados; (médio) a regra não exigia aprovação por cenário | Pertinentes. Pendências atualizadas para 12/12/2026, com o bloco anterior rotulado como histórico; regra por cenário em §1, com as linhas "manual, piloto" nas evidências de T01, T05 e T11 |
+| 2 | (médio) T01 coberto com o 7.3 parcial no Cloud | Esclarecido: o cenário de expiração conta pelo teste automatizado aprovado (§1); o 7.3 é confirmação adicional, aceita como parcial, fora da cobertura. Texto explícito na matriz e em P15.8 |
+| 3 | (médio) A seção 3 do roteiro ainda fechava o T01 com 7.1–7.4 | Pertinente. T01 fecha com 7.1, 7.2 e 7.4 |
+| 4 | Nenhum | Aprovado, sem apontamentos materiais |

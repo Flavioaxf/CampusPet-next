@@ -1,6 +1,6 @@
 # Guia de Instalação e Operação
 
-**Versão:** 0.3 — procedimento proposto, ainda não executado  
+**Versão:** 0.3 — procedimento local verificado nas etapas; instalação Cloud executada no piloto sintético de 11 e 12/12/2026 (§3; docs/16, Parte 15)  
 **Marco:** 20/12/2026 (sujeito à confirmação da professora)  
 **Referências:** [Arquitetura e segurança](05-arquitetura-e-seguranca.md), [Plano de implementação](07-plano-de-implementacao.md).
 
@@ -8,7 +8,7 @@ Este guia destina-se ao mantenedor técnico. Não é uma instrução de produç�
 
 ## 1. Pré-requisitos e ambientes
 
-Git, Node.js e gerenciador de pacotes fixados em E0/E1; Supabase CLI compatível com a versão registrada, Docker em execução e acesso autorizado ao repositório privado. Para piloto Cloud: projeto Supabase dedicado, hospedagem HTTPS, SMTP e acesso administrativo. Separar ambiente local, piloto e produção; nunca compartilhar segredos ou dados reais entre eles. Desenvolvimento, teste e piloto usam credenciais válidas exclusivas de cada ambiente, isolado da produção e com dados exclusivamente sintéticos. URL do projeto e chave publicável são configuração do cliente e podem ir para o bundle (§2). Segredos de CLI, banco, SMTP, HMAC e chaves administrativas (`secret`/`service_role`) ficam em armazenamento seguro fora do repositório, nunca são versionados nem expostos, e cada operação remota depende de autorização explícita do responsável pelo projeto (07 §3).
+Git, Node.js e gerenciador de pacotes fixados em E0/E1; Supabase CLI compatível com a versão registrada, Docker em execução e acesso autorizado ao repositório privado. Para piloto Cloud: projeto Supabase dedicado, hospedagem HTTPS, SMTP e acesso administrativo. Separar ambiente local, piloto e produção; nunca compartilhar segredos ou dados reais entre eles. Regra: desenvolvimento, teste e piloto usam credenciais válidas exclusivas de cada ambiente, isolado da produção, e devem usar dados exclusivamente sintéticos. No piloto de 11 e 12/12/2026 houve uma exceção por engano, uma foto com rosto real (docs/16, P15.3); conferir cada arquivo antes do envio. URL do projeto e chave publicável são configuração do cliente e podem ir para o bundle (§2). Segredos de CLI, banco, SMTP, HMAC e chaves administrativas (`secret`/`service_role`) ficam em armazenamento seguro fora do repositório, nunca são versionados nem expostos, e cada operação remota depende de autorização explícita do responsável pelo projeto (07 §3).
 
 ## 2. Configuração local
 
@@ -42,7 +42,7 @@ Verificados em 04/12/2026 numa estação Windows 11 (Git Bash/PowerShell) com No
 
 E-mails locais (convite e recuperação) são capturados pelo Mailpit em `http://127.0.0.1:54324`. O Studio local fica em `http://127.0.0.1:54323`. Os testes de banco, integração e E2E criam usuários sintéticos com senhas aleatórias mantidas só em memória.
 
-O controle de acesso depende do *Custom Access Token Hook* `app_private.auth_access_token_hook`, ativado em `supabase/config.jsonc` (`auth.hook.custom_access_token`): sem ele, contas desativadas ou sem perfil voltariam a obter sessão. Alterar `config.jsonc` exige `npx supabase stop` e novo `start`. No piloto Cloud, o hook deverá ser habilitado nas configurações de Auth do projeto (Auth Hooks → Postgres function) antes de liberar acesso; esse passo ainda não foi executado (07 §3).
+O controle de acesso depende do *Custom Access Token Hook* `app_private.auth_access_token_hook`, ativado em `supabase/config.jsonc` (`auth.hook.custom_access_token`): sem ele, contas desativadas ou sem perfil voltariam a obter sessão. Alterar `config.jsonc` exige `npx supabase stop` e novo `start`. No piloto Cloud, o hook deverá ser habilitado nas configurações de Auth do projeto (Auth Hooks → Postgres function) antes de liberar acesso. No piloto, o hook foi habilitado e as permissões conferidas antes de qualquer conta (11/12/2026; docs/16, P15.1), e o bloqueio da conta desativada foi verificado (P15.3, 7.2). Em cada nova instalação, o passo continua obrigatório.
 
 ### Variáveis de ambiente
 
@@ -93,7 +93,7 @@ Verificados em 05/12/2026 no mesmo ambiente de §2.1, somente no stack local.
 - O bucket privado `institution-brand` (5 MB, JPEG/PNG) não tem política para clientes, como os demais. Objetos novos de fotos e logotipo são gravados com `cache-control: max-age=0`.
 - Variáveis das funções (opcionais no stack local):
   - `APP_PUBLIC_API_URL`: base pública usada para reescrever as URLs assinadas. Padrão local: `http://127.0.0.1:54321`, quando a função enxerga o gateway interno `kong`.
-  - `APP_TRUSTED_PROXY_HOPS` (1–5, padrão 1): quantos proxies confiáveis acrescentam entradas ao fim de `X-Forwarded-For`. A origem do rate limit é a entrada nessa posição, contada do fim; as entradas iniciais podem ser forjadas pelo cliente. Conferir no piloto Cloud antes de liberar o portal (A-08).
+  - `APP_TRUSTED_PROXY_HOPS` (1–5, padrão 1): quantos proxies confiáveis acrescentam entradas ao fim de `X-Forwarded-For`. A origem do rate limit é a entrada nessa posição, contada do fim; as entradas iniciais podem ser forjadas pelo cliente. **No Supabase Cloud, usar 2** (conferido no piloto em 12/12/2026): a última entrada é um proxy interno da plataforma, que se reveza; com 1, a mesma pessoa aparecia como várias origens e o limite por origem não funcionava (docs/16, P15.3, 7.8). Conferir de novo se a hospedagem ou a plataforma mudar, antes de liberar o portal.
   - `APP_ALLOWED_ORIGINS`: a mesma allowlist de CORS das demais funções.
 - Rate limit persistente do formulário: 10 tentativas por origem e 300 por instalação a cada 600 s (`app_private.public_rate_limit_rules`). Toda tentativa conta, inclusive inválida ou com honeypot. O segredo HMAC que pseudonimiza a origem é gerado pela migração e muda a cada `db reset`. Para ajustar os limites no stack local:
 
@@ -223,7 +223,15 @@ Na E6, o build e a prévia foram executados com `npx vite build --outDir <pasta>
 
 ## 3. Implantação piloto Supabase Cloud
 
-Roteiro detalhado, com o que o responsável precisa providenciar, quem executa cada passo, resultado esperado e evidência: [docs/18](18-roteiro-piloto.md). Ele foi elaborado em 11/12/2026 e **não foi executado**.
+Roteiro detalhado, com o que o responsável precisa providenciar, quem executa cada passo, resultado esperado e evidência: [docs/18](18-roteiro-piloto.md). **Executado em 11 e 12/12/2026**, com dados sintéticos, no plano Free, região São Paulo, com hospedagem no Cloudflare Pages; resultados e desvios em docs/16, Parte 15.
+
+**Lições do piloto que valem para qualquer instalação:**
+- **RLS automático do painel:** a opção cria a função `public.rls_auto_enable()`, executável por `anon` e `authenticated`. Depois das migrações, revogar: `revoke execute on function public.rls_auto_enable() from public, anon, authenticated;` (o gatilho continua ligando a RLS) e conferir que `anon` executa só as 4 funções públicas.
+- **Ordem:** projeto, migrações, painel do Auth (JWT, senha, hook) e funções antes do site; as variáveis das funções, as URLs do Auth e o SMTP depois, porque dependem da origem do site.
+- **`APP_TRUSTED_PROXY_HOPS=2`** no Cloud (§2.5).
+- **Chave publicável:** colar exatamente o valor do painel, sem `<`, `>` nem pontuação, e conferir a chave do `dist/` contra a API antes de publicar (roteiro, 5.1a).
+- **Segredos no terminal:** digitar a chave só quando o terminal pedir, nunca dentro do comando, para que ela não vá para o histórico.
+- **SMTP:** usar a senha de app do provedor, que é diferente da senha do banco.
 
 1. Criar projeto próprio, sem reutilizar instalação de outra organização. Registrar ref e região em configuração administrativa não pública. Conferir limites do plano.
 2. Com autorização explícita, autenticar a CLI (`supabase login`), vincular ao projeto piloto (`supabase link --project-ref <ref-do-piloto>`), verificar ref ativa e migrations; revisar SQL e backup. Usar `supabase db push --remote --dry-run` e `supabase db push --remote` se suportados pela versão fixada; conferir `--help` antes de executar. Não enviar seed fictícia para produção. Nunca usar `db reset --remote`.
@@ -240,9 +248,9 @@ Procedimento a implementar em E1: administrador de infraestrutura autorizado cri
 npm run admin:bootstrap -- --local --email gestor@exemplo.test --name "Gestor Exemplo"
 ```
 
-- `--local` lê a URL e a chave `service_role` de `npx supabase status -o env` e só aceita `127.0.0.1`/`localhost`. A chave nunca é impressa. Em ambiente autorizado (piloto), definir `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` e `SITE_URL` no ambiente do operador, fora do repositório, e omitir `--local`; **esse uso remoto ainda não foi executado** e depende de autorização (07 §3).
+- `--local` lê a URL e a chave `service_role` de `npx supabase status -o env` e só aceita `127.0.0.1`/`localhost`. A chave nunca é impressa. Em ambiente autorizado (piloto), definir `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` e `SITE_URL` no ambiente do operador, fora do repositório, e omitir `--local`. Esse uso remoto depende de autorização (07 §3); foi executado no piloto em 11/12/2026, com uma chave de servidor temporária digitada pelo responsável e apagada depois (docs/16, P15.2).
 - Fluxo: (1) `admin_bootstrap_status` verifica se a instalação está aberta, sem criar contas se não estiver; (2) convite pela Admin API do Auth com redirecionamento para `/convite` (nenhuma senha fixa); (3) `admin_bootstrap_first_manager` cria o perfil de gestor ativo sob o lock de `admin_control` e registra auditoria.
-- Resultado esperado: JSON com `status: "bootstrapped"` e e-mail de convite. Repetir para o mesmo e-mail retorna `already_bootstrapped` (idempotente; o Auth reenvia o convite se a senha ainda não foi definida). Com a instalação já inicializada, outro e-mail é recusado sem criar conta.
+- Resultado esperado: JSON com `status: "bootstrapped"` e e-mail de convite. Repetir para o mesmo e-mail retorna `already_bootstrapped` (idempotente; o Auth reenvia o convite se a senha ainda não foi definida, com `invite_sent: true`, e o link anterior deixa de valer; observado no piloto, B-40). Com a instalação já inicializada, outro e-mail é recusado sem criar conta.
 - Reconciliação: se o Auth criar a conta e o perfil falhar, a conta fica sem acesso; repetir o mesmo comando localiza a conta pelo e-mail e conclui o bootstrap.
 - Permissões: as RPCs administrativas só são executáveis por `service_role`; `anon` e `authenticated` não têm acesso (verificado por pgTAP e integração). Após sucesso, validar login, gestão de equipe e proteção do último gestor. Recuperação extraordinária de gestor exige autorização e procedimento de infraestrutura documentado, não elevação via frontend.
 
@@ -290,7 +298,30 @@ Gestor acessa ação restrita para registros encerrados, sujeita à política in
 
 ## 7. Atualizações, backup e restauração
 
-Antes de atualização, registrar versão do app, migrations, configuração e momento de corte; criar backup consistente e criptografado do banco (inclusive dados de Auth conforme recursos da plataforma) e cópia dos bytes de Storage, não só metadados. Preservar configurações/segredos separadamente com acesso restrito. Definir periodicidade, retenção e responsáveis com a instituição; não presumir que o plano gratuito oferece todas as opções de backup. Validar integridade e restaurar em ambiente isolado antes de aplicar migrations revisadas no piloto/produção. Verificar contagem de registros, vínculos de objetos, RLS, gestor, Auth, funções, login e operação de domínio; não reusar segredos de produção no teste. Registrar tempo, perdas e procedimento de recuperação. Atualização falha exige plano de restauração ou migração corretiva, nunca reset remoto. E7 deve testar restauração de dados sintéticos e registrar comandos reais; antes de uso real validar política institucional completa.
+Antes de atualização, registrar versão do app, migrations, configuração e momento de corte; criar backup consistente e criptografado do banco (inclusive dados de Auth conforme recursos da plataforma) e cópia dos bytes de Storage, não só metadados. Preservar configurações/segredos separadamente com acesso restrito. Definir periodicidade, retenção e responsáveis com a instituição; não presumir que o plano gratuito oferece todas as opções de backup. Validar integridade e restaurar em ambiente isolado antes de aplicar migrations revisadas no piloto/produção. Verificar contagem de registros, vínculos de objetos, RLS, gestor, Auth, funções, login e operação de domínio; não reusar segredos de produção no teste. Registrar tempo, perdas e procedimento de recuperação. Atualização falha exige plano de restauração ou migração corretiva, nunca reset remoto. Antes de uso real, validar a política institucional completa.
+
+### 7.1 Procedimento ensaiado no piloto (12/12/2026, CLI 3.5.0, dados sintéticos)
+
+Resultado: nenhuma perda de dados do domínio, contas ou arquivos; cerca de 1 h do corte à conferência prática (docs/16, Parte 15). Passo a passo completo, com quem executa e as evidências: docs/18, fase 8.
+
+**Backup (precisa do Docker aberto, porque a CLI roda o `pg_dump` em contêiner):**
+1. Corte: desligar o portal, desconectar todos menos o operador, conferir `pg_stat_activity` e registrar commit, `migration list --remote=<ref>` e as contagens por tabela, de `auth.users` e de `storage.objects` por bucket.
+2. Dump, sempre com caminho absoluto numa pasta fora do repositório e de pastas sincronizadas (repetir antes com `--dry-run`):
+   - `npx supabase db dump --remote=<ref> --role-only -f <pasta>/roles.sql`
+   - `npx supabase db dump --remote=<ref> -f <pasta>/schema.sql`
+   - `npx supabase db dump --remote=<ref> --data-only --use-copy -f <pasta>/data.sql`
+3. Storage: `rclone copy` de cada bucket pelo protocolo S3 do projeto, com uma chave S3 temporária digitada só no terminal do operador (variáveis `RCLONE_CONFIG_<NOME>_*`, sem arquivo de configuração); manifesto SHA-256 por arquivo; conferir que os caminhos batem com `storage.objects` do dump.
+4. Repetir as contagens (devem ser iguais), religar o portal, compactar com senha (no piloto, 7-Zip AES-256 com nomes criptografados), testar o pacote e só então apagar os arquivos abertos. Apagar a chave S3 temporária ao fim. Se o trabalho for interrompido antes do pacote testado, apagar os arquivos abertos na mesma sessão e conferir pela listagem da pasta. Se o backup puder conter qualquer dado pessoal real, mesmo acidental, gravar desde o início num volume criptografado, sem a etapa em claro (roteiro, D5).
+
+**Restauração num stack local exclusivo** (pasta própria, portas próprias, nunca vinculada, variáveis das funções e `storage.s3_protocol.enabled` definidos antes do primeiro `start`):
+1. `npx supabase start --workdir <pasta>` com `supabase/migrations` vazia.
+2. Importar `roles.sql` com `psql` no contêiner do banco.
+3. **Passo manual:** `grant app_api_owner to postgres; create schema app_private; grant usage, create on schema app_private to app_api_owner; grant usage, create on schema public to app_api_owner;` O dump de papéis não leva a concessão, e o de schema só concede as permissões no fim, depois de transferir a posse das funções.
+4. Importar `schema.sql` (como `postgres`) e `data.sql` como superusuário local `supabase_admin`, porque o arquivo define `session_replication_role = replica`.
+5. Copiar os arquivos de migração do commit registrado, `npx supabase migration repair --status applied <versões> --workdir <pasta>` e comparar `migration list --workdir <pasta>` com o registro do corte. Nunca `db reset` nesse stack.
+6. Enviar os arquivos com `rclone copy … --ignore-times --no-update-modtime` para o S3 local, depois de conferir que o destino é `127.0.0.1`. Sem essas opções, o rclone considera presentes os arquivos cujos metadados vieram do dump e não envia os bytes. Cada objeto ganha uma versão nova, com o mesmo identificador.
+7. Conferir contagens, hashes de todos os arquivos (baixados de volta), ausência de políticas para clientes nos buckets, URL assinada do portal com a base do stack local e, na interface, ficha com foto, comprovante para o perfil autorizado e recusa para o outro voluntário.
+8. Ao terminar, `npx supabase stop --no-backup --workdir <pasta>` e apagar a pasta: o stack contém os dados restaurados.
 
 ## 8. Auto-hospedagem e publicação
 
@@ -302,4 +333,4 @@ Auto-hospedagem continua objetivo arquitetural, mas o guia completo e sua valida
 - [Realtime Settings](https://supabase.com/docs/guides/realtime/settings) e [CLI config](https://supabase.com/docs/guides/local-development/cli/config).
 - [SMTP](https://supabase.com/docs/guides/auth/auth-smtp), [Storage access control](https://supabase.com/docs/guides/storage/security/access-control), [Edge Functions](https://supabase.com/docs/guides/functions/deploy).
 
-Pendente: E0/E1 fixar stack, versões, scripts, nomes de buckets e funções, secrets, bootstrap, limites de abuso, retenção e provedores. E7 executar e registrar instalação local/Cloud, smoke tests, limpeza e restauração. Não há ambiente validado nem comandos específicos do CampusPet executados nesta revisão documental.
+Pendente: E0/E1 fixar stack, versões, scripts, nomes de buckets e funções, secrets, bootstrap, limites de abuso, retenção e provedores. Atualização de 12/12/2026: a instalação Cloud do piloto, o backup e a restauração foram executados e registrados (docs/16, Parte 15; §3 e §7.1); a limpeza de órfãos no piloto não foi executada. Não há validação para uso com dados reais.

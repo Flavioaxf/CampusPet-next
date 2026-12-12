@@ -9,7 +9,7 @@ Documento de trabalho da E7. A conferência foi autorizada pelo responsável em 
 - **Ligação com os testes:** cada critério foi ligado aos testes automatizados que já existem. O nome de cada teste aparece entre aspas, como está no arquivo.
 - **Ambiente:** todas as baterias rodaram no Supabase isolado, com dados fictícios. A demonstração foi conferida antes e depois de cada rodada.
 - **Situações usadas:**
-  - **Coberto:** todos os cenários do critério têm teste automatizado que passou nesta rodada.
+  - **Coberto:** todos os cenários do critério têm teste automatizado que passou nesta rodada. **Regra acrescentada em 12/12/2026 (decisão do responsável, docs/16, P15.8):** um cenário que não pode ser automatizado sem credenciais pessoais ou ambiente real (e-mail real, rede real, leitor de tela num aparelho real) conta como coberto quando foi **aprovado em verificação manual registrada** no piloto, com data, condições, quem executou e resultado. A regra vale **por cenário**: cada cenário não automatizável precisa de registro aprovado próprio, ligado ao critério na tabela de evidências (linhas marcadas "manual, piloto"), e o critério só é coberto quando todos os seus cenários, automatizados ou manuais, estão aprovados. A situação indica "por verificação manual registrada".
   - **Parcial:** parte dos cenários tem teste; o que falta está em "Lacunas".
   - **Depende do piloto:** só pode ser verificado no ambiente Cloud, com autorização própria (07 §3; A-08, A-09).
 - **Fora de escopo:** o que foi adiado por decisão registrada (por exemplo, A-01) não conta como lacuna. Aparece apenas como "fora de escopo".
@@ -47,7 +47,9 @@ A primeira tentativa do e2e da PWA não executou nenhum teste ("No tests found")
 
 ### T01 — Autenticação, sessão e equipe (RF-01/02; RNF-01/02)
 
-**Situação:** parcial. Os cenários locais estão cobertos, inclusive a expiração natural do token. O e-mail real (SMTP) depende do piloto. Uma falha de produto foi encontrada e registrada, sem correção nesta rodada (abaixo).
+**Situação:** coberto, com o e-mail real por verificação manual registrada no piloto (regra de §1, 12/12/2026). Os demais cenários estão cobertos por testes automatizados aprovados, inclusive a expiração natural do token (`token-expiry.test.ts`, com o token real vencido pelo prazo do stack). **A expiração no Cloud (roteiro 7.3) não é um cenário a mais do T01:** é uma confirmação adicional no ambiente implantado, que ficou parcial e foi aceita assim pelo responsável (12/12/2026). Ela não entra na cobertura: o cenário de expiração conta pelo teste automatizado, como manda §1.
+
+**Piloto (docs/16, P15.3):** 7.1 (convite e recuperação por SMTP real, link usado recusado, resposta que não revela conta), 7.2 (conta desativada perde a sessão, não entra, reativação restaura) e 7.4 (Realtime recusado) aprovados; 7.3 parcial no piloto, aceito pelo responsável: JWT de 900 s configurado e renovação bloqueada no 7.2, com a expiração natural coberta no isolado.
 
 | Cenário | Evidência |
 |---|---|
@@ -61,9 +63,13 @@ A primeira tentativa do e2e da PWA não executou nenhum teste ("No tests found")
 | Realtime desativado | integração: bloco "Realtime" ("não permite inscrição em canais"); pgTAP 01: "nenhuma tabela do projeto em publicação Realtime" |
 | Duas desativações concorrentes preservam um gestor | integração: "duas desativações cruzadas simultâneas preservam ao menos um gestor ativo" |
 | Expiração natural do token de acesso (E7) | integração `token-expiry.test.ts`: "token vencido é recusado na RPC, no Storage e na função; a mesma sessão renova e volta a funcionar" (mesmas declarações do token real, reassinadas com validade vencida, com controle válido); e "lento: o próprio token real vence pelo prazo do stack e é recusado; a renovação funciona" (`RUN_SLOW_TOKEN_EXPIRY=1`; executado uma vez em 10/12/2026, 969 s, aprovado) |
+| E-mail real de convite (manual, piloto) | 7.1, 11/12/2026, responsável: convite recebido pelo SMTP próprio e aceito uma vez; o mesmo link reaberto foi recusado (docs/16, P15.3). Aprovado |
+| E-mail real de recuperação, link usado e resposta que não revela conta (manual, piloto) | 7.1, 11/12/2026, responsável: recuperação recebida e usada uma vez; link reaberto recusado; endereço inexistente com a mesma mensagem e nenhum e-mail recebido, conferido na caixa em 12/12/2026. Aprovado |
+| Conta desativada no Cloud, com hook real (manual, piloto) | 7.2, 11/12/2026, responsável: sessão aberta perdida em cerca de 1 min, novo login recusado, reativação restaura. Aprovado |
+| Realtime no Cloud (piloto) | 7.4, 11/12/2026, Claude, com autorização: inscrição recusada (1006 e 403). Aprovado |
 
 **Lacunas:**
-- E-mails de convite e recuperação por SMTP real, no piloto (A-09). Localmente, os e-mails vão para o servidor de teste do Supabase.
+- ~~E-mails de convite e recuperação por SMTP real, no piloto (A-09).~~ Verificados no piloto em 11/12/2026 (7.1).
 - **Falha de produto encontrada na E7 e corrigida (B-26, PR separado):** `institution-brand` (logotipo) respondia **500** a token vencido ou inválido, em vez de 401. A função dispensa a verificação do gateway (`verify_jwt: false`, porque também atende o logotipo público) e não mapeava a recusa do PostgREST (`PGRST301`, `PGRST302`, `PGRST303`). Agora, nas chamadas feitas com a sessão do usuário, ela responde 401 (`not_authenticated`, que a interface mostra como "Sua sessão expirou"); a leitura pública com a credencial do servidor mantém 5xx e registro no log. Se a sessão for recusada no registro, depois de o arquivo ter sido gravado, o arquivo é removido.
   - Verificação de regressão (integração, bloco "institution-brand (B-26)"): sessão válida envia e lê; token vencido, malformado ou com assinatura inválida recebe 401 na leitura e no envio, sem trocar o logotipo nem deixar arquivo; sessão recusada no registro (simulada no isolado) recebe 401 e o arquivo é removido; o visitante vê o logotipo só com o portal habilitado, mesmo com sessão vencida no navegador.
   - Teste de mutação: sem a correção, os testes de 401 e de remoção do arquivo falham.
@@ -110,7 +116,9 @@ E2E: "gestor cadastra, edita, registra e corrige saúde, envia foto e consulta a
 
 ### T05 — Formulário público e adoção (RF-07/08)
 
-**Situação:** parcial (corrigido em 11/12/2026; antes constava "coberto"). Os cenários locais estão cobertos. O reenvio dentro de 24 h com troca de rede e a proteção contra abuso no proxy real, exigidos pelo texto do T05 (07 §5), dependem do piloto (A-08; roteiro, docs/18, passos 7.8 e 7.9). Pela definição de "coberto" (§1), o critério não podia constar como coberto com essa lacuna.
+**Situação:** coberto, com a troca de rede e o proxy real por verificação manual registrada no piloto (regra de §1, 12/12/2026). Piloto: 7.8 (limites no proxy real, com `APP_TRUSTED_PROXY_HOPS=2`; cabeçalho forjado não muda a origem; outra rede não é afetada) e 7.9 (mesma chave pela outra rede sem duplicar; conteúdo diferente com 409) aprovados (docs/16, P15.3).
+
+Histórico: parcial (corrigido em 11/12/2026; antes constava "coberto"). Os cenários locais estão cobertos. O reenvio dentro de 24 h com troca de rede e a proteção contra abuso no proxy real, exigidos pelo texto do T05 (07 §5), dependem do piloto (A-08; roteiro, docs/18, passos 7.8 e 7.9). Pela definição de "coberto" (§1), o critério não podia constar como coberto com essa lacuna.
 
 | Cenário | Evidência |
 |---|---|
@@ -122,8 +130,10 @@ E2E: "gestor cadastra, edita, registra e corrige saúde, envia foto e consulta a
 | request_key igual e diferente | "reenvio da mesma submissão não duplica; mesma chave com outro conteúdo é recusada" |
 | Versão da solicitação alterada | "versão da solicitação alterada após a submissão gera conflito sem efeito" |
 | Autor original e confirmador distintos | "proposta do voluntário aprovada preserva autor original e gestor confirmador; voluntário não vê o adotante" |
+| Limite no proxy real (manual, piloto) | 7.8, 12/12/2026, Claude com o responsável trocando de rede: 429 depois de 10 formulários, 120 fotos e 60 logotipos; cabeçalho forjado não muda a origem; a rede B não é afetada (docs/16, P15.3). Aprovado com `APP_TRUSTED_PROXY_HOPS=2` |
+| Reenvio com troca de rede real (manual, piloto) | 7.9, 12/12/2026: mesma chave e conteúdo pela rede B sem duplicar (um único pedido, conferido pelo responsável); conteúdo diferente com 409. Aprovado |
 
-**Lacuna:** a troca de rede real no reenvio de 24 h foi coberta só de forma estrutural (pgTAP 05, "idempotência pública não depende da origem"). No stack local há uma única origem efetiva, então a conferência com o proxy real e com duas redes fica para o piloto (A-08; docs/18, 7.8 e 7.9).
+**Lacuna (fechada no piloto, 7.8 e 7.9):** a troca de rede real no reenvio de 24 h foi coberta só de forma estrutural (pgTAP 05, "idempotência pública não depende da origem"). No stack local há uma única origem efetiva, então a conferência com o proxy real e com duas redes fica para o piloto (A-08; docs/18, 7.8 e 7.9).
 
 ### T06 — Financeiro (RF-09/10/11)
 
@@ -194,7 +204,7 @@ Testes integrados à develop no PR #13 (merge `bfc8107`, CI aprovado). Integraç
 
 ### T09 — Personalização e portal (RF-16/17/18)
 
-**Situação:** coberto.
+**Situação:** coberto. Confirmado no piloto (docs/16, P15.3): 7.5 (portal ligado pelo gestor, com registro na Auditoria) e 7.7 (URLs de 300 s no endereço HTTPS do projeto; despublicação sem foto, ficha nem vitrine).
 
 - `portal.test.ts`:
   - "somente o gestor lê e altera; voluntário vê só a identidade do painel";
@@ -219,11 +229,13 @@ Testes integrados à develop no PR #13 (merge `bfc8107`, CI aprovado). Integraç
 - **Bundle sem segredos:** `bundle.test.ts`.
 - **Banco:** pgTAP 01 a 10 (RLS, grants e funções da chave de servidor).
 
+**Piloto (7.6, docs/16, P15.3):** as recusas do anônimo no Cloud foram as mesmas do stack local (REST, esquemas internos, GraphQL, cadastro, Storage, funções e RPCs), e o voluntário não abriu Equipe, Auditoria, Configurações nem Relatórios por URL direta. Observação: as funções com `verify_jwt` aceitam a chave publicável no gateway, e a recusa vem do banco.
+
 **Lacuna:** "anonimização autorizada sem duplicar PII em auditoria/idempotência" (07 §5). Não há função de anonimização implementada. **Decisão do responsável (11/12/2026):** a implementação fica adiada para o piloto sintético. O T10 continua parcial, e a decisão deve ser retomada antes de qualquer uso com dados reais.
 
 ### T11 — Telas, acessibilidade e PWA (RNF-05/06)
 
-**Situação:** parcial. A parte automática está coberta; a inspeção manual está pendente (A-06 parcial).
+**Situação:** coberto, com a confirmação falada do TalkBack por verificação manual registrada no piloto (regra de §1, 12/12/2026). Piloto, 7.12 (docs/16, P15.3): app instalado no Android; sem conexão, mostra o aviso e nenhum dado; pelo relato do responsável, o TalkBack anunciou cada passo e leu a confirmação depois do envio de um evento de saúde, de um lançamento financeiro e do formulário de interesse.
 
 **Evidências:**
 - e2e `acessibilidade.spec.ts`: axe WCAG A/AA, teclado, foco em diálogos e formulários;
@@ -235,6 +247,8 @@ Testes integrados à develop no PR #13 (merge `bfc8107`, CI aprovado). Integraç
   - funcionamento sem conexão;
   - logout sem cache privado;
 - unitários `sw-routing` e `pwa-cache-headers`.
+
+**Confirmação falada do TalkBack depois de um envio (manual, piloto):** 7.12, 12/12/2026, responsável, Android real com o app instalado do piloto: confirmação lida depois do envio de um evento de saúde, de um lançamento financeiro e do formulário de interesse (relato do responsável; docs/16, P15.3). Aprovado. Era o único cenário pendente do T11.
 
 **Testes manuais já feitos pelo responsável** (Android real, 08/12/2026; relatório da E6, docs/15):
 - **P4.10, TalkBack no Chrome** (prévia http 5175, isolado):
@@ -249,7 +263,7 @@ Testes integrados à develop no PR #13 (merge `bfc8107`, CI aprovado). Integraç
   - **Zoom do Chrome em 150%:** aprovado. O conteúdo ampliou, e o menu e o seletor de mês continuaram utilizáveis.
   - **Fonte do sistema:** não teve efeito perceptível dentro do app. A causa não foi investigada (configuração do Chrome no aparelho ou comportamento da página). Registrado como observação, sem conclusão de defeito.
 
-**Pendência de aceite:** só a **confirmação falada pelo TalkBack depois de um envio** (P4.10, P4.11 e P4.13 da E6). Incluída no roteiro do Android do piloto (docs/18, passo 7.12). Decisão do responsável, 11/12/2026.
+**Pendência de aceite (fechada no piloto, 7.12, pelo relato do responsável):** só a **confirmação falada pelo TalkBack depois de um envio** (P4.10, P4.11 e P4.13 da E6). Incluída no roteiro do Android do piloto (docs/18, passo 7.12). Decisão do responsável, 11/12/2026.
 
 **Limites registrados, sem pendência de aceite** (mantidos para conhecimento):
 - **Zoom de 200%:** o teste no aparelho foi feito a 150%. A cobertura automática é de reflow em 320 px e de fonte base de 16, 18 e 20 px em navegador com tela simulada (docs/15, seção 3, Leiaute).
@@ -288,7 +302,8 @@ Testes integrados à develop no PR #13 (merge `bfc8107`, CI aprovado). Integraç
 - **Medido no isolado x pendente no piloto** (roteiro, docs/18, passo 7.13):
   - feito no isolado: listas do Financeiro e da Auditoria pela API, antes e depois da correção; abas Saúde e Histórico no navegador de mesa e no celular **emulado** (Pixel 5, CPU 4×, rede próxima de 4G);
   - pendente no piloto: as mesmas telas no aparelho real, por Wi-Fi e por dados móveis, com a latência real até o projeto Cloud. A ficha pesada no piloto depende de semente sintética remota (docs/18, decisão D2).
-- Backup e restauração coerentes de banco e Storage, no piloto (A-08), com restauração em ambiente separado e conferência prática de ficha, foto e comprovante (docs/18, fase 8).
+- ~~Backup e restauração coerentes de banco e Storage, no piloto (A-08).~~ Aprovados em 12/12/2026 (docs/16, P15.4): corte com contagens iguais antes e depois, dump e cópia do Storage com hashes, restauração em stack local com contagens, histórico de migrações e hashes iguais, e conferência prática de ficha, foto e comprovante pelo responsável. Quatro passos manuais foram incorporados ao guia (08 §7.1).
+- **Aparelho e rede reais (7.13), só com carga mínima:** no Samsung A54, da abertura do app até a Visão geral, 1,45 s no Wi-Fi e 2,80 s nos dados móveis (gravação de tela, quadro a quadro); as outras telas em cerca de 1 s, pela percepção do responsável. **Continua pendente:** a medição em volume no aparelho (listas, ficha pesada e relatórios), que depende de semente sintética remota (D2 b).
 
 ### T13 — Publicação (RNF-11)
 
@@ -318,18 +333,18 @@ O repositório está público por decisão do responsável, para a avaliação d
 
 | Critério | Situação |
 |---|---|
-| T01 | parcial: SMTP real no piloto (A-09); expiração natural testada; `institution-brand` corrigido para 401 (B-26) |
+| T01 | coberto (verificação manual registrada no piloto, §1): SMTP real, desativação e Realtime verificados no piloto; expiração natural testada no isolado; `institution-brand` corrigido para 401 (B-26) |
 | T02 | coberto |
 | T03 | coberto (retificação excepcional adiada, A-01, fora de escopo) |
 | T04 | coberto |
-| T05 | parcial: reenvio com troca de rede real e proxy real no piloto (A-08); antes constava como coberto |
+| T05 | coberto (verificação manual registrada no piloto, §1): reenvio com troca de rede e limites no proxy real verificados no piloto (7.8 e 7.9) |
 | T06 | coberto: repetição depois de 24 h testada (requisito de aceite), distinguindo reenvio de novo lançamento legítimo |
 | T07 | coberto: falha da auditoria desfaz a operação; DELETE e TRUNCATE recusados |
 | T08 | coberto |
-| T09 | coberto |
+| T09 | coberto; confirmado no piloto (7.5 e 7.7) |
 | T10 | parcial: anonimização adiada para o piloto sintético (decisão de 11/12/2026); retomar antes do uso com dados reais |
-| T11 | parcial: no Android, aprovados o retorno do foco ao cancelar (TalkBack), a instalação, o uso sem conexão e o zoom do Chrome em 150%; pendente só a confirmação falada após o envio, incluída no roteiro do piloto |
-| T12 | parcial: paginação no servidor testada (B-27 corrigida); volume medido no isolado (API e celular emulado); aparelho e rede reais, backup e restauração no piloto (A-08) |
+| T11 | coberto (verificação manual registrada no piloto, §1): no Android, aprovados o retorno do foco ao cancelar (TalkBack), a instalação, o uso sem conexão, o zoom do Chrome em 150% e, no piloto, a confirmação falada após o envio (relato do responsável) |
+| T12 | parcial: paginação no servidor testada (B-27 corrigida); volume medido no isolado; backup e restauração aprovados no piloto; aparelho real medido só com carga mínima; medição em volume no aparelho pendente |
 | T13 | parcial: licença MIT não efetivada; aguarda confirmação de titularidade e autorização |
 
 **Lacunas fechadas na E7 com testes no isolado, sem mudar o produto** (branch `test/e7-lacunas-aceite`):
@@ -339,9 +354,18 @@ O repositório está público por decisão do responsável, para a avaliação d
 4. Expiração natural do token de acesso (T01). O teste revelou a falha do `institution-brand`, corrigida na B-26.
 5. Paginação (A-10, T12): interface e lista financeira.
 
+**Contagem (12/12/2026, depois do piloto e da regra acrescentada a §1):** 10 critérios cobertos (T01–T09 e T11) e 3 parciais (T10, T12 e T13). T01, T05 e T11 são cobertos por verificação manual registrada no piloto; antes da regra, constavam 7 cobertos e 6 parciais.
+
 **Contagem (11/12/2026):** 7 critérios cobertos (T02–T04 e T06–T09) e 6 parciais (T01, T05 e T10–T13). Antes da correção do T05, constavam 8 cobertos (T02–T09) e 5 parciais.
 
-**Dependem de decisão ou de outro ambiente (situação em 11/12/2026):**
+**Pendentes depois do piloto (situação em 12/12/2026):**
+- anonimização autorizada (T10): adiada; retomar antes do uso com dados reais;
+- medição em volume no aparelho real (T12): depende de semente sintética remota (docs/18, D2 b);
+- outros navegadores (A-08);
+- validação com pessoas (A-11), que pode ocorrer depois do marco;
+- licença MIT (T13): confirmação de titularidade e autorização específica.
+
+**Histórico — dependências antes do piloto (situação em 11/12/2026; encerradas no piloto: e-mail real, proxy e troca de rede, confirmação do TalkBack, backup e restauração):**
 - anonimização autorizada (T10): adiada para o piloto sintético; retomar antes do uso com dados reais;
 - piloto (roteiro em docs/18): e-mail real (T01), proxy e troca de rede (T05), aparelho e rede reais, backup e restauração (T12), confirmação falada do TalkBack (T11), com autorização própria para cada operação remota;
 - validação com pessoas (A-11), que pode ocorrer depois do marco;

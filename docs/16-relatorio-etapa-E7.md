@@ -1187,7 +1187,7 @@ A matriz (docs/17, §1) definia "coberto" como todos os cenários com teste auto
 
 | Critério | Regra anterior | Com a regra de 12/12/2026 | Motivo |
 |---|---|---|---|
-| T01 | parcial | coberto | a lacuna era o SMTP real, verificado em 7.1. O 7.3 ficou parcial no piloto, com a expiração natural já coberta no isolado |
+| T01 | parcial | coberto | a lacuna era o SMTP real, verificado em 7.1. A expiração natural conta pelo teste automatizado do isolado; o 7.3, confirmação adicional no Cloud, ficou parcial e foi aceito assim pelo responsável, sem entrar na cobertura |
 | T05 | parcial | coberto | 7.8 e 7.9 aprovados no proxy real, com troca de rede |
 | T09 | coberto | coberto | confirmado em 7.5 e 7.7 |
 | T10 | parcial | parcial | confirmado em 7.6; a anonimização continua adiada |

@@ -47,7 +47,7 @@ A primeira tentativa do e2e da PWA não executou nenhum teste ("No tests found")
 
 ### T01 — Autenticação, sessão e equipe (RF-01/02; RNF-01/02)
 
-**Situação:** coberto, com o e-mail real por verificação manual registrada no piloto (regra de §1, 12/12/2026). Os cenários locais estão cobertos por testes automatizados, inclusive a expiração natural do token.
+**Situação:** coberto, com o e-mail real por verificação manual registrada no piloto (regra de §1, 12/12/2026). Os demais cenários estão cobertos por testes automatizados aprovados, inclusive a expiração natural do token (`token-expiry.test.ts`, com o token real vencido pelo prazo do stack). **A expiração no Cloud (roteiro 7.3) não é um cenário a mais do T01:** é uma confirmação adicional no ambiente implantado, que ficou parcial e foi aceita assim pelo responsável (12/12/2026). Ela não entra na cobertura: o cenário de expiração conta pelo teste automatizado, como manda §1.
 
 **Piloto (docs/16, P15.3):** 7.1 (convite e recuperação por SMTP real, link usado recusado, resposta que não revela conta), 7.2 (conta desativada perde a sessão, não entra, reativação restaura) e 7.4 (Realtime recusado) aprovados; 7.3 parcial no piloto, aceito pelo responsável: JWT de 900 s configurado e renovação bloqueada no 7.2, com a expiração natural coberta no isolado.
 

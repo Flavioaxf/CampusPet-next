@@ -5,7 +5,7 @@
 **Base:** guia de instalação (08 §3, §4, §5 e §7), matriz de aceite (docs/17) e código da `develop` no merge `3d99e75`.
 
 **Regras que valem em todos os passos:**
-- somente dados sintéticos: nomes fictícios e e-mails sob controle do responsável ou do domínio `exemplo.test` quando não precisarem receber mensagem;
+- somente dados sintéticos: nomes fictícios e e-mails sob controle do responsável ou do domínio `exemplo.test` quando não precisarem receber mensagem; fotos só de animais, conferidas antes do envio (na execução houve uma exceção por engano, uma foto com rosto real; docs/16, P15.3);
 - nunca `db reset` remoto;
 - segredos (senha do banco, chave `service_role`/`secret`, credenciais SMTP, chaves S3) ficam no gerenciador de senhas do responsável, nunca em arquivos versionados, logs, capturas de tela ou relatórios. Só a URL do projeto e a chave publicável vão para o build;
 - evidências sem segredo, token ou dado pessoal. Em capturas de tela, ocultar tokens e chaves;

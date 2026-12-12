@@ -1,6 +1,6 @@
 # Guia de Instalação e Operação
 
-**Versão:** 0.3 — procedimento proposto, ainda não executado  
+**Versão:** 0.3 — procedimento local verificado nas etapas; instalação Cloud executada no piloto sintético de 11 e 12/12/2026 (§3; docs/16, Parte 15)  
 **Marco:** 20/12/2026 (sujeito à confirmação da professora)  
 **Referências:** [Arquitetura e segurança](05-arquitetura-e-seguranca.md), [Plano de implementação](07-plano-de-implementacao.md).
 
@@ -42,7 +42,7 @@ Verificados em 04/12/2026 numa estação Windows 11 (Git Bash/PowerShell) com No
 
 E-mails locais (convite e recuperação) são capturados pelo Mailpit em `http://127.0.0.1:54324`. O Studio local fica em `http://127.0.0.1:54323`. Os testes de banco, integração e E2E criam usuários sintéticos com senhas aleatórias mantidas só em memória.
 
-O controle de acesso depende do *Custom Access Token Hook* `app_private.auth_access_token_hook`, ativado em `supabase/config.jsonc` (`auth.hook.custom_access_token`): sem ele, contas desativadas ou sem perfil voltariam a obter sessão. Alterar `config.jsonc` exige `npx supabase stop` e novo `start`. No piloto Cloud, o hook deverá ser habilitado nas configurações de Auth do projeto (Auth Hooks → Postgres function) antes de liberar acesso; esse passo ainda não foi executado (07 §3).
+O controle de acesso depende do *Custom Access Token Hook* `app_private.auth_access_token_hook`, ativado em `supabase/config.jsonc` (`auth.hook.custom_access_token`): sem ele, contas desativadas ou sem perfil voltariam a obter sessão. Alterar `config.jsonc` exige `npx supabase stop` e novo `start`. No piloto Cloud, o hook deverá ser habilitado nas configurações de Auth do projeto (Auth Hooks → Postgres function) antes de liberar acesso. No piloto, o hook foi habilitado e as permissões conferidas antes de qualquer conta (11/12/2026; docs/16, P15.1), e o bloqueio da conta desativada foi verificado (P15.3, 7.2). Em cada nova instalação, o passo continua obrigatório.
 
 ### Variáveis de ambiente
 
@@ -248,7 +248,7 @@ Procedimento a implementar em E1: administrador de infraestrutura autorizado cri
 npm run admin:bootstrap -- --local --email gestor@exemplo.test --name "Gestor Exemplo"
 ```
 
-- `--local` lê a URL e a chave `service_role` de `npx supabase status -o env` e só aceita `127.0.0.1`/`localhost`. A chave nunca é impressa. Em ambiente autorizado (piloto), definir `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` e `SITE_URL` no ambiente do operador, fora do repositório, e omitir `--local`; **esse uso remoto ainda não foi executado** e depende de autorização (07 §3).
+- `--local` lê a URL e a chave `service_role` de `npx supabase status -o env` e só aceita `127.0.0.1`/`localhost`. A chave nunca é impressa. Em ambiente autorizado (piloto), definir `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` e `SITE_URL` no ambiente do operador, fora do repositório, e omitir `--local`. Esse uso remoto depende de autorização (07 §3); foi executado no piloto em 11/12/2026, com uma chave de servidor temporária digitada pelo responsável e apagada depois (docs/16, P15.2).
 - Fluxo: (1) `admin_bootstrap_status` verifica se a instalação está aberta, sem criar contas se não estiver; (2) convite pela Admin API do Auth com redirecionamento para `/convite` (nenhuma senha fixa); (3) `admin_bootstrap_first_manager` cria o perfil de gestor ativo sob o lock de `admin_control` e registra auditoria.
 - Resultado esperado: JSON com `status: "bootstrapped"` e e-mail de convite. Repetir para o mesmo e-mail retorna `already_bootstrapped` (idempotente; o Auth reenvia o convite se a senha ainda não foi definida, com `invite_sent: true`, e o link anterior deixa de valer; observado no piloto, B-40). Com a instalação já inicializada, outro e-mail é recusado sem criar conta.
 - Reconciliação: se o Auth criar a conta e o perfil falhar, a conta fica sem acesso; repetir o mesmo comando localiza a conta pelo e-mail e conclui o bootstrap.

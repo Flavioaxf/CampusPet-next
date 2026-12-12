@@ -1126,7 +1126,7 @@ Branch `docs/e7-piloto-registro`, a partir da `develop` (`bcde769`). Roteiro seg
 
 **Limpeza (autorizada pelo responsável):** os dumps e a cópia aberta do Storage foram apagados depois do teste do pacote; ficaram só o pacote criptografado, os manifestos e as contagens. O stack de restauração e a pasta dele foram apagados, contêineres e volumes incluídos. A demonstração e o isolado continuaram intactos (guarda: 9 animais, 3 contas, 16 objetos, 9 lançamentos). A chave S3 temporária foi apagada pelo responsável em 12/12/2026.
 
-**Dado pessoal no backup:** a foto com rosto real do incidente de P15.3 também está no pacote, protegida pela senha. Enquanto o pacote existir, ele guarda um dado pessoal; o destino dele está pendente (P15.10).
+**Dado pessoal no backup:** a foto com rosto real do incidente de P15.3 também está no pacote, protegida pela senha. O backup foi feito com a etapa em claro de D5, sem considerar o incidente; pelo critério corrigido no roteiro (D5), um backup com dado pessoal real, mesmo acidental, deve ser gravado direto em volume criptografado. Desvio registrado. Os arquivos abertos foram apagados depois do pacote testado, conferido pela listagem da pasta. Enquanto o pacote existir, ele guarda um dado pessoal; o destino dele está pendente (P15.10).
 
 ## P15.5 Passos manuais descobertos na restauração
 

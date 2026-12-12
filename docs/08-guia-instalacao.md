@@ -311,7 +311,7 @@ Resultado: nenhuma perda de dados do domínio, contas ou arquivos; cerca de 1 h 
    - `npx supabase db dump --remote=<ref> -f <pasta>/schema.sql`
    - `npx supabase db dump --remote=<ref> --data-only --use-copy -f <pasta>/data.sql`
 3. Storage: `rclone copy` de cada bucket pelo protocolo S3 do projeto, com uma chave S3 temporária digitada só no terminal do operador (variáveis `RCLONE_CONFIG_<NOME>_*`, sem arquivo de configuração); manifesto SHA-256 por arquivo; conferir que os caminhos batem com `storage.objects` do dump.
-4. Repetir as contagens (devem ser iguais), religar o portal, compactar com senha (no piloto, 7-Zip AES-256 com nomes criptografados), testar o pacote e só então apagar os arquivos abertos. Apagar a chave S3 temporária ao fim. Se o trabalho for interrompido antes do pacote testado, apagar os arquivos abertos na mesma sessão e conferir pela listagem da pasta. Com dados reais, gravar desde o início num volume criptografado, sem a etapa em claro (roteiro, D5).
+4. Repetir as contagens (devem ser iguais), religar o portal, compactar com senha (no piloto, 7-Zip AES-256 com nomes criptografados), testar o pacote e só então apagar os arquivos abertos. Apagar a chave S3 temporária ao fim. Se o trabalho for interrompido antes do pacote testado, apagar os arquivos abertos na mesma sessão e conferir pela listagem da pasta. Se o backup puder conter qualquer dado pessoal real, mesmo acidental, gravar desde o início num volume criptografado, sem a etapa em claro (roteiro, D5).
 
 **Restauração num stack local exclusivo** (pasta própria, portas próprias, nunca vinculada, variáveis das funções e `storage.s3_protocol.enabled` definidos antes do primeiro `start`):
 1. `npx supabase start --workdir <pasta>` com `supabase/migrations` vazia.

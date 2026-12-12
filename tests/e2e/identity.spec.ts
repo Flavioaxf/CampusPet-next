@@ -136,7 +136,7 @@ test('link ausente ou expirado não libera troca de senha da sessão já aberta'
   ]) {
     await page.goto('about:blank');
     await page.goto(url);
-    await expect(page.getByText('O link é inválido ou expirou')).toBeVisible();
+    await expect(page.getByText('Este link é inválido, expirou ou já foi usado')).toBeVisible();
     await expect(page.getByLabel('Nova senha')).toHaveCount(0);
   }
 });

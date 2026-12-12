@@ -1240,3 +1240,29 @@ O Codex não encontrou ref do projeto nem valor de segredo no diff. Nenhum apont
 | 2 | (médio) T01 coberto com o 7.3 parcial no Cloud | Esclarecido: o cenário de expiração conta pelo teste automatizado aprovado (§1); o 7.3 é confirmação adicional, aceita como parcial, fora da cobertura. Texto explícito na matriz e em P15.8 |
 | 3 | (médio) A seção 3 do roteiro ainda fechava o T01 com 7.1–7.4 | Pertinente. T01 fecha com 7.1, 7.2 e 7.4 |
 | 4 | Nenhum | Aprovado, sem apontamentos materiais |
+
+## P15.12 Correções B-37 a B-40 (12/12/2026)
+
+Aprovadas pelo responsável em 12/12/2026 e implementadas no branch `fix/e7-b37-b40`, a partir da develop. Não publicadas no piloto. Detalhes e evidências no registro de continuidade (B-37 a B-40 e C-06).
+
+| Item | Mudança |
+|---|---|
+| B-37 | A recuperação de senha mostra "Não foi possível enviar o pedido agora…" em falha técnica (rede, 401/403, 5xx). Os demais erros mantêm a mensagem genérica, igual para qualquer e-mail |
+| B-38 | `vite build` recusa a chave publicável fora do formato `sb_publishable_…`, sem repetir o valor. O CI passou a usar um marcador no formato |
+| B-39 | O link inválido, expirado ou já usado mostra o mesmo texto em qualquer caso, com **Entrar** e **Solicitar novo link** |
+| B-40 | Repetir o bootstrap não reenvia o convite a conta pendente, salvo com `--reenviar-convite`, e nunca a quem já aceitou |
+
+**Testes executados:**
+- Unidade: 50 arquivos, 408 testes aprovados.
+- Integração no isolado: 12 arquivos, 146 aprovados e 1 pulado. A primeira rodada falhou em 38 testes porque o contêiner das Edge Functions do isolado estava parado desde antes destas mudanças; religado o contêiner, a rodada passou.
+- E2E de identidade no isolado: 8 aprovados.
+- Build com chave malformada recusado (saída 1, sem arquivos gerados); com chave no formato, aceito.
+- Bootstrap real no isolado, com e-mail sintético: a 1ª execução convidou; a 2ª devolveu `invite_sent: false`, sem e-mail novo; com `--reenviar-convite`, um e-mail novo; com a conta confirmada, nada reenviado.
+- A demonstração ficou intacta antes e depois (guard: 9 animais, 3 contas, 16 objetos, 9 lançamentos).
+
+**Revisão do Codex:**
+
+| Ciclo | Apontamento | Tratamento |
+|---|---|---|
+| 1 | (médio) C-06 ainda descrevia como atual o reenvio corrigido pela B-40 | Pertinente. C-06 alinhada |
+| 2 | Nenhum | Aprovado, sem apontamentos materiais |

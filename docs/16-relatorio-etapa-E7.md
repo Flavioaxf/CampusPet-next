@@ -1122,7 +1122,7 @@ Branch `docs/e7-piloto-registro`, a partir da `develop` (`bcde769`). Roteiro seg
 | 8.2.6 | **Aprovado** pelo responsável no app local: login de gestor e voluntários com as senhas originais; a ficha da Patinha com as 2 fotos; o gestor baixou o comprovante; o voluntário que não é autor não vê o lançamento nem o comprovante, e o autor vê o próprio lançamento. |
 | 8.2.7 | Cerca de 1 h do início do corte à conferência prática, incluindo os recomeços do stack. Perdas: nenhum dado do domínio, conta ou arquivo. Ficaram de fora as sessões abertas (é preciso entrar de novo). Cada arquivo ganhou uma versão nova no Storage, o que é esperado no envio. |
 
-**Limpeza (autorizada pelo responsável):** os dumps e a cópia aberta do Storage foram apagados depois do teste do pacote; ficaram só o pacote criptografado, os manifestos e as contagens. O stack de restauração e a pasta dele foram apagados, contêineres e volumes incluídos. A demonstração e o isolado continuaram intactos (guarda: 9 animais, 3 contas, 16 objetos, 9 lançamentos). **Pendente com o responsável:** apagar a chave S3 temporária.
+**Limpeza (autorizada pelo responsável):** os dumps e a cópia aberta do Storage foram apagados depois do teste do pacote; ficaram só o pacote criptografado, os manifestos e as contagens. O stack de restauração e a pasta dele foram apagados, contêineres e volumes incluídos. A demonstração e o isolado continuaram intactos (guarda: 9 animais, 3 contas, 16 objetos, 9 lançamentos). A chave S3 temporária foi apagada pelo responsável em 12/12/2026.
 
 **Fora do roteiro, mas consequência dele:** a foto com rosto real enviada por engano no 7.10 (B-36) também está no pacote de backup. Ela fica protegida pela senha e deve ser considerada no destino do pacote (roteiro, 9.2).
 
@@ -1206,7 +1206,6 @@ Hoje: 7 cobertos e 6 parciais. Com a proposta: 10 cobertos (T01–T09 e T11) e 3
 
 ## P15.10 Pendências para o responsável
 
-- Apagar a chave S3 temporária.
 - `npx wrangler@4.173.1 logout`, se não houver nova publicação.
 - Decidir o destino do projeto do piloto e do pacote de backup, que contém a foto com rosto real (roteiro, 9.2).
 - Decidir a proposta de P15.8 (verificação manual registrada como cobertura) e sobre B-37 a B-40.

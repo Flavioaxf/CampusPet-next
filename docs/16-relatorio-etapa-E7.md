@@ -1231,3 +1231,12 @@ O Codex não encontrou ref do projeto nem valor de segredo no diff. Nenhum apont
 | 6 | (médio) Os dumps ficam em claro até a compactação, sem rotina para interrupção | Pertinente. Rotina de falha e volume criptografado (roteiro D5; guia §7.1) |
 | 7 | (alto) O critério do volume criptografado dependia do rótulo "dados reais", e não do conteúdo; (médio) 8.1.2 e 8.1.3 chamavam de criptografados arquivos ainda em claro | Pertinentes. Critério pelo conteúdo (qualquer dado pessoal real, mesmo acidental), desvio do piloto registrado e critérios de 8.1.2 e 8.1.3 corrigidos |
 | 8 | (alto) A foto com dado pessoal continua no projeto e no pacote, e a decisão de eliminá-las está pendente | Pertinente, mas não é defeito do documento: depende da decisão do responsável (P15.10). Ciclos encerrados aqui; as correções do ciclo 7 foram revisadas no ciclo 8 sem novo apontamento sobre elas |
+
+**Revisão da regra de cobertura (P15.8), 4 ciclos, depois da decisão do responsável de 12/12/2026:**
+
+| Ciclo | Apontamento | Tratamento |
+|---|---|---|
+| 1 | (médio) O bloco de pendências da matriz ainda listava como dependências do piloto itens já encerrados; (médio) a regra não exigia aprovação por cenário | Pertinentes. Pendências atualizadas para 12/12/2026, com o bloco anterior rotulado como histórico; regra por cenário em §1, com as linhas "manual, piloto" nas evidências de T01, T05 e T11 |
+| 2 | (médio) T01 coberto com o 7.3 parcial no Cloud | Esclarecido: o cenário de expiração conta pelo teste automatizado aprovado (§1); o 7.3 é confirmação adicional, aceita como parcial, fora da cobertura. Texto explícito na matriz e em P15.8 |
+| 3 | (médio) A seção 3 do roteiro ainda fechava o T01 com 7.1–7.4 | Pertinente. T01 fecha com 7.1, 7.2 e 7.4 |
+| 4 | Nenhum | Aprovado, sem apontamentos materiais |

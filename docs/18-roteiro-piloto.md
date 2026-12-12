@@ -199,7 +199,7 @@ Os testes automatizados do repositório não rodam contra o piloto: eles resetam
 | T09 | coberto | 7.5, 7.7 (confirmação no ambiente real) | — |
 | T10 | parcial | 7.6 (confirmação no ambiente real) | anonimização, adiada para este piloto sintético; decisão a retomar antes do uso com dados reais |
 | T11 | parcial | 7.12 (confirmação falada após o envio) | — |
-| T12 | parcial | 7.13 **com o volume definido em D2 (b)** (listas, ficha pesada e relatórios), 8.1, 8.2 | se o piloto usar só a carga mínima: a medição das listas, da ficha pesada e dos relatórios em volume, no aparelho real |
+| T12 | parcial | 7.13 **com o volume definido em D2 (b)** (listas, ficha pesada e relatórios), 8.1, 8.2. **No piloto (12/12/2026):** 8.1 e 8.2 aprovados; 7.13 feito só com a carga mínima (D2 a), o que **não fecha** o T12 | a medição das listas, da ficha pesada e dos relatórios em volume, no aparelho real (pendente, porque o piloto usou só a carga mínima) |
 | T13 | parcial | — | confirmação de titularidade e autorização da MIT |
 
 **Resultado do piloto (12/12/2026):** T09 confirmado; em T01, T05 e T11 a lacuna foi verificada manualmente, e a mudança para "coberto" depende de decisão do responsável sobre a definição da matriz (docs/16, P15.8); T10, T12 e T13 continuam parciais.

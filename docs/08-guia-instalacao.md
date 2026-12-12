@@ -291,7 +291,25 @@ Uploads temporários recebem caminhos aleatórios, prazo de vinculação e metad
   - **Simulação com `--details`:** lista o plano inteiro em páginas e acusa erro se a listagem não bater com o total.
 - **Corrida com envios:** a limpeza e o registro de foto, comprovante e logotipo usam a mesma trava por caminho. Um caminho reservado pela limpeza é recusado pelo registro, e um comprovante reservado não pode mais ser vinculado nem citado por pendência.
 - **Fora do ambiente local:** sem `--local`, com `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` definidas fora do repositório. Só em ambiente autorizado (§3), nunca a partir do navegador.
-- **Verificado na E7:** os comandos acima, rodados no stack isolado, a partir da pasta dele, para o `--local` apontar para ele. Também foram verificadas as recusas de carência inválida e de execução sem `--confirm`. Ainda não foram testados no piloto, nem com backup e restauração (T12).
+- **Verificado na E7:** os comandos acima, rodados no stack isolado, a partir da pasta dele, para o `--local` apontar para ele. Também foram verificadas as recusas de carência inválida e de execução sem `--confirm`. No piloto (12/12/2026), só a simulação, com carência de 24 h: zero itens, então a execução ainda não foi exercitada fora do isolado (docs/16, P15.14).
+
+### 5.2 Semente sintética de volume para o T12 (docs/18, D2 b)
+
+Cria dados fictícios em volume num ambiente autorizado, para medir as telas no aparelho real. Usa a conta de gestor e a chave publicável, só pelas RPCs da interface (validação, auditoria e idempotência), sem chave de servidor. Nada é publicado no portal, e não há fotos.
+
+```
+npm run admin:pilot-seed -- --url https://<ref>.supabase.co --publishable-key sb_publishable_... --email <e-mail do gestor>
+```
+
+- **Senha:** pedida no terminal, sem eco; nunca é impressa nem gravada. Sem terminal interativo, vem de `CAMPUSPET_SEED_PASSWORD` (uso só em teste local).
+- **Recusas:** URL sem HTTPS (exceto 127.0.0.1/localhost), chave fora do formato `sb_publishable_…` (uma chave de servidor é recusada), conta que não seja de gestor ativo.
+- **Volume:** o de docs/18, D2 b (300 animais, ficha pesada com 600 eventos e 500 registros de histórico, 5.000 lançamentos em 5 anos, 50 estornos).
+- **Etiqueta:** cada execução nova recebe uma etiqueta aleatória (`T12-xxxxxx`), usada nos nomes dos animais e das categorias e impressa no início, junto com a data de referência.
+- **Retomada:** se cair no meio, repetir o comando com `--etiqueta` e `--data-base` impressos na primeira execução completa o que faltou, sem duplicar: cada evento de saúde leva o próprio número na descrição, e só os ausentes são criados; o histórico da ficha pesada é contado antes, e cada edição confere a versão do animal; lançamentos e estornos usam chave de idempotência determinística. Sem a mesma data, o banco recusa as chaves reaproveitadas com outro conteúdo, e o script avisa.
+- **Uma execução por vez:** o script cria uma trava da etiqueta no diretório temporário da máquina e recusa outra execução com a mesma etiqueta enquanto a primeira roda (duas ao mesmo tempo poderiam contar os mesmos eventos e duplicá-los). A trava é liberada ao terminar, inclusive em erro ou Ctrl+C; se o computador desligar no meio, a mensagem indica o arquivo a apagar. A trava não alcança outra máquina: rodar a semente de um só computador.
+- **Origem:** cada animal da semente leva nas observações internas uma marca calculada a partir da etiqueta. Um animal com o nome da semente sem essa marca, ou arquivado, faz o script parar antes de criar ou alterar qualquer coisa.
+- **Irreversível:** histórico e auditoria só aceitam inclusão; os dados sintéticos somem só com a exclusão do ambiente. Não usar em instalação com dados reais.
+- **Verificado:** no isolado (testes `tests/unit/pilot-seed-lib.test.ts` e `tests/integration/pilot-seed.test.ts`, e execução completa, 0,4 min). Ainda não executado no piloto.
 
 ## 6. Privacidade e anonimização administrativa
 

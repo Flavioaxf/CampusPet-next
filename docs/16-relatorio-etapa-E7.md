@@ -1093,7 +1093,7 @@ Branch `docs/e7-piloto-registro`, a partir da `develop` (`bcde769`). Roteiro seg
 | 7.12 Android | **Aprovado.** App instalado e aberto; aberto sem conexão, mostra o aviso "Sem conexão" e nenhum dado; com o app aberto e a conexão perdida, os dados já na tela continuam com a faixa de aviso. TalkBack: o responsável relatou que cada passo foi anunciado e que a confirmação foi lida depois do envio de um evento de saúde, de um lançamento financeiro e do formulário de interesse. | relato do responsável; vídeo e capturas com ele |
 | 7.13 Medição no celular | **Parcial**, carga mínima, Samsung A54. Medido quadro a quadro em gravação de tela, do toque no ícone até a Visão geral com os números: **1,45 s no Wi-Fi** (12/12, 01:09, UTC−3) e **2,80 s nos dados móveis** (01:11, UTC−3). Nos dados móveis, a diferença está quase toda na tela de abertura (cerca de 1,7 s contra 0,75 s); a causa não foi investigada. Ficha, Saúde, Histórico, Financeiro e portal: cerca de 1 s cada, pela percepção do responsável, sem cronômetro. A medição em volume (listas, ficha pesada e relatórios) continua pendente, porque o piloto usou só a carga mínima (D2 a). | tempos, aparelho, rede e horário |
 
-**Incidente — foto com rosto real (7.7–7.10):** uma foto com o rosto de uma pessoa real foi usada como foto da Patinha e chegou à vitrine pública. Providências: despublicação (01:19, o que também serviu de evidência do 7.7), troca por foto de animal e nova publicação. O sistema não tem como retirar uma foto interna (B-36), e apagar o arquivo pelo SQL ou pelo painel violaria as restrições do projeto (mutação fora das funções auditadas). Por isso, a foto continua no Storage do projeto do piloto, visível só para a equipe, e entrou no pacote de backup (P15.4). As cópias abertas no computador (dump, cópia do Storage, stack restaurado e arquivos de conferência) foram apagadas. **Destino pendente de decisão do responsável:** excluir o projeto do piloto e o pacote de backup elimina as cópias restantes (P15.10).
+**Incidente — foto com rosto real (7.7–7.10):** uma foto com o rosto de uma pessoa real foi usada como foto da Patinha e chegou à vitrine pública. Providências: despublicação (01:19, o que também serviu de evidência do 7.7), troca por foto de animal e nova publicação. O sistema não tem como retirar uma foto interna (B-36), e apagar o arquivo pelo SQL ou pelo painel violaria as restrições do projeto (mutação fora das funções auditadas). Por isso, a foto continua no Storage do projeto do piloto, visível só para a equipe, e entrou no pacote de backup (P15.4). As cópias abertas no computador (dump, cópia do Storage, stack restaurado e arquivos de conferência) foram apagadas. **Destino pendente de decisão do responsável:** excluir o projeto do piloto e o pacote de backup elimina as cópias restantes (P15.10). **Atualização (12/12/2026, 18:08):** com a B-36 publicada no piloto (P15.13), o responsável retirou a foto pelo próprio sistema, com o motivo "Foto enviada por engano". A auditoria registrou "Foto retirada" (a foto não era capa nem estava em publicação), e a mensagem "Foto retirada." confirmou que o arquivo foi apagado do Storage. Resta a cópia dentro do pacote de backup, que sai com a exclusão dele no fechamento.
 
 **Pedidos de interesse:** além do pedido do 7.9, o responsável enviou 3 pelo portal durante 7.10 e 7.12 (o último no teste do TalkBack, só com telefone). Os 4 aparecem uma vez cada, com conteúdos diferentes; não houve duplicação.
 
@@ -1199,18 +1199,18 @@ Antes: 7 cobertos e 6 parciais. Agora: 10 cobertos (T01–T09 e T11) e 3 parciai
 
 ## P15.9 Não verificado e limitações
 
-- Medição em volume no aparelho real (T12), por falta de semente sintética remota (D2 a).
+- Medição em volume no aparelho real (T12), por falta de semente sintética remota (D2 a). **Atualização (12/12/2026):** a semente foi implementada (P15.15); falta executá-la no piloto e medir.
 - Expiração natural do token no Cloud (7.3).
 - Outros navegadores além do Chrome (Android) e do Chromium (Playwright) e da conferência do responsável no navegador do computador.
-- Limpeza de órfãos no piloto (8.3, opcional): não executada.
+- Limpeza de órfãos no piloto (8.3, opcional): não executada. **Atualização (12/12/2026):** simulação com zero itens (P15.14); a execução não foi exercitada.
 - Atualização do app já instalado: o PWA mostrou "Nova versão disponível" depois da republicação, mas o fluxo não foi testado como passo de aceite.
 - A restauração foi ensaiada uma vez, em stack local. Não houve restauração num segundo projeto Cloud (D4 b).
 
 ## P15.10 Pendências para o responsável
 
 - `npx wrangler@4.173.1 logout`, se não houver nova publicação.
-- Decidir o destino do projeto do piloto e do pacote de backup (roteiro, 9.2). Os dois guardam a foto com rosto real do incidente de P15.3; excluí-los é a única forma de eliminá-la, porque não há retirada de foto no sistema (B-36).
-- B-37 a B-40: correções aprovadas e implementadas em 12/12/2026 (branch `fix/e7-b37-b40`; registro de continuidade); falta publicá-las no piloto, se for usado de novo.
+- Decidir o destino do projeto do piloto e do pacote de backup (roteiro, 9.2). Os dois guardam a foto com rosto real do incidente de P15.3; excluí-los é a única forma de eliminá-la, porque não há retirada de foto no sistema (B-36). **Atualização (12/12/2026):** a foto foi retirada do projeto pelo próprio sistema (P15.13); resta a cópia no pacote de backup.
+- B-37 a B-40: correções aprovadas e implementadas em 12/12/2026 (branch `fix/e7-b37-b40`; registro de continuidade); falta publicá-las no piloto, se for usado de novo. **Atualização (12/12/2026):** integradas na develop (PR #21); as de tela (B-37 e B-39) foram para o site do piloto no build da B-36 (P15.13), e a conferência do formato da chave (B-38) rodou nesse build. A B-40 é do script de bootstrap, que não foi usado de novo.
 
 ## P15.11 Revisão do Codex (adversarial-review), 3 de 3 ciclos
 
@@ -1267,9 +1267,15 @@ Aprovadas pelo responsável em 12/12/2026 e implementadas no branch `fix/e7-b37-
 | 1 | (médio) C-06 ainda descrevia como atual o reenvio corrigido pela B-40 | Pertinente. C-06 alinhada |
 | 2 | Nenhum | Aprovado, sem apontamentos materiais |
 
+**Publicação no piloto (12/12/2026, com autorização do responsável para cada operação):**
+- **Migração:** `db push --remote --dry-run` listou só `20261212000100_b36_photo_retirement.sql`. A primeira execução foi recusada pela CLI 3.5.0, que em modo agente exige `--yes` e não alterou nada; repetida com `--yes`, aplicou sem erro. `migration list --remote`: as 17 migrações nos dois lados.
+- **Função:** `animal-photos` publicada (versão 9), ativa e com verificação de JWT; as três funções públicas seguem sem ela. Um pedido de retirada sem sessão recebeu 401.
+- **Site:** build com só a URL do piloto e a chave publicável (a mesma do build anterior, lida do `dist/` publicado, sem ser impressa nem gravada), numa pasta temporária; o `dist/` anterior ficou como cópia. Inspeção antes de publicar (5.1a): exatamente uma chave publicável; aceita pela API (200) e recusada quando alterada (401); nenhum `sb_secret_` nem JWT de `service_role`; o diálogo de retirada está no bundle. As buscas da chave de servidor e da senha do banco, que são do responsável, não foram refeitas; o build recebeu só as duas variáveis públicas. Publicado na produção do Pages (branch `main`); o JS servido é idêntico ao inspecionado; `Cache-Control` e CSP conferidos como em 5.3.
+- **Uso:** o responsável retirou a foto com rosto real (P15.3, incidente). Com isso, o diálogo foi visto funcionando no piloto, o que cobre a conferência visual que tinha ficado pendente.
+
 ## P15.13 Retirada auditada de foto, B-36 (12/12/2026)
 
-Mudança de escopo aprovada pelo responsável em 12/12/2026, inclusive a recusa quando a foto está na publicação vigente. Implementada no branch `feat/b36-retirada-foto`, a partir da develop. Não aplicada no piloto: lá, aplicar a migração exige autorização própria (com ela, a foto com rosto real pode ser retirada pelo próprio sistema). Regras em docs/03 (seção de arquivos); modelo em docs/04; segurança em docs/05 §6; tela em docs/06; evidências na matriz (T02).
+Mudança de escopo aprovada pelo responsável em 12/12/2026, inclusive a recusa quando a foto está na publicação vigente. Integrada na develop (PR #22). Regras em docs/03 (seção de arquivos); modelo em docs/04; segurança em docs/05 §6; tela em docs/06; evidências na matriz (T02).
 
 **O que foi feito:**
 - Migração `20261212000100_b36_photo_retirement.sql`: campos de retirada em `animal_photos`; trigger que só aceita a transição de retirada; RPC `animal_photo_retire`, que roda sob a mesma trava das decisões de publicação; saída da publicação fora da vitrine e da capa; auditoria com o motivo; foto retirada fora da listagem, do acesso, do envio e da decisão de publicação e da URL pública; limpeza com o motivo `retired_photo`.
@@ -1286,7 +1292,7 @@ Mudança de escopo aprovada pelo responsável em 12/12/2026, inclusive a recusa 
 
 **Não verificado:**
 - A corrida entre uma leitura e a retirada não tem teste determinístico. A revalidação depois do download reduz a janela; uma resposta já enviada não pode ser revogada (docs/05 §6).
-- A tela não foi conferida visualmente no navegador; o diálogo foi testado em teste de unidade.
+- A tela não foi conferida visualmente no navegador; o diálogo foi testado em teste de unidade. **Atualização:** conferida no piloto, no uso real pelo responsável (abaixo).
 
 **Revisão do Codex:**
 
@@ -1294,3 +1300,41 @@ Mudança de escopo aprovada pelo responsável em 12/12/2026, inclusive a recusa 
 |---|---|---|
 | 1 | (alto) Uma leitura que já passou pela checagem de acesso podia entregar a foto depois da retirada | Pertinente. Acesso revalidado depois do download; limitação registrada em docs/05 |
 | 2 | Nenhum | Aprovado, sem apontamentos materiais |
+
+## P15.14 Limpeza de órfãos no piloto, 8.3 (12/12/2026)
+
+- **Simulação:** `admin:storage-cleanup plan --grace-hours 24 --details`, sem `--local`, rodada pelo responsável no próprio terminal, com a chave de servidor digitada às escondidas e apagada da sessão no fim. Resultado: plano `a6f2c093`, **zero itens**, "Nenhum objeto órfão."
+- **Leitura:** nenhum arquivo enviado há mais de 24 h está sem referência; a foto retirada não deixou arquivo. Arquivos das últimas 24 h ficam fora pela carência.
+- **Execução:** não houve o que remover, então a execução controlada não pôde ser exercitada no piloto; continua verificada só no isolado (08 §5.1).
+- **Próximo passo, decidido pelo responsável:** nova simulação depois da semente do T12 e antes do fechamento.
+
+## P15.15 Semente sintética de volume para o T12 (12/12/2026)
+
+O responsável decidiu fazer também a medição em volume no aparelho (D2 revisto, opção b). A definição prévia (volume, telas, método) está em docs/18, D2; o uso, em 08 §5.2.
+
+**O que foi feito:**
+- `scripts/admin/pilot-seed-lib.mjs` e `pilot-seed.mjs` (`npm run admin:pilot-seed`): entram com a conta de gestor e a chave publicável e criam o volume só pelas RPCs da interface (`animal_create`, `health_event_create`, `animal_update`, `finance_category_create`, `finance_entry_create`, `finance_entry_reverse`). Sem chave de servidor, sem gravação direta em tabela, sem fotos e sem publicação.
+- Senha pedida sem eco; recusa URL sem HTTPS, chave fora do formato publicável e conta que não seja de gestor ativo.
+- Etiqueta aleatória por execução (`T12-xxxxxx`), nos nomes dos animais e das categorias. Retomável sem duplicar, com `--etiqueta` e `--data-base` impressos na primeira execução: cada evento de saúde leva o próprio número na descrição, e só os ausentes são criados (correção do ciclo 3 do Codex); histórico da ficha pesada contado antes, com a versão do animal conferida a cada edição; lançamentos e estornos com chave de idempotência determinística.
+- Uma execução por vez por etiqueta, com trava no diretório temporário da máquina (correção do ciclo 2 do Codex); a trava não alcança outra máquina, e o guia pede rodar de um só computador.
+- Origem conferida: um animal com o nome da semente só é reaproveitado se tiver a marca dela nas observações internas e não estiver arquivado; senão, o script para antes de qualquer criação ou alteração (correção do ciclo 1 do Codex).
+
+**Testes executados no isolado:**
+- Unidade `pilot-seed-lib.test.ts` (7 testes, sem rede, com banco falso em memória): limite de concorrência respeitado (mais de uma chamada simultânea, nunca mais de 4); parada na primeira falha, sem iniciar a fase seguinte; chaves de idempotência determinísticas e únicas; datas no período e nunca no futuro; animal só em despesa; estornos sempre em despesas, com a data do próprio lançamento, também no volume do piloto; animal preexistente sem a marca, com a marca de outro número, arquivado ou na ficha pesada: recusa sem nenhuma chamada que crie ou altere; trava: segunda execução com a mesma etiqueta recusada até a primeira liberar, outra etiqueta livre e etiqueta com caminho recusada; retomada com os eventos 1 e 2 gravados e o 0 e o 3 ausentes cria exatamente o 0 e o 3.
+- Integração `pilot-seed.test.ts` (4 testes, uma chamada por vez; aprovados sozinhos em 2 execuções nesta versão): volume reduzido criado exatamente, com auditoria do gestor e nenhuma publicação; repetição sem duplicar nem gerar auditoria; duas quedas simuladas (durante os eventos e no meio dos lançamentos) completadas na execução seguinte; sem sessão, nada é criado; animal real com o nome da semente (típico e ficha pesada): recusa, sem evento, histórico, versão, categoria, lançamento ou auditoria novos. Os lançamentos do teste ficam em julho a setembro de 2026, período que nenhuma outra suíte soma: na primeira versão, com datas do último ano, entravam no saldo acumulado conferido em `finance.test.ts`, que falhou.
+- Execução completa pelo script, com um gestor sintético do isolado: 0,4 min na primeira versão e 0,5 min na final, seguida de retomada com a etiqueta e a data impressas (0,3 min), que não criou nada: as contagens abaixo são as mesmas depois das duas, e os 1.800 eventos são todos distintos (animal e descrição). Contagens no banco: 301 animais (300 e a ficha pesada), 1.800 eventos de saúde (300 × 4 + 600), 500 registros de histórico na ficha pesada, 5.000 lançamentos (de 14/12/2021 a 12/12/2026; 833 ligados a animais), 50 estornos, 7.407 registros de auditoria e nenhuma publicação.
+- Recusas do script: voluntário ("a conta precisa ser de gestor ativo"), gestor inativo e senha errada ("não foi possível entrar com essa conta"); chave `sb_secret_` e URL sem HTTPS recusadas antes de qualquer acesso. Nada foi criado nessas tentativas.
+- Unidade completa: 52 arquivos, 421 aprovados.
+- Trava no script real: com a trava presente, recusa antes de pedir a senha; depois de uma falha de login, a trava foi liberada.
+- `tsc` e lint sem erros; Prettier aplicado.
+- **Suíte de integração completa:** nas rodadas com este arquivo, 1 ou 2 testes de outros arquivos travaram até o tempo-limite de 30 s (`storage-cleanup.test.ts`, com `fetch failed` numa chamada que não chegou a ser respondida pelo gateway, e, numa rodada, testes de concorrência de `finance.test.ts`); numa rodada passou inteira (152 aprovados e 1 pulado). Sem este arquivo, de duas rodadas, uma também travou (concorrência de `finance.test.ts`) e outra passou (149 e 1 pulado). Nenhuma consulta lenta apareceu no banco durante um travamento. Conclusão: travamento intermitente do stack local no Docker Desktop do Windows, que já existia; este arquivo pode aumentar a chance, por somar carga. O CI, no Linux, roda a mesma suíte. Para reduzir a carga, o teste de integração faz uma chamada por vez, e a concorrência fica no teste de unidade.
+
+**Não verificado:** a execução no piloto, que depende de autorização própria, e o tempo pela internet; a medição no aparelho, que é feita pelo responsável. A causa exata do travamento intermitente local não foi isolada.
+
+**Revisão do Codex:**
+
+| Ciclo | Apontamento | Tratamento |
+|---|---|---|
+| 1 | (alto) A semente reaproveitava animais só pelo nome e podia acrescentar eventos e 500 alterações a um animal real com esse nome, inclusive arquivado | Pertinente. Etiqueta aleatória por execução e marca de origem nas observações internas, conferida antes de qualquer criação ou alteração; testes de colisão na unidade e na integração |
+| 2 | Colisão resolvida. (médio) Duas retomadas simultâneas com a mesma etiqueta podiam contar os mesmos eventos e duplicá-los | Pertinente. Trava local por etiqueta; o histórico da ficha pesada já era protegido pela versão do animal. Trava entre máquinas não implementada (mudaria as RPCs, fora do escopo); o guia pede rodar de um só computador |
+| 3 | Marca e trava confirmadas. (alto) A retomada completava eventos pela contagem: com quedas no meio, podia repetir um evento e deixar outro faltando (o total ficava certo) | Pertinente. Cada evento leva o próprio número na descrição, e a retomada cria só os ausentes; teste de unidade do caso apontado. **Correção não revisada pelo Codex** (limite de 3 ciclos atingido); aceita pelo responsável em 12/12/2026, sem quarta revisão |

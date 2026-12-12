@@ -1,6 +1,6 @@
 # 18 — Roteiro do piloto Supabase Cloud com dados sintéticos (E7)
 
-**Situação:** elaborado com autorização do responsável em 11/12/2026 e **executado em 11 e 12/12/2026**, com dados sintéticos, fases 1 a 8 (8.3 não executada). Resultados, desvios e achados: docs/16, Parte 15. Os passos abaixo já incorporam as correções que o piloto mostrou. A criação de recursos, os custos e cada operação remota dependem de aprovação posterior do responsável, dada no chat para a operação e o ambiente específicos (CLAUDE.md; 07 §3; 08 §1 e §3).
+**Situação:** elaborado com autorização do responsável em 11/12/2026 e **executado em 11 e 12/12/2026**, com dados sintéticos, fases 1 a 8. Em 12/12/2026, 8.3 teve uma simulação com zero itens; outra fica para antes do fechamento (docs/16, P15.14). Resultados, desvios e achados: docs/16, Parte 15. Os passos abaixo já incorporam as correções que o piloto mostrou. A criação de recursos, os custos e cada operação remota dependem de aprovação posterior do responsável, dada no chat para a operação e o ambiente específicos (CLAUDE.md; 07 §3; 08 §1 e §3).
 
 **Base:** guia de instalação (08 §3, §4, §5 e §7), matriz de aceite (docs/17) e código da `develop` no merge `3d99e75`.
 
@@ -39,6 +39,13 @@
 - **D2:** opção (a): poucos dados fictícios criados pela interface. Por isso, a medição do T12 em grande volume no celular **continua pendente** depois do piloto (7.13 e tabela da seção 3).
 - **D3:** opção (a): cópia dos bytes do Storage com rclone, usando as chaves S3 do projeto geradas pelo responsável e guardadas no gerenciador de senhas. No piloto (12/12/2026): uma chave S3 temporária, digitada só no terminal do responsável, em variáveis `RCLONE_CONFIG_<NOME>_*`, sem arquivo de configuração, e apagada no fim da fase 8.
 - **D4:** opção (b): restauração num stack local exclusivo, separado da demonstração e do isolado de testes.
+- **D2 revisto (12/12/2026), opção (b) para o T12:** o responsável decidiu fazer também a medição em volume. Definição prévia, por escrito:
+  - **Como:** script `npm run admin:pilot-seed` (08 §5.2), com a conta de gestor e a chave publicável, só pelas RPCs da interface (validação, auditoria e idempotência), sem chave de servidor. Dados fictícios ("T12-xxxxxx sintético 001"…, com uma etiqueta aleatória por execução), nenhum publicado no portal, sem fotos. Um animal com o nome da semente só é reaproveitado na retomada se tiver a marca de origem dela nas observações internas e não estiver arquivado; senão, o script para antes de criar ou alterar qualquer coisa.
+  - **Volume:** 300 animais com 4 eventos de saúde cada; uma ficha pesada com 600 eventos de saúde e 500 registros de histórico; 5.000 lançamentos em 5 anos (cerca de 83 por mês; doações, despesas e doações materiais; 30% das despesas ligadas a animais); 50 estornos; cerca de 7.400 registros de auditoria gerados pelas próprias operações. No isolado, a execução completa levou 0,4 min (docs/16, P15.15).
+  - **Por que menos que no isolado (P10.2):** lá a carga foi feita direto no banco, para estressar o servidor (50.008 lançamentos, 200.046 registros de auditoria). No piloto tudo passa pelas RPCs, uma chamada por registro; o volume escolhido fica acima do que uma instituição pequena teria em anos, e o custo do servidor em volume extremo já foi medido no isolado. No celular, o que se mede é a tela, a rede e o aparelho reais.
+  - **Fora:** Pendências e Interesses (precisariam de conta de voluntário e do formulário público, que tem limite de envios); medidos no isolado (P11.4).
+  - **Telas e medições no aparelho (mesmo aparelho e redes do 7.13):** Animais (1ª página, última página, busca por nome); ficha pesada (abas Saúde e Histórico); Financeiro em "Todo o histórico" (1ª página, última página, filtro por tipo); Auditoria (1ª e última página); relatórios CSV de Animais, Categorias em 5 anos e Despesas por animal em 1 ano (tempo até o download e número de linhas). Cronometrar do toque até o conteúdo aparecer, 3 vezes cada, e registrar a mediana, com as contagens. Sem meta numérica (RNF-07).
+  - **Irreversível:** os registros sintéticos não podem ser apagados (histórico e auditoria só aceitam inclusão); somem com a exclusão do projeto do piloto no fechamento.
 - **Antes de qualquer passo remoto:** criar o projeto Cloud, contratar hospedagem ou SMTP e executar passos do piloto dependem de autorização posterior. Antes disso, o responsável recebe as opções de hospedagem e SMTP, o custo previsto e o primeiro passo.
 
 ## 2. Passos
@@ -181,7 +188,7 @@ Os testes automatizados do repositório não rodam contra o piloto: eles resetam
 | 8.2.6 **Conferência prática:** entrar como gestor restaurado; abrir uma ficha restaurada; **ver a foto**; **baixar um comprovante** com o perfil autorizado (gestor ou autor); outro voluntário é recusado no mesmo comprovante | R | 8.2.5 | ficha, foto e comprovante iguais aos do piloto; recusa mantida | capturas sem dados pessoais |
 | 8.2.7 Registrar tempo total, perdas (o que não voltou) e passos manuais | C | 8.2.6 | procedimento de recuperação documentado em 08 §7 | relatório |
 
-**8.3 Limpeza de órfãos (opcional, depois do backup):** simulação no piloto (`admin:storage-cleanup ... plan`, sem `--local`, chave de servidor no terminal do responsável) e, se aprovada, execução controlada (08 §5.1). Só com autorização própria.
+**8.3 Limpeza de órfãos (opcional, depois do backup):** simulação no piloto (`admin:storage-cleanup ... plan`, sem `--local`, chave de servidor no terminal do responsável) e, se aprovada, execução controlada (08 §5.1). Só com autorização própria. **No piloto (12/12/2026):** simulação com carência de 24 h (a mínima), rodada pelo responsável no próprio terminal: zero itens, nada a remover; a execução não pôde ser exercitada. Nova simulação depois da semente do T12 e antes do fechamento (docs/16, P15.14).
 
 ### Fase 9 — Encerramento
 

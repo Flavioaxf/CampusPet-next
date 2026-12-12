@@ -23,6 +23,7 @@ export function institutionToday(now?: Date): string;
 export function stableUuid(text: string): string;
 export function animalName(tag: string, n: number): string;
 export function heavyName(tag: string): string;
+export function seedMarker(tag: string, n: number): string;
 export function reversalIndexes(entries: number, reversals: number): number[];
 export function seedVolume(
   client: SupabaseClient,

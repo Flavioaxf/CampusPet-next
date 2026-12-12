@@ -6,10 +6,13 @@
 // Uso (a senha é pedida sem eco; nunca é impressa nem gravada):
 //   npm run admin:pilot-seed -- --url https://<ref>.supabase.co --publishable-key sb_publishable_... \
 //     --email <e-mail do gestor>
-// Opções: --data-base AAAA-MM-DD fixa a data de referência (use a impressa na primeira execução ao
-// retomar em outro dia); --concorrencia N (padrão 4).
-// Retomável: repetir o mesmo comando completa o que faltou, sem duplicar.
+// Cada execução nova recebe uma etiqueta aleatória (T12-xxxxxx), que vai nos nomes dos animais e das
+// categorias. Para retomar, repita o comando com --etiqueta e --data-base impressos na primeira vez:
+// completa o que faltou, sem duplicar. Animais com os nomes da etiqueta só são reaproveitados se
+// tiverem a marca da semente; sem ela, o script para sem criar nem alterar nada.
+// Opção: --concorrencia N (padrão 4).
 // Sem terminal interativo, a senha é lida de CAMPUSPET_SEED_PASSWORD (só para testes locais).
+import { randomBytes } from 'node:crypto';
 import { parseArgs } from 'node:util';
 import { createClient } from '@supabase/supabase-js';
 import { PUBLISHABLE_KEY_PATTERN } from '../../src/lib/publishable-key.ts';
@@ -21,6 +24,7 @@ const { values } = parseArgs({
     'publishable-key': { type: 'string' },
     email: { type: 'string' },
     'data-base': { type: 'string' },
+    etiqueta: { type: 'string' },
     concorrencia: { type: 'string', default: '4' },
   },
 });
@@ -81,6 +85,8 @@ if (!PUBLISHABLE_KEY_PATTERN.test(key)) fail('--publishable-key precisa ser a ch
 const today = values['data-base'] ?? institutionToday();
 if (!/^\d{4}-\d{2}-\d{2}$/.test(today) || today > institutionToday())
   fail('--data-base precisa ser uma data AAAA-MM-DD que não esteja no futuro.');
+const tag = values.etiqueta ?? `T12-${randomBytes(3).toString('hex')}`;
+if (!/^T12-[0-9a-f]{6}$/.test(tag)) fail('--etiqueta precisa ser a impressa na primeira execução (T12-xxxxxx).');
 const concurrency = Number(values.concorrencia);
 if (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 8) fail('--concorrencia vai de 1 a 8.');
 
@@ -95,11 +101,13 @@ const { data: profile, error: profileError } = await client.rpc('get_my_profile'
 const me = Array.isArray(profile) ? profile[0] : profile;
 if (profileError || me?.role !== 'manager') fail('a conta precisa ser de gestor ativo.');
 
-console.log(`Data de referência: ${today} (use --data-base ${today} para retomar em outro dia).`);
+console.log(`Etiqueta: ${tag}. Data de referência: ${today}.`);
+console.log(`Para retomar, repita o comando com: --etiqueta ${tag} --data-base ${today}`);
 console.log(`Volume: ${JSON.stringify(DEFAULT_VOLUME)}`);
 const started = Date.now();
 try {
   const result = await seedVolume(client, {
+    tag,
     concurrency,
     today,
     log: (m) => console.log(`• ${m}`),
@@ -112,8 +120,10 @@ try {
   console.log(`Lançamentos: ${result.entries}. Estornos: ${result.reversals}.`);
 } catch (e) {
   if (String(e.message).includes('idempotency_key_reused'))
-    fail('a data de referência difere da execução anterior: repita com o --data-base impresso na primeira execução.');
-  fail(`${e.message} — nada foi desfeito; repita o mesmo comando para completar.`);
+    fail(
+      'a data de referência difere da execução anterior: repita com --etiqueta e --data-base impressos na primeira execução.',
+    );
+  fail(`${e.message} Para completar, repita com --etiqueta ${tag} --data-base ${today}.`);
 } finally {
   await client.auth.signOut();
 }

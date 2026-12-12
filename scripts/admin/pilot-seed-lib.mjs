@@ -4,7 +4,8 @@
 // validação, auditoria e idempotência; nada é gravado direto nas tabelas.
 //
 // Retomável: rodar de novo com o mesmo gestor e a mesma etiqueta completa o que faltou, sem duplicar.
-// - animais: localizados pelo nome (etiqueta + número);
+// - animais: localizados pelo nome (etiqueta + número) e só reaproveitados se tiverem a marca da semente
+//   nas observações internas e não estiverem arquivados; sem a marca, nada é criado nem alterado;
 // - eventos de saúde e histórico: contados por animal antes de criar o que falta;
 // - lançamentos e estornos: chave de idempotência determinística (etiqueta + número), que o banco
 //   guarda de forma durável por gestor.
@@ -58,6 +59,13 @@ export function heavyName(tag) {
   return `${tag} sintético ficha pesada`;
 }
 
+/** Marca de origem gravada nas observações internas: prova que o animal foi criado por esta semente. */
+export function seedMarker(tag, n) {
+  return `[semente ${stableUuid(`campuspet-seed:${tag}:animal:${n === 0 ? 'heavy' : n}`)}]`;
+}
+
+const TAG_PATTERN = /^[A-Za-z0-9-]{1,24}$/;
+
 async function call(client, fn, args, what) {
   const { data, error } = await client.rpc(fn, args);
   if (error) throw new Error(`${what}: ${error.message}`);
@@ -96,7 +104,7 @@ async function listByPrefix(client, prefix) {
   }
 }
 
-async function createAnimal(client, name, i, today) {
+async function createAnimal(client, name, i, today, marker) {
   return call(
     client,
     'animal_create',
@@ -109,7 +117,7 @@ async function createAnimal(client, name, i, today) {
       p_care_mode: CARE[i % CARE.length],
       p_health_condition: 'stable',
       p_location_notes: 'Setor fictício do campus.',
-      p_internal_notes: 'Registro sintético para medição de volume (T12).',
+      p_internal_notes: `Registro sintético para medição de volume (T12). ${marker}`,
     },
     `cadastrar ${name}`,
   );
@@ -214,9 +222,26 @@ export async function seedVolume(client, options = {}) {
   const concurrency = options.concurrency ?? 4;
   const log = options.log ?? (() => {});
   const today = options.today ?? institutionToday();
+  if (!TAG_PATTERN.test(tag)) throw new Error('etiqueta inválida (letras, números e hífen, até 24).');
   const prefix = `${tag} sintético`;
 
-  // Categorias (reaproveitadas se já existirem com o mesmo nome).
+  // Animais já existentes com os nomes da semente: só seguem se forem desta semente. A conferência vem
+  // antes de qualquer criação ou alteração.
+  const known = await listByPrefix(client, prefix);
+  const expected = new Map([[heavyName(tag), 0]]);
+  for (let n = 1; n <= volume.animals; n++) expected.set(animalName(tag, n), n);
+  for (const [name, animalId] of known) {
+    if (!expected.has(name)) continue;
+    const rows = await call(client, 'animal_get', { p_animal_id: animalId }, `conferir ${name}`);
+    const a = Array.isArray(rows) ? rows[0] : rows;
+    if (!a || a.archived_at || !String(a.internal_notes ?? '').includes(seedMarker(tag, expected.get(name)))) {
+      throw new Error(
+        `já existe "${name}" sem a marca desta semente (ou arquivado); nada foi criado nem alterado. Use outra etiqueta.`,
+      );
+    }
+  }
+
+  // Categorias (reaproveitadas se já existirem com o mesmo nome; o nome leva a etiqueta da execução).
   const existingCats = (await call(client, 'finance_category_list', {}, 'listar categorias')) ?? [];
   const categories = {};
   for (const [kind, label] of CATEGORIES) {
@@ -228,7 +253,6 @@ export async function seedVolume(client, options = {}) {
   }
 
   // Animais típicos e ficha pesada.
-  const known = await listByPrefix(client, prefix);
   const animalIds = new Array(volume.animals);
   const fresh = new Set();
   const createTasks = [];
@@ -238,7 +262,7 @@ export async function seedVolume(client, options = {}) {
       animalIds[n - 1] = known.get(name);
     } else {
       createTasks.push(async () => {
-        animalIds[n - 1] = await createAnimal(client, name, n, today);
+        animalIds[n - 1] = await createAnimal(client, name, n, today, seedMarker(tag, n));
         fresh.add(n - 1);
       });
     }
@@ -247,7 +271,7 @@ export async function seedVolume(client, options = {}) {
   await pool(createTasks, concurrency);
 
   let heavyId = known.get(heavyName(tag));
-  if (!heavyId) heavyId = await createAnimal(client, heavyName(tag), 0, today);
+  if (!heavyId) heavyId = await createAnimal(client, heavyName(tag), 0, today, seedMarker(tag, 0));
 
   // Eventos de saúde: animais recém-criados começam do zero; os já existentes são conferidos.
   const eventTasks = [];

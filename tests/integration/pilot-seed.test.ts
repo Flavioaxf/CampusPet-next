@@ -4,7 +4,7 @@
 // uma execução interrompida é completada. Nenhum animal sintético é publicado.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { beforeAll, describe, expect, inject, it } from 'vitest';
-import { heavyName, seedVolume } from '../../scripts/admin/pilot-seed-lib.mjs';
+import { animalName, heavyName, seedVolume } from '../../scripts/admin/pilot-seed-lib.mjs';
 import { localSql } from '../support/local-sql';
 import { anonClient, signedInClient } from '../support/local-supabase';
 
@@ -129,6 +129,29 @@ describe('semente sintética do T12 (volume reduzido)', () => {
       entries: 30,
       reversals: 2,
     });
+  });
+
+  it('animal preexistente com o nome da semente, sem a marca: para sem criar nem alterar nada', async () => {
+    for (const [i, nameOf] of [(t: string) => animalName(t, 1), heavyName].entries()) {
+      const tag = `C${i}${Date.now().toString(36)}`;
+      const { data: realId, error } = await manager.rpc('animal_create', {
+        p_name: nameOf(tag),
+        p_species: 'cat',
+        p_care_mode: 'shelter',
+        p_health_condition: 'stable',
+      });
+      if (error) throw error;
+      const auditBefore = count('select count(*) from app_private.audit_events;');
+      await expect(seedVolume(manager, { tag, today: TODAY, volume: SMALL, concurrency: 1 })).rejects.toThrow(
+        'sem a marca desta semente',
+      );
+      expect(count(`select count(*) from app_private.health_events where animal_id = '${realId}';`)).toBe(0);
+      expect(count(`select count(*) from app_private.animal_history where animal_id = '${realId}';`)).toBe(1);
+      expect(count(`select version from app_private.animals where id = '${realId}';`)).toBe(1);
+      expect(counts(tag)).toMatchObject({ animals: 1, entries: 0 });
+      expect(count(`select count(*) from app_private.financial_categories where name like '${tag} %';`)).toBe(0);
+      expect(count('select count(*) from app_private.audit_events;')).toBe(auditBefore);
+    }
   });
 
   it('sem sessão de gestor, nada é criado', async () => {

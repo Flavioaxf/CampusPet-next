@@ -3,11 +3,17 @@
 // O comportamento contra o banco real fica em tests/integration/pilot-seed.test.ts.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
-import { reversalIndexes, seedVolume, stableUuid } from '../../scripts/admin/pilot-seed-lib.mjs';
+import {
+  animalName,
+  reversalIndexes,
+  seedMarker,
+  seedVolume,
+  stableUuid,
+} from '../../scripts/admin/pilot-seed-lib.mjs';
 
 type Call = { fn: string; args: Record<string, unknown> };
 
-function fakeClient(options: { failAt?: number } = {}) {
+function fakeClient(options: { failAt?: number; existing?: { name: string; notes: string; archived?: boolean } } = {}) {
   const calls: Call[] = [];
   let inFlight = 0;
   let maxInFlight = 0;
@@ -28,8 +34,9 @@ function fakeClient(options: { failAt?: number } = {}) {
     inFlight -= 1;
     switch (fn) {
       case 'finance_category_list':
-      case 'animal_list':
         return { data: [], error: null };
+      case 'animal_list':
+        return { data: options.existing ? [{ id: 'pre', name: options.existing.name }] : [], error: null };
       case 'finance_category_create':
       case 'finance_entry_create':
       case 'finance_entry_reverse':
@@ -55,6 +62,13 @@ function fakeClient(options: { failAt?: number } = {}) {
           error: null,
         };
       case 'animal_get': {
+        if (args.p_animal_id === 'pre' && options.existing) {
+          const e = options.existing;
+          return {
+            data: [{ id: 'pre', internal_notes: e.notes, archived_at: e.archived ? '2026-01-01' : null }],
+            error: null,
+          };
+        }
         const a = animals.get(String(args.p_animal_id))!;
         return { data: [{ ...a, name: 'x', species: 'cat' }], error: null };
       }
@@ -132,6 +146,30 @@ describe('semente sintética: regras sem rede', () => {
       expect(reversal.args.p_effective_on).toBe((entry.args.p_payload as { effective_on: string }).effective_on);
       expect((entry.args.p_payload as { kind: string }).kind).toBe('expense');
     });
+  });
+
+  it('reaproveita um animal só com a marca da semente e sem arquivamento', async () => {
+    const mutating = [
+      'animal_create',
+      'animal_update',
+      'health_event_create',
+      'finance_category_create',
+      'finance_entry_create',
+    ];
+    for (const existing of [
+      { name: animalName('U', 1), notes: 'Animal cadastrado pela equipe.' },
+      { name: animalName('U', 1), notes: `x ${seedMarker('U', 2)}` },
+      { name: animalName('U', 1), notes: `x ${seedMarker('U', 1)}`, archived: true },
+      { name: 'U sintético ficha pesada', notes: `x ${seedMarker('U', 1)}` },
+    ]) {
+      const fake = fakeClient({ existing });
+      await expect(seedVolume(fake.client, { tag: 'U', today: '2026-06-30', volume: VOLUME })).rejects.toThrow(
+        'sem a marca desta semente',
+      );
+      expect(fake.calls.filter((c) => mutating.includes(c.fn))).toHaveLength(0);
+    }
+    const ok = fakeClient({ existing: { name: animalName('U', 1), notes: `x ${seedMarker('U', 1)}` } });
+    await expect(seedVolume(ok.client, { tag: 'U', today: '2026-06-30', volume: VOLUME })).resolves.toBeTruthy();
   });
 
   it('a escolha dos estornos cai sempre em despesas, também no volume do piloto', () => {

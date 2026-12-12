@@ -304,7 +304,9 @@ npm run admin:pilot-seed -- --url https://<ref>.supabase.co --publishable-key sb
 - **Senha:** pedida no terminal, sem eco; nunca é impressa nem gravada. Sem terminal interativo, vem de `CAMPUSPET_SEED_PASSWORD` (uso só em teste local).
 - **Recusas:** URL sem HTTPS (exceto 127.0.0.1/localhost), chave fora do formato `sb_publishable_…` (uma chave de servidor é recusada), conta que não seja de gestor ativo.
 - **Volume:** o de docs/18, D2 b (300 animais, ficha pesada com 600 eventos e 500 registros de histórico, 5.000 lançamentos em 5 anos, 50 estornos).
-- **Retomada:** se cair no meio, repetir o mesmo comando completa o que faltou, sem duplicar (animais pelo nome; eventos e histórico contados antes; lançamentos e estornos com chave de idempotência determinística). Em outro dia, acrescentar `--data-base AAAA-MM-DD`, com a data impressa na primeira execução; sem ela, o banco recusa as chaves reaproveitadas com outro conteúdo, e o script avisa.
+- **Etiqueta:** cada execução nova recebe uma etiqueta aleatória (`T12-xxxxxx`), usada nos nomes dos animais e das categorias e impressa no início, junto com a data de referência.
+- **Retomada:** se cair no meio, repetir o comando com `--etiqueta` e `--data-base` impressos na primeira execução completa o que faltou, sem duplicar (eventos e histórico contados antes; lançamentos e estornos com chave de idempotência determinística). Sem a mesma data, o banco recusa as chaves reaproveitadas com outro conteúdo, e o script avisa.
+- **Origem:** cada animal da semente leva nas observações internas uma marca calculada a partir da etiqueta. Um animal com o nome da semente sem essa marca, ou arquivado, faz o script parar antes de criar ou alterar qualquer coisa.
 - **Irreversível:** histórico e auditoria só aceitam inclusão; os dados sintéticos somem só com a exclusão do ambiente. Não usar em instalação com dados reais.
 - **Verificado:** no isolado (testes `tests/unit/pilot-seed-lib.test.ts` e `tests/integration/pilot-seed.test.ts`, e execução completa, 0,4 min). Ainda não executado no piloto.
 

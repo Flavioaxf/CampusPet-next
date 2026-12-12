@@ -1210,3 +1210,13 @@ Hoje: 7 cobertos e 6 parciais. Com a proposta: 10 cobertos (T01–T09 e T11) e 3
 - `npx wrangler@4.173.1 logout`, se não houver nova publicação.
 - Decidir o destino do projeto do piloto e do pacote de backup, que contém a foto com rosto real (roteiro, 9.2).
 - Decidir a proposta de P15.8 (verificação manual registrada como cobertura) e sobre B-37 a B-40.
+
+## P15.11 Revisão do Codex (adversarial-review), 3 de 3 ciclos
+
+| Ciclo | Apontamento | Tratamento |
+|---|---|---|
+| 1 | (médio) T01, T05 e T11 marcados como "coberto" contradizem a definição da matriz (§1 exige teste automatizado), porque as lacunas foram fechadas por verificação manual | Pertinente. Os três ficaram parciais pela regra de §1, com a lacuna marcada como verificada manualmente; a mudança da regra virou proposta ao responsável (P15.8) |
+| 2 | (médio) O guia 08 ainda dizia que o hook do piloto não tinha sido habilitado | Pertinente. Corrigidos o §2 (hook), o §4 (bootstrap remoto executado) e a linha da versão |
+| 3 | (médio) A tabela de fechamento do roteiro (seção 3) dava a entender que 7.13 fecharia o T12, embora o piloto tenha usado só a carga mínima | Pertinente. A linha do T12 agora diz que 8.1 e 8.2 foram aprovados e que o 7.13 com carga mínima não fecha o critério. **Correção sem revisão do Codex** (limite de três ciclos atingido) |
+
+O Codex não encontrou ref do projeto nem valor de segredo no diff. Nenhum apontamento foi descartado.

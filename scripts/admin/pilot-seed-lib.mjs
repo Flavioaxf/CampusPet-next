@@ -10,6 +10,8 @@
 // - lançamentos e estornos: chave de idempotência determinística (etiqueta + número), que o banco
 //   guarda de forma durável por gestor.
 import { createHash } from 'node:crypto';
+import { closeSync, openSync, unlinkSync, writeSync } from 'node:fs';
+import { join } from 'node:path';
 
 /** Volume definido por escrito antes da execução (docs/18, D2 b). */
 export const DEFAULT_VOLUME = Object.freeze({
@@ -65,6 +67,36 @@ export function seedMarker(tag, n) {
 }
 
 const TAG_PATTERN = /^[A-Za-z0-9-]{1,24}$/;
+
+/**
+ * Trava local por etiqueta: impede duas execuções simultâneas na mesma máquina, que poderiam contar os
+ * mesmos eventos antes de criar e duplicá-los. Devolve a função que libera a trava, ou lança erro se
+ * outra execução já a detém. Uma trava deixada por queda precisa ser apagada pelo operador.
+ */
+export function acquireRunLock(dir, tag) {
+  if (!TAG_PATTERN.test(tag)) throw new Error('etiqueta inválida (letras, números e hífen, até 24).');
+  const file = join(dir, `campuspet-seed-${tag}.lock`);
+  let fd;
+  try {
+    fd = openSync(file, 'wx');
+  } catch (e) {
+    if (e.code === 'EEXIST') {
+      throw new Error(
+        `outra execução com a etiqueta ${tag} parece em andamento (trava ${file}). Se tiver certeza de que não, apague esse arquivo e repita.`,
+      );
+    }
+    throw e;
+  }
+  writeSync(fd, `${process.pid}\n`);
+  closeSync(fd);
+  return () => {
+    try {
+      unlinkSync(file);
+    } catch {
+      // já removida
+    }
+  };
+}
 
 async function call(client, fn, args, what) {
   const { data, error } = await client.rpc(fn, args);

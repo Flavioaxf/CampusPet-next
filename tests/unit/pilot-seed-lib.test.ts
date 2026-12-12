@@ -1,9 +1,13 @@
 // T12 (docs/18, D2 b): regras da semente sintética sem rede, com um banco falso em memória.
 // Cobre o limite de concorrência, a parada na primeira falha, as chaves determinísticas e as datas.
 // O comportamento contra o banco real fica em tests/integration/pilot-seed.test.ts.
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
 import {
+  acquireRunLock,
   animalName,
   reversalIndexes,
   seedMarker,
@@ -177,5 +181,22 @@ describe('semente sintética: regras sem rede', () => {
     expect(idx).toHaveLength(50);
     expect(idx.every((i) => i % 10 >= 4 && i % 10 <= 8)).toBe(true);
     expect(new Set(idx).size).toBe(50);
+  });
+
+  it('trava por etiqueta: a segunda execução simultânea é recusada até a primeira liberar', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'seed-lock-'));
+    try {
+      const release = acquireRunLock(dir, 'T12-abc123');
+      expect(existsSync(join(dir, 'campuspet-seed-T12-abc123.lock'))).toBe(true);
+      expect(() => acquireRunLock(dir, 'T12-abc123')).toThrow('parece em andamento');
+      // Outra etiqueta não é afetada.
+      acquireRunLock(dir, 'T12-def456')();
+      release();
+      expect(existsSync(join(dir, 'campuspet-seed-T12-abc123.lock'))).toBe(false);
+      acquireRunLock(dir, 'T12-abc123')();
+      expect(() => acquireRunLock(dir, '../fora')).toThrow('etiqueta inválida');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

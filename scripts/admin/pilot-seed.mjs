@@ -10,13 +10,15 @@
 // categorias. Para retomar, repita o comando com --etiqueta e --data-base impressos na primeira vez:
 // completa o que faltou, sem duplicar. Animais com os nomes da etiqueta só são reaproveitados se
 // tiverem a marca da semente; sem ela, o script para sem criar nem alterar nada.
-// Opção: --concorrencia N (padrão 4).
+// Duas execuções com a mesma etiqueta não rodam ao mesmo tempo na mesma máquina (trava no diretório
+// temporário, liberada ao terminar). Opção: --concorrencia N (padrão 4).
 // Sem terminal interativo, a senha é lida de CAMPUSPET_SEED_PASSWORD (só para testes locais).
 import { randomBytes } from 'node:crypto';
+import { tmpdir } from 'node:os';
 import { parseArgs } from 'node:util';
 import { createClient } from '@supabase/supabase-js';
 import { PUBLISHABLE_KEY_PATTERN } from '../../src/lib/publishable-key.ts';
-import { DEFAULT_VOLUME, institutionToday, seedVolume } from './pilot-seed-lib.mjs';
+import { acquireRunLock, DEFAULT_VOLUME, institutionToday, seedVolume } from './pilot-seed-lib.mjs';
 
 const { values } = parseArgs({
   options: {
@@ -89,6 +91,15 @@ const tag = values.etiqueta ?? `T12-${randomBytes(3).toString('hex')}`;
 if (!/^T12-[0-9a-f]{6}$/.test(tag)) fail('--etiqueta precisa ser a impressa na primeira execução (T12-xxxxxx).');
 const concurrency = Number(values.concorrencia);
 if (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 8) fail('--concorrencia vai de 1 a 8.');
+
+let releaseLock;
+try {
+  releaseLock = acquireRunLock(tmpdir(), tag);
+} catch (e) {
+  fail(e.message);
+}
+process.on('exit', () => releaseLock());
+process.on('SIGINT', () => process.exit(130));
 
 const client = createClient(url, key, {
   auth: { persistSession: false, autoRefreshToken: true, detectSessionInUrl: false },

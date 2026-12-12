@@ -1177,11 +1177,13 @@ O roteiro marcava a ordem de importação como procedimento a ensaiar. O ensaio 
   - seção 3: resultado do piloto.
 - **Guia 08, §4:** reenvio do convite na repetição do bootstrap; **§9:** situação atualizada.
 - **Registro de continuidade:** A-08 parcial, A-09 resolvida, B-19 e C-12 com o resultado do piloto, B-37 a B-41 novas.
-- **Matriz 17:** situação de T01, T05, T09, T11 e T12, com as evidências do piloto.
+- **Matriz 17:** evidências do piloto em T01, T05, T09, T10, T11 e T12; situação mantida pela definição de §1, com a proposta de P15.8.
 
-## P15.8 Situação proposta dos critérios (para validação do responsável)
+## P15.8 Situação dos critérios e proposta ao responsável
 
-| Critério | Antes | Proposta | Motivo |
+A matriz (docs/17, §1) define "coberto" como todos os cenários com teste automatizado aprovado. Por essa regra, nenhum critério muda de situação: as lacunas fechadas no piloto foram verificadas manualmente. **Proposta para decisão do responsável:** aceitar como cobertura a verificação manual registrada no piloto, quando ela fecha a única lacuna do critério, acrescentando essa regra a §1. A coluna "Com a proposta" mostra o efeito.
+
+| Critério | Hoje (§1) | Com a proposta | Motivo |
 |---|---|---|---|
 | T01 | parcial | coberto | a lacuna era o SMTP real, verificado em 7.1. O 7.3 ficou parcial no piloto, com a expiração natural já coberta no isolado |
 | T05 | parcial | coberto | 7.8 e 7.9 aprovados no proxy real, com troca de rede |
@@ -1191,7 +1193,7 @@ O roteiro marcava a ordem de importação como procedimento a ensaiar. O ensaio 
 | T12 | parcial | parcial | backup e restauração aprovados; medição no aparelho só com carga mínima; volume pendente |
 | T13 | parcial | parcial | sem mudança |
 
-Com a proposta, ficam 10 critérios cobertos (T01–T09 e T11) e 3 parciais (T10, T12 e T13).
+Hoje: 7 cobertos e 6 parciais. Com a proposta: 10 cobertos (T01–T09 e T11) e 3 parciais (T10, T12 e T13).
 
 ## P15.9 Não verificado e limitações
 
@@ -1207,4 +1209,4 @@ Com a proposta, ficam 10 critérios cobertos (T01–T09 e T11) e 3 parciais (T10
 - Apagar a chave S3 temporária.
 - `npx wrangler@4.173.1 logout`, se não houver nova publicação.
 - Decidir o destino do projeto do piloto e do pacote de backup, que contém a foto com rosto real (roteiro, 9.2).
-- Validar a situação proposta dos critérios (P15.8) e decidir sobre B-37 a B-40.
+- Decidir a proposta de P15.8 (verificação manual registrada como cobertura) e sobre B-37 a B-40.

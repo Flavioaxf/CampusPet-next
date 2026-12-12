@@ -68,6 +68,7 @@ Permitir cadastrar, consultar, editar e filtrar animais, armazenando dados de id
 - Um animal pode ser criado com identificação e informações mínimas definidas nas regras de negócio; dados desconhecidos não precisam ser inventados.
 - A lista permite pesquisa por nome/identificação e filtros básicos por espécie e situação.
 - Fotografias válidas podem ser associadas ao cadastro; arquivos inválidos ou acima do limite configurado são recusados.
+- Somente o gestor ativo retira uma fotografia interna, com justificativa obrigatória (B-36, aprovada em 12/12/2026): a foto sai da ficha, de publicação fora da vitrine e da capa do portal, e o arquivo é apagado; a auditoria preserva que a foto existiu, quem a retirou, quando e o motivo, sem a imagem. Foto em publicação vigente não é retirada: antes, retira-se a publicação ou publica-se de novo sem ela.
 - Gestores e voluntários autorizados atualizam informações internas diretamente, com autoria registrada; alterações públicas seguem RF-06 e RF-12.
 - Um animal em tratamento pode manter uma situação de acolhimento independente de seu estado de saúde.
 

@@ -86,6 +86,17 @@ async function readPhoto(token: string | null, photoId: string) {
   };
 }
 
+async function retirePhoto(token: string | null, body: unknown) {
+  const headers: Record<string, string> = { apikey: env.publishableKey, 'Content-Type': 'application/json' };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const res = await fetch(`${env.apiUrl}/functions/v1/animal-photos`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(body),
+  });
+  return { status: res.status, json: (await res.json().catch(() => ({}))) as Record<string, unknown> };
+}
+
 async function accessToken(client: SupabaseClient) {
   return (await client.auth.getSession()).data.session!.access_token;
 }
@@ -528,6 +539,51 @@ describe('fotos internas (RF-03, RN-18, Storage)', () => {
     );
     const fresh = await signedInClient(env, creds.email, creds.password);
     expect((await readPhoto(fresh.session.access_token, photoId)).status).toBe(200);
+  });
+});
+
+describe('retirada de foto (B-36)', () => {
+  let animalId: string;
+  let photoId: string;
+  let photoPath: string;
+
+  beforeAll(async () => {
+    animalId = await createAnimal(manager, { p_name: 'Foto Retirada' });
+    expect((await uploadPhoto(volunteerToken, animalId, makePng(5, 5))).status).toBe(200);
+    const { data } = await manager.rpc('animal_photo_list', { p_animal_id: animalId });
+    const photos = data as Array<{ id: string; object_path: string }>;
+    photoId = photos[0]!.id;
+    photoPath = photos[0]!.object_path;
+  });
+
+  it('voluntário, sem sessão e pedido malformado são recusados, sem remover o arquivo', async () => {
+    expect((await retirePhoto(volunteerToken, { photo_id: photoId, reason: 'Enviada por engano' })).status).toBe(403);
+    expect((await retirePhoto(null, { photo_id: photoId, reason: 'Enviada por engano' })).status).toBe(401);
+    const token = await accessToken(manager);
+    expect((await retirePhoto(token, { photo_id: 'x', reason: 'Enviada por engano' })).status).toBe(400);
+    expect((await retirePhoto(token, { photo_id: photoId })).status).toBe(400);
+    expect((await retirePhoto(token, { photo_id: photoId, reason: ' ' })).json.error).toBe('invalid_retire_reason');
+    expect((await readPhoto(token, photoId)).status).toBe(200);
+  });
+
+  it('gestor retira: o arquivo sai do Storage, a foto some da ficha e o acesso é recusado', async () => {
+    const token = await accessToken(manager);
+    const res = await retirePhoto(token, { photo_id: photoId, reason: 'Enviada por engano' });
+    expect(res).toEqual({ status: 200, json: { retired: true, already_retired: false, file_removed: true } });
+    const listing = await adminClient(env).storage.from(BUCKET).list(animalId);
+    expect((listing.data ?? []).map((o) => `${animalId}/${o.name}`)).not.toContain(photoPath);
+    const { data } = await volunteer.rpc('animal_photo_list', { p_animal_id: animalId });
+    expect(data).toEqual([]);
+    expect((await readPhoto(volunteerToken, photoId)).status).toBe(404);
+  });
+
+  it('repetir não grava nova auditoria e informa que já estava retirada', async () => {
+    const token = await accessToken(manager);
+    const res = await retirePhoto(token, { photo_id: photoId, reason: 'Outra justificativa' });
+    expect(res).toEqual({ status: 200, json: { retired: true, already_retired: true, file_removed: true } });
+    const { data } = await manager.rpc('audit_list', { p_entity_id: photoId, p_entity_type: 'animal_photo' });
+    const retired = (data as Array<{ action: string }>).filter((e) => e.action === 'animal_photo.retired');
+    expect(retired).toHaveLength(1);
   });
 });
 

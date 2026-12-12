@@ -1266,3 +1266,31 @@ Aprovadas pelo responsável em 12/12/2026 e implementadas no branch `fix/e7-b37-
 |---|---|---|
 | 1 | (médio) C-06 ainda descrevia como atual o reenvio corrigido pela B-40 | Pertinente. C-06 alinhada |
 | 2 | Nenhum | Aprovado, sem apontamentos materiais |
+
+## P15.13 Retirada auditada de foto, B-36 (12/12/2026)
+
+Mudança de escopo aprovada pelo responsável em 12/12/2026, inclusive a recusa quando a foto está na publicação vigente. Implementada no branch `feat/b36-retirada-foto`, a partir da develop. Não aplicada no piloto: lá, aplicar a migração exige autorização própria (com ela, a foto com rosto real pode ser retirada pelo próprio sistema). Regras em docs/03 (seção de arquivos); modelo em docs/04; segurança em docs/05 §6; tela em docs/06; evidências na matriz (T02).
+
+**O que foi feito:**
+- Migração `20261212000100_b36_photo_retirement.sql`: campos de retirada em `animal_photos`; trigger que só aceita a transição de retirada; RPC `animal_photo_retire`, que roda sob a mesma trava das decisões de publicação; saída da publicação fora da vitrine e da capa; auditoria com o motivo; foto retirada fora da listagem, do acesso, do envio e da decisão de publicação e da URL pública; limpeza com o motivo `retired_photo`.
+- Função `animal-photos`: pedido de retirada (`POST` JSON). Remove o arquivo depois da transação e, na leitura, revalida o acesso depois do download.
+- Aba Fotos: "Retirar foto" só para o gestor, com diálogo que avisa que a retirada é definitiva e pede só o motivo ("Informe só o motivo, sem descrever a foto. Exemplo: foto enviada por engano.").
+- Auditoria legível ("Foto retirada"), mensagens de erro e tipos do banco regenerados.
+
+**Testes executados no isolado:**
+- Banco (pgTAP): 12 arquivos, 444 aprovados (33 novos).
+- Unidade: 51 arquivos, 414 aprovados.
+- Integração: 12 arquivos, 149 aprovados e 1 pulado.
+- E2E: 56 aprovados.
+- A demonstração ficou intacta antes e depois (9 animais, 3 contas, 16 objetos, 9 lançamentos).
+
+**Não verificado:**
+- A corrida entre uma leitura e a retirada não tem teste determinístico. A revalidação depois do download reduz a janela; uma resposta já enviada não pode ser revogada (docs/05 §6).
+- A tela não foi conferida visualmente no navegador; o diálogo foi testado em teste de unidade.
+
+**Revisão do Codex:**
+
+| Ciclo | Apontamento | Tratamento |
+|---|---|---|
+| 1 | (alto) Uma leitura que já passou pela checagem de acesso podia entregar a foto depois da retirada | Pertinente. Acesso revalidado depois do download; limitação registrada em docs/05 |
+| 2 | Nenhum | Aprovado, sem apontamentos materiais |

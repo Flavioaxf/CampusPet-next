@@ -193,7 +193,7 @@ export function AnimalDetailPage() {
             </Card>
           ))}
         {tab === 'saude' && <HealthTab animalId={id} archived={archived} />}
-        {tab === 'fotos' && <PhotosTab animalId={id} archived={archived} />}
+        {tab === 'fotos' && <PhotosTab animalId={id} archived={archived} canRetire={isManager} />}
         {tab === 'publicacao' && <PublicationTab animal={a} isManager={isManager} />}
         {tab === 'situacao' && (
           <SituationTab animal={a} isManager={isManager} adoptRequestId={navState?.adoptRequestId} />

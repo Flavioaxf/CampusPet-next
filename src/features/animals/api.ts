@@ -236,6 +236,38 @@ export function useUploadPhoto(animalId: string) {
   });
 }
 
+export type RetirePhotoResult = { retired: boolean; already_retired: boolean; file_removed: boolean };
+
+/**
+ * Retirada de foto pelo gestor (B-36), pela função `animal-photos`: a retirada e a auditoria são
+ * efetivadas no banco e o arquivo é removido do Storage no servidor.
+ */
+export function useRetirePhoto(animalId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ photoId, reason }: { photoId: string; reason: string }) => {
+      const { data, error } = await supabase.functions.invoke<RetirePhotoResult>('animal-photos', {
+        body: { photo_id: photoId, reason },
+      });
+      if (error) {
+        if (error instanceof FunctionsHttpError) {
+          const payload = (await error.context.json().catch(() => null)) as { error?: string } | null;
+          throw new AppError(payload?.error ?? 'unexpected');
+        }
+        throw new AppError('unexpected');
+      }
+      return data!;
+    },
+    // A retirada também tira a foto da publicação fora da vitrine e da capa do portal.
+    onSettled: () =>
+      Promise.all(
+        [keys.photos(animalId), ['publication', animalId], ['institution']].map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey }),
+        ),
+      ),
+  });
+}
+
 /**
  * Baixa a foto privada pelo proxy autenticado `animal-photos` (revalida conta e sessão a cada
  * leitura, resposta no-store). Não existe URL assinada nem leitura direta do bucket.

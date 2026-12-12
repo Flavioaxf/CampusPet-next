@@ -92,6 +92,8 @@ Evidências (integração `animals.test.ts`):
 
 E2E: "gestor cadastra, edita, registra e corrige saúde, envia foto e consulta auditoria".
 
+Retirada de foto (B-36, acrescentada em 12/12/2026 ao RF-03): pgTAP `12_photo_retirement.test.sql` (papel e justificativa, recusa com publicação vigente, saída da publicação fora da vitrine e da capa, foto retirada fora da listagem, do acesso e da publicação, repetição sem efeito, registro preservado, limpeza com o motivo `retired_photo`); integração `animals.test.ts`, "retirada de foto (B-36)" (arquivo removido do Storage pela função, recusas por papel, sessão e pedido malformado, repetição sem nova auditoria); unidade `PhotosTab.test.tsx` (botão só para o gestor, motivo obrigatório, aviso definitivo, mensagens).
+
 ### T03 — Estados críticos e pendências (RF-05/06; RN-04/06/07)
 
 **Situação:** coberto, exceto a retificação excepcional de óbito e adoção, adiada (A-01, fora de escopo).

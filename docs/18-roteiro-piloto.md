@@ -194,7 +194,7 @@ Os testes automatizados do repositório não rodam contra o piloto: eles resetam
 
 | Critério | Hoje (docs/17) | Fecha no piloto com | Continua pendente depois do piloto |
 |---|---|---|---|
-| T01 | parcial | 7.1–7.4 | — |
+| T01 | parcial | 7.1, 7.2 e 7.4 (o 7.3 é confirmação adicional no Cloud; no piloto ficou parcial, aceito pelo responsável, sem entrar na cobertura, porque a expiração natural conta pelo teste automatizado; docs/17, T01) | — |
 | T05 | parcial (corrigido de "coberto"; ver docs/16, P12.2) | 7.8, 7.9 | — |
 | T09 | coberto | 7.5, 7.7 (confirmação no ambiente real) | — |
 | T10 | parcial | 7.6 (confirmação no ambiente real) | anonimização, adiada para este piloto sintético; decisão a retomar antes do uso com dados reais |

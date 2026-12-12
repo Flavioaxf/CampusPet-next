@@ -6,7 +6,8 @@
 // Retomável: rodar de novo com o mesmo gestor e a mesma etiqueta completa o que faltou, sem duplicar.
 // - animais: localizados pelo nome (etiqueta + número) e só reaproveitados se tiverem a marca da semente
 //   nas observações internas e não estiverem arquivados; sem a marca, nada é criado nem alterado;
-// - eventos de saúde e histórico: contados por animal antes de criar o que falta;
+// - eventos de saúde: cada um leva o próprio número na descrição, e só os ausentes são criados;
+// - histórico da ficha pesada: contado antes de completar (cada edição confere a versão do animal);
 // - lançamentos e estornos: chave de idempotência determinística (etiqueta + número), que o banco
 //   guarda de forma durável por gestor.
 import { createHash } from 'node:crypto';
@@ -155,46 +156,43 @@ async function createAnimal(client, name, i, today, marker) {
   );
 }
 
+/** Descrição com o número do evento: identifica cada evento esperado na retomada. */
+export function eventLabel(k) {
+  return `Evento sintético ${k} (T12).`;
+}
+const EVENT_LABEL = /^Evento sintético (\d+) \(T12\)\.$/;
+
 function healthEvent(animalId, k, today) {
-  const on = daysBefore(today, 1 + ((k * 3) % 700));
+  const base = {
+    p_animal_id: animalId,
+    p_occurred_on: daysBefore(today, 1 + ((k * 3) % 700)),
+    p_description: eventLabel(k),
+  };
   switch (k % 4) {
     case 0:
-      return {
-        p_animal_id: animalId,
-        p_event_type: 'vaccination',
-        p_occurred_on: on,
-        p_details: { vaccine_name: 'Vacina fictícia' },
-      };
+      return { ...base, p_event_type: 'vaccination', p_details: { vaccine_name: 'Vacina fictícia' } };
     case 1:
-      return {
-        p_animal_id: animalId,
-        p_event_type: 'deworming',
-        p_occurred_on: on,
-        p_details: { product_or_procedure: 'Vermífugo fictício' },
-      };
+      return { ...base, p_event_type: 'deworming', p_details: { product_or_procedure: 'Vermífugo fictício' } };
     case 2:
-      return {
-        p_animal_id: animalId,
-        p_event_type: 'weight',
-        p_occurred_on: on,
-        p_details: { weight_kg: 3 + (k % 20) },
-      };
+      return { ...base, p_event_type: 'weight', p_details: { weight_kg: 3 + (k % 20) } };
     default:
-      return {
-        p_animal_id: animalId,
-        p_event_type: 'consultation',
-        p_occurred_on: on,
-        p_description: 'Consulta fictícia de rotina.',
-        p_details: { reason: 'Rotina (fictícia)' },
-      };
+      return { ...base, p_event_type: 'consultation', p_details: { reason: 'Rotina (fictícia)' } };
   }
 }
 
+/** Cria só os eventos esperados (0 a target-1) cujo número ainda não aparece na ficha. */
 async function topUpEvents(client, animalId, target, today) {
   const existing = (await call(client, 'health_event_list', { p_animal_id: animalId }, 'listar eventos')) ?? [];
+  const present = new Set();
+  for (const e of existing) {
+    const m = EVENT_LABEL.exec(e.description ?? '');
+    if (m) present.add(Number(m[1]));
+  }
   const tasks = [];
-  for (let k = existing.length; k < target; k++) {
-    tasks.push(() => call(client, 'health_event_create', healthEvent(animalId, k, today), 'evento de saúde'));
+  for (let k = 0; k < target; k++) {
+    if (!present.has(k)) {
+      tasks.push(() => call(client, 'health_event_create', healthEvent(animalId, k, today), 'evento de saúde'));
+    }
   }
   return tasks;
 }

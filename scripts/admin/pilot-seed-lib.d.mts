@@ -24,6 +24,7 @@ export function stableUuid(text: string): string;
 export function animalName(tag: string, n: number): string;
 export function heavyName(tag: string): string;
 export function seedMarker(tag: string, n: number): string;
+export function eventLabel(k: number): string;
 export function acquireRunLock(dir: string, tag: string): () => void;
 export function reversalIndexes(entries: number, reversals: number): number[];
 export function seedVolume(

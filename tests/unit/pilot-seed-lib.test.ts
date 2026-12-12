@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import {
   acquireRunLock,
   animalName,
+  eventLabel,
   reversalIndexes,
   seedMarker,
   seedVolume,
@@ -17,12 +18,18 @@ import {
 
 type Call = { fn: string; args: Record<string, unknown> };
 
-function fakeClient(options: { failAt?: number; existing?: { name: string; notes: string; archived?: boolean } } = {}) {
+function fakeClient(
+  options: {
+    failAt?: number;
+    events?: Record<string, string[]>;
+    existing?: { name: string; notes: string; archived?: boolean };
+  } = {},
+) {
   const calls: Call[] = [];
   let inFlight = 0;
   let maxInFlight = 0;
   const animals = new Map<string, { id: string; version: number; care_mode: string; health_condition: string }>();
-  const events = new Map<string, number>();
+  const events = new Map<string, string[]>(options.events ? Object.entries(options.events) : []);
   const history = new Map<string, number>();
   let seq = 0;
   const id = () => `00000000-0000-4000-8000-${String(++seq).padStart(12, '0')}`;
@@ -51,10 +58,16 @@ function fakeClient(options: { failAt?: number; existing?: { name: string; notes
         return { data: a.id, error: null };
       }
       case 'health_event_create':
-        events.set(String(args.p_animal_id), (events.get(String(args.p_animal_id)) ?? 0) + 1);
+        events.set(String(args.p_animal_id), [
+          ...(events.get(String(args.p_animal_id)) ?? []),
+          String(args.p_description),
+        ]);
         return { data: id(), error: null };
       case 'health_event_list':
-        return { data: Array.from({ length: events.get(String(args.p_animal_id)) ?? 0 }), error: null };
+        return {
+          data: (events.get(String(args.p_animal_id)) ?? []).map((description) => ({ description })),
+          error: null,
+        };
       case 'animal_history_list':
         return {
           data: [
@@ -198,5 +211,19 @@ describe('semente sintética: regras sem rede', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  it('retomada completa só os eventos ausentes, pelo número, sem repetir os já gravados', async () => {
+    // Queda anterior: só os eventos 1 e 2 da ficha "pre" ficaram gravados (o 0 e o 3 faltam).
+    const fake = fakeClient({
+      existing: { name: animalName('U', 1), notes: `x ${seedMarker('U', 1)}` },
+      events: { pre: [eventLabel(1), eventLabel(2), 'Evento da equipe, sem número'] },
+    });
+    await seedVolume(fake.client, { tag: 'U', today: '2026-06-30', volume: { ...VOLUME, eventsPerAnimal: 4 } });
+    const created = fake.calls
+      .filter((c) => c.fn === 'health_event_create' && c.args.p_animal_id === 'pre')
+      .map((c) => c.args.p_description)
+      .sort();
+    expect(created).toEqual([eventLabel(0), eventLabel(3)]);
   });
 });

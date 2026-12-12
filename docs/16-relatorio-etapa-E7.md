@@ -1042,7 +1042,7 @@ O Codex não conseguiu consultar a ajuda da CLI: a CLI tentou gravar telemetria,
 Branch `docs/e7-piloto-registro`, a partir da `develop` (`bcde769`). Roteiro seguido: docs/18. Esta parte só registra resultados; nenhuma linha de código mudou.
 
 **Condições:**
-- **Dados:** só sintéticos. Nomes fictícios, e-mails do próprio responsável (apelidos do Gmail) e telefones inventados. Nenhum dado de terceiros.
+- **Dados:** sintéticos, com **uma exceção**: uma foto com o rosto de uma pessoa real foi enviada por engano como foto de animal durante 7.7–7.10 (incidente em P15.3). Fora isso, nomes fictícios, e-mails do próprio responsável (apelidos do Gmail) e telefones inventados.
 - **Execução:** o responsável fez as operações de painel, conta, aparelho e e-mail, e digitou todos os segredos no painel ou no próprio terminal. O Claude preparou os comandos, executou os que foram autorizados e conferiu os resultados. Cada operação remota teve autorização própria, dada no chat.
 - **Segredos:** nenhum valor de segredo foi lido, impresso ou gravado pelo Claude. As saídas da CLI que mostram variáveis de conexão foram filtradas para ocultar a senha.
 - **Identificação do ambiente:** a ref do projeto e o endereço do site ficam fora deste relatório (roteiro, 1.1). Aqui aparecem como "projeto do piloto" e "subdomínio `pages.dev` do piloto".
@@ -1093,6 +1093,8 @@ Branch `docs/e7-piloto-registro`, a partir da `develop` (`bcde769`). Roteiro seg
 | 7.12 Android | **Aprovado.** App instalado e aberto; aberto sem conexão, mostra o aviso "Sem conexão" e nenhum dado; com o app aberto e a conexão perdida, os dados já na tela continuam com a faixa de aviso. TalkBack: o responsável relatou que cada passo foi anunciado e que a confirmação foi lida depois do envio de um evento de saúde, de um lançamento financeiro e do formulário de interesse. | relato do responsável; vídeo e capturas com ele |
 | 7.13 Medição no celular | **Parcial**, carga mínima, Samsung A54. Medido quadro a quadro em gravação de tela, do toque no ícone até a Visão geral com os números: **1,45 s no Wi-Fi** (12/12, 01:09, UTC−3) e **2,80 s nos dados móveis** (01:11, UTC−3). Nos dados móveis, a diferença está quase toda na tela de abertura (cerca de 1,7 s contra 0,75 s); a causa não foi investigada. Ficha, Saúde, Histórico, Financeiro e portal: cerca de 1 s cada, pela percepção do responsável, sem cronômetro. A medição em volume (listas, ficha pesada e relatórios) continua pendente, porque o piloto usou só a carga mínima (D2 a). | tempos, aparelho, rede e horário |
 
+**Incidente — foto com rosto real (7.7–7.10):** uma foto com o rosto de uma pessoa real foi usada como foto da Patinha e chegou à vitrine pública. Providências: despublicação (01:19, o que também serviu de evidência do 7.7), troca por foto de animal e nova publicação. O sistema não tem como retirar uma foto interna (B-36), e apagar o arquivo pelo SQL ou pelo painel violaria as restrições do projeto (mutação fora das funções auditadas). Por isso, a foto continua no Storage do projeto do piloto, visível só para a equipe, e entrou no pacote de backup (P15.4). As cópias abertas no computador (dump, cópia do Storage, stack restaurado e arquivos de conferência) foram apagadas. **Destino pendente de decisão do responsável:** excluir o projeto do piloto e o pacote de backup elimina as cópias restantes (P15.10).
+
 **Pedidos de interesse:** além do pedido do 7.9, o responsável enviou 3 pelo portal durante 7.10 e 7.12 (o último no teste do TalkBack, só com telefone). Os 4 aparecem uma vez cada, com conteúdos diferentes; não houve duplicação.
 
 ## P15.4 Fase 8 — backup e restauração (12/12/2026)
@@ -1124,7 +1126,7 @@ Branch `docs/e7-piloto-registro`, a partir da `develop` (`bcde769`). Roteiro seg
 
 **Limpeza (autorizada pelo responsável):** os dumps e a cópia aberta do Storage foram apagados depois do teste do pacote; ficaram só o pacote criptografado, os manifestos e as contagens. O stack de restauração e a pasta dele foram apagados, contêineres e volumes incluídos. A demonstração e o isolado continuaram intactos (guarda: 9 animais, 3 contas, 16 objetos, 9 lançamentos). A chave S3 temporária foi apagada pelo responsável em 12/12/2026.
 
-**Fora do roteiro, mas consequência dele:** a foto com rosto real enviada por engano no 7.10 (B-36) também está no pacote de backup. Ela fica protegida pela senha e deve ser considerada no destino do pacote (roteiro, 9.2).
+**Dado pessoal no backup:** a foto com rosto real do incidente de P15.3 também está no pacote, protegida pela senha. Enquanto o pacote existir, ele guarda um dado pessoal; o destino dele está pendente (P15.10).
 
 ## P15.5 Passos manuais descobertos na restauração
 
@@ -1207,7 +1209,7 @@ Hoje: 7 cobertos e 6 parciais. Com a proposta: 10 cobertos (T01–T09 e T11) e 3
 ## P15.10 Pendências para o responsável
 
 - `npx wrangler@4.173.1 logout`, se não houver nova publicação.
-- Decidir o destino do projeto do piloto e do pacote de backup, que contém a foto com rosto real (roteiro, 9.2).
+- Decidir o destino do projeto do piloto e do pacote de backup (roteiro, 9.2). Os dois guardam a foto com rosto real do incidente de P15.3; excluí-los é a única forma de eliminá-la, porque não há retirada de foto no sistema (B-36).
 - Decidir a proposta de P15.8 (verificação manual registrada como cobertura) e sobre B-37 a B-40.
 
 ## P15.11 Revisão do Codex (adversarial-review), 3 de 3 ciclos

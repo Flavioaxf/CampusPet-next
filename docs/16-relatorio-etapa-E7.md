@@ -1221,3 +1221,13 @@ Hoje: 7 cobertos e 6 parciais. Com a proposta: 10 cobertos (T01–T09 e T11) e 3
 | 3 | (médio) A tabela de fechamento do roteiro (seção 3) dava a entender que 7.13 fecharia o T12, embora o piloto tenha usado só a carga mínima | Pertinente. A linha do T12 agora diz que 8.1 e 8.2 foram aprovados e que o 7.13 com carga mínima não fecha o critério. **Correção sem revisão do Codex** (limite de três ciclos atingido) |
 
 O Codex não encontrou ref do projeto nem valor de segredo no diff. Nenhum apontamento foi descartado.
+
+**Ciclos extras (4 a 8), autorizados pelo responsável em 12/12/2026** para deixar a documentação rígida e bem estruturada:
+
+| Ciclo | Apontamento | Tratamento |
+|---|---|---|
+| 4 | (alto) O relatório dizia "só dados sintéticos", mas a foto com rosto real está no projeto e no backup | Pertinente. Exceção declarada nas condições e incidente descrito em P15.3, com providências e cópias restantes |
+| 5 | (médio) O guia 08 §1 afirmava que o piloto usa dados exclusivamente sintéticos | Pertinente. A regra foi separada do incidente no guia e no roteiro |
+| 6 | (médio) Os dumps ficam em claro até a compactação, sem rotina para interrupção | Pertinente. Rotina de falha e volume criptografado (roteiro D5; guia §7.1) |
+| 7 | (alto) O critério do volume criptografado dependia do rótulo "dados reais", e não do conteúdo; (médio) 8.1.2 e 8.1.3 chamavam de criptografados arquivos ainda em claro | Pertinentes. Critério pelo conteúdo (qualquer dado pessoal real, mesmo acidental), desvio do piloto registrado e critérios de 8.1.2 e 8.1.3 corrigidos |
+| 8 | (alto) A foto com dado pessoal continua no projeto e no pacote, e a decisão de eliminá-las está pendente | Pertinente, mas não é defeito do documento: depende da decisão do responsável (P15.10). Ciclos encerrados aqui; as correções do ciclo 7 foram revisadas no ciclo 8 sem novo apontamento sobre elas |

@@ -1210,7 +1210,7 @@ Antes: 7 cobertos e 6 parciais. Agora: 10 cobertos (T01–T09 e T11) e 3 parciai
 
 - `npx wrangler@4.173.1 logout`, se não houver nova publicação.
 - Decidir o destino do projeto do piloto e do pacote de backup (roteiro, 9.2). Os dois guardam a foto com rosto real do incidente de P15.3; excluí-los é a única forma de eliminá-la, porque não há retirada de foto no sistema (B-36).
-- Decidir sobre B-37 a B-40.
+- B-37 a B-40: correções aprovadas e implementadas em 12/12/2026 (branch `fix/e7-b37-b40`; registro de continuidade); falta publicá-las no piloto, se for usado de novo.
 
 ## P15.11 Revisão do Codex (adversarial-review), 3 de 3 ciclos
 

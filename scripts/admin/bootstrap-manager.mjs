@@ -7,9 +7,12 @@
 // Uso em ambiente autorizado (variáveis definidas fora do repositório):
 //   SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... SITE_URL=https://... \
 //   npm run admin:bootstrap -- --email <e-mail> --name "<nome>"
+// Repetir o comando com a conta ainda pendente não reenvia o convite (B-40); para gerar outro
+// (o link anterior deixa de valer), acrescente --reenviar-convite.
 import { execSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { createClient } from '@supabase/supabase-js';
+import { decideInvite } from './bootstrap-invite.mjs';
 
 const { values } = parseArgs({
   options: {
@@ -17,6 +20,7 @@ const { values } = parseArgs({
     name: { type: 'string' },
     local: { type: 'boolean', default: false },
     'site-url': { type: 'string' },
+    'reenviar-convite': { type: 'boolean', default: false },
   },
 });
 
@@ -64,18 +68,31 @@ if (status.data === 'closed') {
 }
 
 // 1. Conta Auth pela via administrativa (convite: a pessoa define a própria senha; nenhuma senha fixa).
+// Conta já existente não recebe novo convite, salvo pedido explícito (B-40).
 let userId;
 let invited = false;
-const invite = await admin.auth.admin.inviteUserByEmail(email, { redirectTo: `${siteUrl}/convite` });
-if (invite.error) {
-  if (invite.error.code !== 'email_exists')
-    fail(`convite recusado pelo Auth (${invite.error.code ?? invite.error.status}).`);
-  const found = await admin.rpc('admin_find_user_by_email', { p_email: email });
-  if (found.error || !found.data) fail('conta existente não localizada para reconciliação.');
-  userId = found.data;
-} else {
-  userId = invite.data.user?.id;
+let note;
+const found = await admin.rpc('admin_find_user_by_email', { p_email: email });
+if (found.error) fail('não foi possível verificar se a conta já existe.');
+let existingUser = null;
+if (found.data) {
+  const lookup = await admin.auth.admin.getUserById(found.data);
+  if (lookup.error || !lookup.data?.user) fail('conta existente não localizada para reconciliação.');
+  existingUser = lookup.data.user;
+  userId = existingUser.id;
+}
+const decision = decideInvite({ existingUser, resend: values['reenviar-convite'] });
+if (decision === 'invite' || decision === 'resend') {
+  const invite = await admin.auth.admin.inviteUserByEmail(email, { redirectTo: `${siteUrl}/convite` });
+  if (invite.error) fail(`convite recusado pelo Auth (${invite.error.code ?? invite.error.status}).`);
+  userId = invite.data.user?.id ?? userId;
   invited = true;
+  if (decision === 'resend') note = 'novo convite enviado; o link anterior deixou de valer.';
+} else if (decision === 'skip_pending') {
+  note =
+    'convite já enviado e ainda não aceito: nada reenviado. Para gerar outro (o link anterior deixa de valer), repita com --reenviar-convite.';
+} else {
+  note = 'a conta já aceitou o convite: nada reenviado.';
 }
 if (!userId) fail('Auth não retornou o identificador da conta.');
 
@@ -90,5 +107,15 @@ if (result.error) {
 }
 
 console.log(
-  JSON.stringify({ status: result.data, user_id: userId, invite_sent: invited, next: `${siteUrl}/convite` }, null, 2),
+  JSON.stringify(
+    {
+      status: result.data,
+      user_id: userId,
+      invite_sent: invited,
+      ...(note ? { note } : {}),
+      next: `${siteUrl}/convite`,
+    },
+    null,
+    2,
+  ),
 );

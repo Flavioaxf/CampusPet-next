@@ -9,7 +9,7 @@ Documento de trabalho da E7. A conferência foi autorizada pelo responsável em 
 - **Ligação com os testes:** cada critério foi ligado aos testes automatizados que já existem. O nome de cada teste aparece entre aspas, como está no arquivo.
 - **Ambiente:** todas as baterias rodaram no Supabase isolado, com dados fictícios. A demonstração foi conferida antes e depois de cada rodada.
 - **Situações usadas:**
-  - **Coberto:** todos os cenários do critério têm teste automatizado que passou nesta rodada. **Regra acrescentada em 12/12/2026 (decisão do responsável, docs/16, P15.8):** um cenário que não pode ser automatizado sem credenciais pessoais ou ambiente real (e-mail real, rede real, leitor de tela num aparelho real) conta como coberto quando foi **aprovado em verificação manual registrada** no piloto, com data, condições, quem executou e resultado. A situação indica "por verificação manual registrada".
+  - **Coberto:** todos os cenários do critério têm teste automatizado que passou nesta rodada. **Regra acrescentada em 12/12/2026 (decisão do responsável, docs/16, P15.8):** um cenário que não pode ser automatizado sem credenciais pessoais ou ambiente real (e-mail real, rede real, leitor de tela num aparelho real) conta como coberto quando foi **aprovado em verificação manual registrada** no piloto, com data, condições, quem executou e resultado. A regra vale **por cenário**: cada cenário não automatizável precisa de registro aprovado próprio, ligado ao critério na tabela de evidências (linhas marcadas "manual, piloto"), e o critério só é coberto quando todos os seus cenários, automatizados ou manuais, estão aprovados. A situação indica "por verificação manual registrada".
   - **Parcial:** parte dos cenários tem teste; o que falta está em "Lacunas".
   - **Depende do piloto:** só pode ser verificado no ambiente Cloud, com autorização própria (07 §3; A-08, A-09).
 - **Fora de escopo:** o que foi adiado por decisão registrada (por exemplo, A-01) não conta como lacuna. Aparece apenas como "fora de escopo".
@@ -63,6 +63,10 @@ A primeira tentativa do e2e da PWA não executou nenhum teste ("No tests found")
 | Realtime desativado | integração: bloco "Realtime" ("não permite inscrição em canais"); pgTAP 01: "nenhuma tabela do projeto em publicação Realtime" |
 | Duas desativações concorrentes preservam um gestor | integração: "duas desativações cruzadas simultâneas preservam ao menos um gestor ativo" |
 | Expiração natural do token de acesso (E7) | integração `token-expiry.test.ts`: "token vencido é recusado na RPC, no Storage e na função; a mesma sessão renova e volta a funcionar" (mesmas declarações do token real, reassinadas com validade vencida, com controle válido); e "lento: o próprio token real vence pelo prazo do stack e é recusado; a renovação funciona" (`RUN_SLOW_TOKEN_EXPIRY=1`; executado uma vez em 10/12/2026, 969 s, aprovado) |
+| E-mail real de convite (manual, piloto) | 7.1, 11/12/2026, responsável: convite recebido pelo SMTP próprio e aceito uma vez; o mesmo link reaberto foi recusado (docs/16, P15.3). Aprovado |
+| E-mail real de recuperação, link usado e resposta que não revela conta (manual, piloto) | 7.1, 11/12/2026, responsável: recuperação recebida e usada uma vez; link reaberto recusado; endereço inexistente com a mesma mensagem e nenhum e-mail recebido, conferido na caixa em 12/12/2026. Aprovado |
+| Conta desativada no Cloud, com hook real (manual, piloto) | 7.2, 11/12/2026, responsável: sessão aberta perdida em cerca de 1 min, novo login recusado, reativação restaura. Aprovado |
+| Realtime no Cloud (piloto) | 7.4, 11/12/2026, Claude, com autorização: inscrição recusada (1006 e 403). Aprovado |
 
 **Lacunas:**
 - ~~E-mails de convite e recuperação por SMTP real, no piloto (A-09).~~ Verificados no piloto em 11/12/2026 (7.1).
@@ -126,6 +130,8 @@ Histórico: parcial (corrigido em 11/12/2026; antes constava "coberto"). Os cen�
 | request_key igual e diferente | "reenvio da mesma submissão não duplica; mesma chave com outro conteúdo é recusada" |
 | Versão da solicitação alterada | "versão da solicitação alterada após a submissão gera conflito sem efeito" |
 | Autor original e confirmador distintos | "proposta do voluntário aprovada preserva autor original e gestor confirmador; voluntário não vê o adotante" |
+| Limite no proxy real (manual, piloto) | 7.8, 12/12/2026, Claude com o responsável trocando de rede: 429 depois de 10 formulários, 120 fotos e 60 logotipos; cabeçalho forjado não muda a origem; a rede B não é afetada (docs/16, P15.3). Aprovado com `APP_TRUSTED_PROXY_HOPS=2` |
+| Reenvio com troca de rede real (manual, piloto) | 7.9, 12/12/2026: mesma chave e conteúdo pela rede B sem duplicar (um único pedido, conferido pelo responsável); conteúdo diferente com 409. Aprovado |
 
 **Lacuna (fechada no piloto, 7.8 e 7.9):** a troca de rede real no reenvio de 24 h foi coberta só de forma estrutural (pgTAP 05, "idempotência pública não depende da origem"). No stack local há uma única origem efetiva, então a conferência com o proxy real e com duas redes fica para o piloto (A-08; docs/18, 7.8 e 7.9).
 
@@ -242,6 +248,8 @@ Testes integrados à develop no PR #13 (merge `bfc8107`, CI aprovado). Integraç
   - logout sem cache privado;
 - unitários `sw-routing` e `pwa-cache-headers`.
 
+**Confirmação falada do TalkBack depois de um envio (manual, piloto):** 7.12, 12/12/2026, responsável, Android real com o app instalado do piloto: confirmação lida depois do envio de um evento de saúde, de um lançamento financeiro e do formulário de interesse (relato do responsável; docs/16, P15.3). Aprovado. Era o único cenário pendente do T11.
+
 **Testes manuais já feitos pelo responsável** (Android real, 08/12/2026; relatório da E6, docs/15):
 - **P4.10, TalkBack no Chrome** (prévia http 5175, isolado):
   - **Primeiro teste:** na ficha da Luna, "Comunicar óbito" foi aberto e cancelado em "Cancelar, botão". O TalkBack anunciou "Luna, CampusPet, visualização da web", e não o botão de origem.
@@ -350,7 +358,14 @@ O repositório está público por decisão do responsável, para a avaliação d
 
 **Contagem (11/12/2026):** 7 critérios cobertos (T02–T04 e T06–T09) e 6 parciais (T01, T05 e T10–T13). Antes da correção do T05, constavam 8 cobertos (T02–T09) e 5 parciais.
 
-**Dependem de decisão ou de outro ambiente (situação em 11/12/2026):**
+**Pendentes depois do piloto (situação em 12/12/2026):**
+- anonimização autorizada (T10): adiada; retomar antes do uso com dados reais;
+- medição em volume no aparelho real (T12): depende de semente sintética remota (docs/18, D2 b);
+- outros navegadores (A-08);
+- validação com pessoas (A-11), que pode ocorrer depois do marco;
+- licença MIT (T13): confirmação de titularidade e autorização específica.
+
+**Histórico — dependências antes do piloto (situação em 11/12/2026; encerradas no piloto: e-mail real, proxy e troca de rede, confirmação do TalkBack, backup e restauração):**
 - anonimização autorizada (T10): adiada para o piloto sintético; retomar antes do uso com dados reais;
 - piloto (roteiro em docs/18): e-mail real (T01), proxy e troca de rede (T05), aparelho e rede reais, backup e restauração (T12), confirmação falada do TalkBack (T11), com autorização própria para cada operação remota;
 - validação com pessoas (A-11), que pode ocorrer depois do marco;

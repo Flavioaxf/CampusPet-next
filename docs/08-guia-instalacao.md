@@ -219,6 +219,7 @@ Na E6, o build e a prévia foram executados com `npx vite build --outDir <pasta>
 - **Motivo da desativação e da reativação (B-13):** passa a ficar só no histórico de ativação. A auditoria guarda a referência (`history_id`), e a tela de Auditoria continua mostrando o motivo. Eventos anteriores à migração conservam o motivo na própria auditoria.
 - **Origens CORS (B-12):** só `APP_ALLOWED_ORIGINS` é lida; o nome antigo `TEAM_ADMIN_ALLOWED_ORIGINS` foi removido.
 - **Avaliação dos arquivos armazenados (B-21):** `npm run admin:storage-audit` (§2.6), somente leitura. Não há migração nem Edge Function nova.
+- A migração `20261212000100_b36_photo_retirement.sql` acrescenta a retirada de foto (B-36): campos de retirada em `animal_photos`, a RPC `animal_photo_retire` e o motivo `retired_photo` na limpeza; substitui, com a mesma assinatura, `animal_photo_list`, `animal_photo_access`, `portal_photo_paths`, a verificação de envio e decisão de publicação e as funções da limpeza. A função `animal-photos` passa a aceitar o pedido de retirada; num ambiente já implantado, aplicar a migração e publicar a função de novo.
 - A migração `20261210000100_storage_cleanup.sql` acrescenta a limpeza de órfãos (A-07, C-08; ver §5). Ela substitui, com o mesmo corpo e a mesma assinatura, as funções de registro de foto, comprovante e logotipo e a validação dos comprovantes, acrescentando só a trava da limpeza. Não há Edge Function nova.
 
 ## 3. Implantação piloto Supabase Cloud
@@ -265,7 +266,7 @@ Uploads temporários recebem caminhos aleatórios, prazo de vinculação e metad
   - comprovantes sem registro, ou registrados mas nunca vinculados a lançamento nem citados por nenhuma pendência, em qualquer situação (C-08);
   - qualquer objeto da marca que não seja o logotipo atual.
 
-  Fotos registradas nunca são órfãs (o registro é permanente), e as fotos da publicação são as mesmas.
+  Fotos registradas e ativas nunca são órfãs (o registro é permanente), e as fotos da publicação são as mesmas. O arquivo de uma foto retirada (B-36) que tenha ficado no bucket entra no plano com o motivo `retired_photo`.
 - **Execução:** manual, pelo operador, fora do navegador, com a chave de servidor. O agendamento automático não foi implementado.
 - **Simulação (não remove nada):**
 

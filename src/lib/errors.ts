@@ -60,6 +60,10 @@ const MESSAGES: Record<string, string> = {
   photo_upload_failed: 'Não foi possível armazenar a foto. Tente novamente.',
   photo_not_found: 'Foto não encontrada.',
   photo_unavailable: 'A foto está temporariamente indisponível.',
+  photo_in_published_publication:
+    'Esta foto está na publicação vigente. Retire a publicação ou publique de novo sem esta foto antes de retirá-la.',
+  photo_retired: 'Uma das fotos foi retirada. Escolha outras fotos e envie de novo.',
+  invalid_retire_reason: 'Informe o motivo da retirada (de 3 a 500 caracteres).',
   approval_not_found: 'Pendência não encontrada.',
   request_not_found: 'Solicitação não encontrada.',
   pending_conflict: 'Já existe uma pendência incompatível para este animal. Aguarde a decisão ou cancele-a.',

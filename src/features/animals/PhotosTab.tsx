@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Dialog } from '@/components/ui/dialog';
 import { Alert, Card, Spinner } from '@/components/ui/feedback';
-import { Field, Input } from '@/components/ui/form';
+import { Field, Input, Textarea } from '@/components/ui/form';
 import { toAppError } from '@/lib/errors';
 import { ImagePrepError, prepareImage } from '@/lib/image-resize';
-import { downloadPhoto, useAnimalPhotos, useUploadPhoto } from './api';
+import { downloadPhoto, useAnimalPhotos, useRetirePhoto, useUploadPhoto, type PhotoRow } from './api';
 import { formatDateTime } from './labels';
 
 const PREP_MESSAGES: Record<ImagePrepError['code'], string> = {
@@ -15,10 +17,20 @@ const PREP_MESSAGES: Record<ImagePrepError['code'], string> = {
 
 type Feedback = { tone: 'success' | 'error'; text: string } | null;
 
-export function PhotosTab({ animalId, archived }: { animalId: string; archived: boolean }) {
+export function PhotosTab({
+  animalId,
+  archived,
+  canRetire = false,
+}: {
+  animalId: string;
+  archived: boolean;
+  /** Retirada de foto (B-36): somente o gestor; o backend também confere. */
+  canRetire?: boolean;
+}) {
   const photos = useAnimalPhotos(animalId);
   const upload = useUploadPhoto(animalId);
   const [feedback, setFeedback] = useState<Feedback>(null);
+  const [retiring, setRetiring] = useState<PhotoRow | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   return (
@@ -76,11 +88,104 @@ export function PhotosTab({ animalId, archived }: { animalId: string; archived: 
               <p className="text-xs text-slate-600">
                 {photo.author_name} · {formatDateTime(photo.created_at)}
               </p>
+              {canRetire && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-label={`Retirar foto enviada por ${photo.author_name} em ${formatDateTime(photo.created_at)}`}
+                  onClick={() => setRetiring(photo)}
+                >
+                  Retirar foto
+                </Button>
+              )}
             </li>
           ))}
         </ul>
       )}
+      {retiring && (
+        <RetirePhotoDialog
+          animalId={animalId}
+          photo={retiring}
+          onClose={() => setRetiring(null)}
+          onDone={(text) => setFeedback({ tone: 'success', text })}
+        />
+      )}
     </div>
+  );
+}
+
+function RetirePhotoDialog({
+  animalId,
+  photo,
+  onClose,
+  onDone,
+}: {
+  animalId: string;
+  photo: PhotoRow;
+  onClose: () => void;
+  onDone: (text: string) => void;
+}) {
+  const retire = useRetirePhoto(animalId);
+  const [reason, setReason] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  return (
+    <Dialog
+      open
+      title="Retirar foto"
+      description={`A foto enviada por ${photo.author_name} em ${formatDateTime(photo.created_at)} será removida de forma definitiva e não poderá ser recuperada. Ela sai da ficha, da publicação fora da vitrine e da capa do portal. A auditoria guarda que a foto existiu, quem a retirou, quando e o motivo, sem a imagem.`}
+      onClose={onClose}
+    >
+      <form
+        className="space-y-4"
+        noValidate
+        onSubmit={async (event) => {
+          event.preventDefault();
+          setError(null);
+          if (reason.trim().length < 3) {
+            setError('Informe o motivo da retirada.');
+            return;
+          }
+          try {
+            const result = await retire.mutateAsync({ photoId: photo.id, reason });
+            onClose();
+            onDone(
+              result.file_removed
+                ? 'Foto retirada.'
+                : 'Foto retirada. O arquivo será apagado na próxima limpeza do armazenamento.',
+            );
+          } catch (err) {
+            setError(toAppError(err).message);
+          }
+        }}
+      >
+        <Field
+          label="Motivo"
+          required
+          error={error ?? undefined}
+          hint="Informe só o motivo, sem descrever a foto. Exemplo: foto enviada por engano."
+        >
+          {(p) => (
+            <Textarea
+              {...p}
+              rows={3}
+              maxLength={500}
+              placeholder="Foto enviada por engano"
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+            />
+          )}
+        </Field>
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button variant="outline" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button type="submit" variant="destructive" disabled={retire.isPending}>
+            Retirar foto definitivamente
+          </Button>
+        </div>
+      </form>
+    </Dialog>
   );
 }
 

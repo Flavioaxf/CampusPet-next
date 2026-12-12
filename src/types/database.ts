@@ -20,6 +20,28 @@ export type Database = {
 "admin_find_user_by_email":
 { Args: { "p_email": string }; Returns: string
                            },
+"admin_storage_cleanup_claim":
+{ Args: { "p_limit"?: number,"p_run_id": string }; Returns: Json
+                           },
+"admin_storage_cleanup_finish":
+{ Args: { "p_run_id": string }; Returns: Json
+                           },
+"admin_storage_cleanup_items":
+{ Args: { "p_limit"?: number,"p_offset"?: number,"p_run_id": string }; Returns: {
+              "attempts": number,"bucket_id": string,"object_created_at": string,"object_path": string,"reason": string,"size_bytes": number,"status": string
+            }[]
+                           },
+"admin_storage_cleanup_plan":
+{ Args: { "p_grace_hours"?: number }; Returns: Json
+                           },
+"admin_storage_cleanup_report":
+{ Args: { "p_bucket_id": string,"p_error"?: string,"p_object_paths": (string)[],"p_run_id": string }; Returns: {
+              "object_path": string,"status": string
+            }[]
+                           },
+"admin_storage_cleanup_retry":
+{ Args: { "p_run_id": string }; Returns: number
+                           },
 "adoption_confirm":
 { Args: { "p_animal_id": string,"p_payload": Json,"p_request_key": string,"p_request_version": number }; Returns: string
                            },
@@ -75,6 +97,11 @@ export type Database = {
                            },
 "animal_photo_register":
 { Args: { "p_animal_id": string,"p_height": number,"p_mime_type": string,"p_object_path": string,"p_size_bytes": number,"p_width": number }; Returns: string
+                           },
+"animal_photo_retire":
+{ Args: { "p_photo_id": string,"p_reason": string }; Returns: {
+              "already_retired": boolean,"object_path": string
+            }[]
                            },
 "animal_set_archived":
 { Args: { "p_animal_id": string,"p_archived": boolean,"p_expected_version": number,"p_reason": string }; Returns: number

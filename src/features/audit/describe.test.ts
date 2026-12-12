@@ -61,6 +61,9 @@ describe('auditoria legível (B-03)', () => {
     expect(describeChanges('animal_photo.added', { animal_id: 'x', mime_type: 'image/jpeg', size_bytes: 40153 })).toBe(
       'Formato: JPEG · Tamanho: 39 KB',
     );
+    expect(
+      describeChanges('animal_photo.retired', { animal_id: 'x', removed_from_publication: true, cover_cleared: false }),
+    ).toBe('Retirada da publicação: sim · Capa voltou à padrão: não');
   });
 
   it('limpeza de arquivos (A-07): carência e contagens legíveis, sem JSON', () => {

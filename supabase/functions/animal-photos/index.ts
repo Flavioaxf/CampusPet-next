@@ -104,6 +104,11 @@ Deno.serve(async (req) => {
       console.error('animal-photos download failure');
       return reply(origin, 502, { error: 'photo_unavailable' });
     }
+    // B-36: uma retirada confirmada durante o download não deixa a resposta sair. Revalida o acesso
+    // depois de baixar e descarta os bytes se a foto foi retirada (ou a conta perdeu o acesso). Uma
+    // resposta que já começou a ser enviada antes da retirada não pode ser revogada.
+    const recheck = await userClient.rpc('animal_photo_access', { p_photo_id: photoId });
+    if (recheck.error) return rpcFailure(origin, recheck.error);
     const headers = corsHeaders(origin);
     headers['Content-Type'] = row.mime_type;
     headers['Cache-Control'] = 'no-store, private';

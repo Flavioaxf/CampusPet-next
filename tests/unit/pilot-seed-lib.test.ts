@@ -1,0 +1,143 @@
+// T12 (docs/18, D2 b): regras da semente sintética sem rede, com um banco falso em memória.
+// Cobre o limite de concorrência, a parada na primeira falha, as chaves determinísticas e as datas.
+// O comportamento contra o banco real fica em tests/integration/pilot-seed.test.ts.
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { describe, expect, it } from 'vitest';
+import { reversalIndexes, seedVolume, stableUuid } from '../../scripts/admin/pilot-seed-lib.mjs';
+
+type Call = { fn: string; args: Record<string, unknown> };
+
+function fakeClient(options: { failAt?: number } = {}) {
+  const calls: Call[] = [];
+  let inFlight = 0;
+  let maxInFlight = 0;
+  const animals = new Map<string, { id: string; version: number; care_mode: string; health_condition: string }>();
+  const events = new Map<string, number>();
+  const history = new Map<string, number>();
+  let seq = 0;
+  const id = () => `00000000-0000-4000-8000-${String(++seq).padStart(12, '0')}`;
+
+  async function rpc(fn: string, args: Record<string, unknown> = {}) {
+    calls.push({ fn, args });
+    if (options.failAt !== undefined && calls.length > options.failAt) {
+      return { data: null, error: { message: 'queda simulada' } };
+    }
+    inFlight += 1;
+    maxInFlight = Math.max(maxInFlight, inFlight);
+    await new Promise((r) => setTimeout(r, 1));
+    inFlight -= 1;
+    switch (fn) {
+      case 'finance_category_list':
+      case 'animal_list':
+        return { data: [], error: null };
+      case 'finance_category_create':
+      case 'finance_entry_create':
+      case 'finance_entry_reverse':
+        return { data: id(), error: null };
+      case 'animal_create': {
+        const a = { id: id(), version: 1, care_mode: String(args.p_care_mode), health_condition: 'stable' };
+        animals.set(a.id, a);
+        return { data: a.id, error: null };
+      }
+      case 'health_event_create':
+        events.set(String(args.p_animal_id), (events.get(String(args.p_animal_id)) ?? 0) + 1);
+        return { data: id(), error: null };
+      case 'health_event_list':
+        return { data: Array.from({ length: events.get(String(args.p_animal_id)) ?? 0 }), error: null };
+      case 'animal_history_list':
+        return {
+          data: [
+            { event_type: 'created' },
+            ...Array.from({ length: history.get(String(args.p_animal_id)) ?? 0 }, () => ({
+              event_type: 'care_mode_changed',
+            })),
+          ],
+          error: null,
+        };
+      case 'animal_get': {
+        const a = animals.get(String(args.p_animal_id))!;
+        return { data: [{ ...a, name: 'x', species: 'cat' }], error: null };
+      }
+      case 'animal_update': {
+        const a = animals.get(String(args.p_animal_id))!;
+        if (args.p_expected_version !== a.version) return { data: null, error: { message: 'version_conflict' } };
+        let changes = 0;
+        if (args.p_care_mode !== a.care_mode) changes += 1;
+        if (args.p_health_condition !== a.health_condition) changes += 1;
+        a.care_mode = String(args.p_care_mode);
+        a.health_condition = String(args.p_health_condition);
+        a.version += 1;
+        history.set(a.id, (history.get(a.id) ?? 0) + changes);
+        return { data: a.version, error: null };
+      }
+      default:
+        return { data: null, error: { message: `rpc inesperada: ${fn}` } };
+    }
+  }
+  return { client: { rpc } as unknown as SupabaseClient, calls, stats: () => ({ maxInFlight }) };
+}
+
+const VOLUME = {
+  animals: 12,
+  eventsPerAnimal: 2,
+  heavyEvents: 7,
+  heavyHistory: 5,
+  entries: 40,
+  reversals: 3,
+  years: 2,
+};
+
+describe('semente sintética: regras sem rede', () => {
+  it('respeita o limite de concorrência e cria o volume pedido', async () => {
+    const fake = fakeClient();
+    const result = await seedVolume(fake.client, { tag: 'U', today: '2026-06-30', volume: VOLUME, concurrency: 4 });
+    expect(result).toMatchObject({ animals: 12, heavyEvents: 7, heavyHistory: 5, entries: 40, reversals: 3 });
+    expect(fake.stats().maxInFlight).toBeGreaterThan(1);
+    expect(fake.stats().maxInFlight).toBeLessThanOrEqual(4);
+  });
+
+  it('para de iniciar chamadas depois da primeira falha', async () => {
+    const fake = fakeClient({ failAt: 30 });
+    await expect(
+      seedVolume(fake.client, { tag: 'U', today: '2026-06-30', volume: VOLUME, concurrency: 4 }),
+    ).rejects.toThrow('queda simulada');
+    // Só as chamadas já em andamento terminam; nenhuma fase seguinte começa.
+    expect(fake.calls.length).toBeLessThanOrEqual(30 + 4);
+    expect(fake.calls.some((c) => c.fn === 'finance_entry_create')).toBe(false);
+  });
+
+  it('chaves de idempotência determinísticas e únicas; datas no período, nunca no futuro', async () => {
+    const fake = fakeClient();
+    await seedVolume(fake.client, { tag: 'U', today: '2026-06-30', volume: VOLUME, concurrency: 4 });
+    const entries = fake.calls.filter((c) => c.fn === 'finance_entry_create');
+    const keys = entries.map((c) => c.args.p_request_key as string);
+    expect(new Set(keys).size).toBe(40);
+    expect(keys).toContain(stableUuid('campuspet-seed:U:entry:0'));
+    expect(stableUuid('campuspet-seed:U:entry:0')).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+    );
+    const dates = entries.map((c) => (c.args.p_payload as { effective_on: string }).effective_on).sort();
+    expect(dates.at(-1)! <= '2026-06-30').toBe(true);
+    expect(dates[0]! >= '2024-06-30').toBe(true);
+    // Só despesas podem ter animal; o estorno usa a data do próprio lançamento.
+    for (const c of entries) {
+      const p = c.args.p_payload as { kind: string; animal_id?: string };
+      if (p.animal_id) expect(p.kind).toBe('expense');
+    }
+    const reversals = fake.calls.filter((c) => c.fn === 'finance_entry_reverse');
+    expect(reversals).toHaveLength(3);
+    reversalIndexes(40, 3).forEach((i) => {
+      const entry = entries.find((c) => c.args.p_request_key === stableUuid(`campuspet-seed:U:entry:${i}`))!;
+      const reversal = reversals.find((c) => c.args.p_request_key === stableUuid(`campuspet-seed:U:reversal:${i}`))!;
+      expect(reversal.args.p_effective_on).toBe((entry.args.p_payload as { effective_on: string }).effective_on);
+      expect((entry.args.p_payload as { kind: string }).kind).toBe('expense');
+    });
+  });
+
+  it('a escolha dos estornos cai sempre em despesas, também no volume do piloto', () => {
+    const idx = reversalIndexes(5000, 50);
+    expect(idx).toHaveLength(50);
+    expect(idx.every((i) => i % 10 >= 4 && i % 10 <= 8)).toBe(true);
+    expect(new Set(idx).size).toBe(50);
+  });
+});

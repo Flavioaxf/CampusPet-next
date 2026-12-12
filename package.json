@@ -27,6 +27,7 @@
     "admin:bootstrap": "node scripts/admin/bootstrap-manager.mjs",
     "admin:storage-cleanup": "node scripts/admin/storage-cleanup.mjs",
     "admin:storage-audit": "node scripts/admin/storage-audit.mjs",
+    "admin:pilot-seed": "node scripts/admin/pilot-seed.mjs",
     "demo:seed": "node scripts/demo/seed-demo.mjs"
   },
   "dependencies": {

@@ -9,7 +9,7 @@ Documento de trabalho da E7. A conferência foi autorizada pelo responsável em 
 - **Ligação com os testes:** cada critério foi ligado aos testes automatizados que já existem. O nome de cada teste aparece entre aspas, como está no arquivo.
 - **Ambiente:** todas as baterias rodaram no Supabase isolado, com dados fictícios. A demonstração foi conferida antes e depois de cada rodada.
 - **Situações usadas:**
-  - **Coberto:** todos os cenários do critério têm teste automatizado que passou nesta rodada.
+  - **Coberto:** todos os cenários do critério têm teste automatizado que passou nesta rodada. **Regra acrescentada em 12/12/2026 (decisão do responsável, docs/16, P15.8):** um cenário que não pode ser automatizado sem credenciais pessoais ou ambiente real (e-mail real, rede real, leitor de tela num aparelho real) conta como coberto quando foi **aprovado em verificação manual registrada** no piloto, com data, condições, quem executou e resultado. A situação indica "por verificação manual registrada".
   - **Parcial:** parte dos cenários tem teste; o que falta está em "Lacunas".
   - **Depende do piloto:** só pode ser verificado no ambiente Cloud, com autorização própria (07 §3; A-08, A-09).
 - **Fora de escopo:** o que foi adiado por decisão registrada (por exemplo, A-01) não conta como lacuna. Aparece apenas como "fora de escopo".
@@ -47,7 +47,7 @@ A primeira tentativa do e2e da PWA não executou nenhum teste ("No tests found")
 
 ### T01 — Autenticação, sessão e equipe (RF-01/02; RNF-01/02)
 
-**Situação:** parcial pela definição de §1 (teste automatizado); a lacuna foi verificada manualmente no piloto em 12/12/2026. A lacuna era o e-mail real (SMTP). Se a definição de §1 passar a aceitar verificação manual registrada (proposta ao responsável, docs/16, P15.8), o T01 passa a coberto. Os cenários locais estão cobertos, inclusive a expiração natural do token.
+**Situação:** coberto, com o e-mail real por verificação manual registrada no piloto (regra de §1, 12/12/2026). Os cenários locais estão cobertos por testes automatizados, inclusive a expiração natural do token.
 
 **Piloto (docs/16, P15.3):** 7.1 (convite e recuperação por SMTP real, link usado recusado, resposta que não revela conta), 7.2 (conta desativada perde a sessão, não entra, reativação restaura) e 7.4 (Realtime recusado) aprovados; 7.3 parcial no piloto, aceito pelo responsável: JWT de 900 s configurado e renovação bloqueada no 7.2, com a expiração natural coberta no isolado.
 
@@ -112,7 +112,7 @@ E2E: "gestor cadastra, edita, registra e corrige saúde, envia foto e consulta a
 
 ### T05 — Formulário público e adoção (RF-07/08)
 
-**Situação:** parcial pela definição de §1 (teste automatizado); a lacuna foi verificada manualmente no piloto em 12/12/2026, com a mesma ressalva do T01. Piloto: 7.8 (limites no proxy real, com `APP_TRUSTED_PROXY_HOPS=2`; cabeçalho forjado não muda a origem; outra rede não é afetada) e 7.9 (mesma chave pela outra rede sem duplicar; conteúdo diferente com 409) aprovados (docs/16, P15.3).
+**Situação:** coberto, com a troca de rede e o proxy real por verificação manual registrada no piloto (regra de §1, 12/12/2026). Piloto: 7.8 (limites no proxy real, com `APP_TRUSTED_PROXY_HOPS=2`; cabeçalho forjado não muda a origem; outra rede não é afetada) e 7.9 (mesma chave pela outra rede sem duplicar; conteúdo diferente com 409) aprovados (docs/16, P15.3).
 
 Histórico: parcial (corrigido em 11/12/2026; antes constava "coberto"). Os cenários locais estão cobertos. O reenvio dentro de 24 h com troca de rede e a proteção contra abuso no proxy real, exigidos pelo texto do T05 (07 §5), dependem do piloto (A-08; roteiro, docs/18, passos 7.8 e 7.9). Pela definição de "coberto" (§1), o critério não podia constar como coberto com essa lacuna.
 
@@ -229,7 +229,7 @@ Testes integrados à develop no PR #13 (merge `bfc8107`, CI aprovado). Integraç
 
 ### T11 — Telas, acessibilidade e PWA (RNF-05/06)
 
-**Situação:** parcial pela definição de §1 (teste automatizado); a lacuna foi verificada manualmente no piloto em 12/12/2026, com a mesma ressalva do T01. A pendência era só a confirmação falada do TalkBack depois de um envio. Piloto, 7.12 (docs/16, P15.3): app instalado no Android; sem conexão, mostra o aviso e nenhum dado; pelo relato do responsável, o TalkBack anunciou cada passo e leu a confirmação depois do envio de um evento de saúde, de um lançamento financeiro e do formulário de interesse.
+**Situação:** coberto, com a confirmação falada do TalkBack por verificação manual registrada no piloto (regra de §1, 12/12/2026). Piloto, 7.12 (docs/16, P15.3): app instalado no Android; sem conexão, mostra o aviso e nenhum dado; pelo relato do responsável, o TalkBack anunciou cada passo e leu a confirmação depois do envio de um evento de saúde, de um lançamento financeiro e do formulário de interesse.
 
 **Evidências:**
 - e2e `acessibilidade.spec.ts`: axe WCAG A/AA, teclado, foco em diálogos e formulários;
@@ -325,17 +325,17 @@ O repositório está público por decisão do responsável, para a avaliação d
 
 | Critério | Situação |
 |---|---|
-| T01 | parcial (§1); lacuna verificada manualmente no piloto: SMTP real, desativação e Realtime verificados no piloto; expiração natural testada no isolado; `institution-brand` corrigido para 401 (B-26) |
+| T01 | coberto (verificação manual registrada no piloto, §1): SMTP real, desativação e Realtime verificados no piloto; expiração natural testada no isolado; `institution-brand` corrigido para 401 (B-26) |
 | T02 | coberto |
 | T03 | coberto (retificação excepcional adiada, A-01, fora de escopo) |
 | T04 | coberto |
-| T05 | parcial (§1); lacuna verificada manualmente no piloto: reenvio com troca de rede e limites no proxy real verificados no piloto (7.8 e 7.9) |
+| T05 | coberto (verificação manual registrada no piloto, §1): reenvio com troca de rede e limites no proxy real verificados no piloto (7.8 e 7.9) |
 | T06 | coberto: repetição depois de 24 h testada (requisito de aceite), distinguindo reenvio de novo lançamento legítimo |
 | T07 | coberto: falha da auditoria desfaz a operação; DELETE e TRUNCATE recusados |
 | T08 | coberto |
 | T09 | coberto; confirmado no piloto (7.5 e 7.7) |
 | T10 | parcial: anonimização adiada para o piloto sintético (decisão de 11/12/2026); retomar antes do uso com dados reais |
-| T11 | parcial (§1); lacuna verificada manualmente no piloto: no Android, aprovados o retorno do foco ao cancelar (TalkBack), a instalação, o uso sem conexão, o zoom do Chrome em 150% e, no piloto, a confirmação falada após o envio (relato do responsável) |
+| T11 | coberto (verificação manual registrada no piloto, §1): no Android, aprovados o retorno do foco ao cancelar (TalkBack), a instalação, o uso sem conexão, o zoom do Chrome em 150% e, no piloto, a confirmação falada após o envio (relato do responsável) |
 | T12 | parcial: paginação no servidor testada (B-27 corrigida); volume medido no isolado; backup e restauração aprovados no piloto; aparelho real medido só com carga mínima; medição em volume no aparelho pendente |
 | T13 | parcial: licença MIT não efetivada; aguarda confirmação de titularidade e autorização |
 
@@ -346,7 +346,7 @@ O repositório está público por decisão do responsável, para a avaliação d
 4. Expiração natural do token de acesso (T01). O teste revelou a falha do `institution-brand`, corrigida na B-26.
 5. Paginação (A-10, T12): interface e lista financeira.
 
-**Contagem (12/12/2026, depois do piloto):** sem mudança pela definição de §1: 7 cobertos e 6 parciais. Em T01, T05 e T11 a única lacuna foi verificada manualmente no piloto. Se o responsável aceitar a verificação manual registrada como cobertura (docs/16, P15.8), ficam 10 cobertos (T01–T09 e T11) e 3 parciais (T10, T12 e T13).
+**Contagem (12/12/2026, depois do piloto e da regra acrescentada a §1):** 10 critérios cobertos (T01–T09 e T11) e 3 parciais (T10, T12 e T13). T01, T05 e T11 são cobertos por verificação manual registrada no piloto; antes da regra, constavam 7 cobertos e 6 parciais.
 
 **Contagem (11/12/2026):** 7 critérios cobertos (T02–T04 e T06–T09) e 6 parciais (T01, T05 e T10–T13). Antes da correção do T05, constavam 8 cobertos (T02–T09) e 5 parciais.
 

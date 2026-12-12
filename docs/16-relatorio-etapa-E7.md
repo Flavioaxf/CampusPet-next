@@ -1179,13 +1179,13 @@ O roteiro marcava a ordem de importação como procedimento a ensaiar. O ensaio 
   - seção 3: resultado do piloto.
 - **Guia 08, §4:** reenvio do convite na repetição do bootstrap; **§9:** situação atualizada.
 - **Registro de continuidade:** A-08 parcial, A-09 resolvida, B-19 e C-12 com o resultado do piloto, B-37 a B-41 novas.
-- **Matriz 17:** evidências do piloto em T01, T05, T09, T10, T11 e T12; situação mantida pela definição de §1, com a proposta de P15.8.
+- **Matriz 17:** evidências do piloto em T01, T05, T09, T10, T11 e T12; regra de verificação manual registrada acrescentada a §1 (P15.8); T01, T05 e T11 cobertos.
 
-## P15.8 Situação dos critérios e proposta ao responsável
+## P15.8 Situação dos critérios
 
-A matriz (docs/17, §1) define "coberto" como todos os cenários com teste automatizado aprovado. Por essa regra, nenhum critério muda de situação: as lacunas fechadas no piloto foram verificadas manualmente. **Proposta para decisão do responsável:** aceitar como cobertura a verificação manual registrada no piloto, quando ela fecha a única lacuna do critério, acrescentando essa regra a §1. A coluna "Com a proposta" mostra o efeito.
+A matriz (docs/17, §1) definia "coberto" como todos os cenários com teste automatizado aprovado; por essa regra, nenhum critério mudaria, porque as lacunas fechadas no piloto foram verificadas manualmente. **Decisão do responsável (12/12/2026):** aceitar como cobertura a verificação manual registrada no piloto quando o cenário não pode ser automatizado sem credenciais pessoais ou ambiente real; ele não quer fornecer dados de e-mail para automatizar o T01. A regra foi acrescentada a §1.
 
-| Critério | Hoje (§1) | Com a proposta | Motivo |
+| Critério | Regra anterior | Com a regra de 12/12/2026 | Motivo |
 |---|---|---|---|
 | T01 | parcial | coberto | a lacuna era o SMTP real, verificado em 7.1. O 7.3 ficou parcial no piloto, com a expiração natural já coberta no isolado |
 | T05 | parcial | coberto | 7.8 e 7.9 aprovados no proxy real, com troca de rede |
@@ -1195,7 +1195,7 @@ A matriz (docs/17, §1) define "coberto" como todos os cenários com teste autom
 | T12 | parcial | parcial | backup e restauração aprovados; medição no aparelho só com carga mínima; volume pendente |
 | T13 | parcial | parcial | sem mudança |
 
-Hoje: 7 cobertos e 6 parciais. Com a proposta: 10 cobertos (T01–T09 e T11) e 3 parciais (T10, T12 e T13).
+Antes: 7 cobertos e 6 parciais. Agora: 10 cobertos (T01–T09 e T11) e 3 parciais (T10, T12 e T13).
 
 ## P15.9 Não verificado e limitações
 
@@ -1210,7 +1210,7 @@ Hoje: 7 cobertos e 6 parciais. Com a proposta: 10 cobertos (T01–T09 e T11) e 3
 
 - `npx wrangler@4.173.1 logout`, se não houver nova publicação.
 - Decidir o destino do projeto do piloto e do pacote de backup (roteiro, 9.2). Os dois guardam a foto com rosto real do incidente de P15.3; excluí-los é a única forma de eliminá-la, porque não há retirada de foto no sistema (B-36).
-- Decidir a proposta de P15.8 (verificação manual registrada como cobertura) e sobre B-37 a B-40.
+- Decidir sobre B-37 a B-40.
 
 ## P15.11 Revisão do Codex (adversarial-review), 3 de 3 ciclos
 

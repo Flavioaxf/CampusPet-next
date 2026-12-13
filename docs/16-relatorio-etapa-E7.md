@@ -1488,3 +1488,11 @@ Pedido do responsável depois de ver a B-43 no piloto: a Ajuda deve acompanhar o
 
 **Não verificado:** conferência no aparelho do responsável (depende da publicação no piloto, que precisa de autorização própria); leitor de tela real. As imagens precisam ser refeitas se as telas mudarem, e o script de captura não está versionado.
 
+
+**Revisão do Codex (adversarial-review, base `develop`):**
+
+| Ciclo | Apontamento | Tratamento |
+|---|---|---|
+| 1 | Nenhum | Aprovado, sem apontamentos materiais (filtro por perfil, imagens por dispositivo, imagens fora do precache). O Codex não abriu as 180 capturas; elas foram conferidas uma a uma por quem implementou, em folhas de contato (destaque no lugar certo, só dados fictícios), e foram geradas sem metadados |
+
+Nenhum apontamento pendente ou descartado.

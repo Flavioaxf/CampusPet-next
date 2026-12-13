@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   CircleHelp,
   ClipboardCheck,
@@ -25,7 +25,7 @@ import { PRODUCT_NAME, ProductLogo } from '@/lib/product';
 import { cn } from '@/lib/utils';
 import { usePanelTheme } from '@/lib/theme';
 import { SkipLink } from './SkipLink';
-import { ThemeSwitch } from './ThemeSwitch';
+import { ThemeOptions, ThemeSwitch } from './ThemeSwitch';
 import { isStandalone, promptInstall, usePwaState } from '@/pwa/pwa-state';
 
 type NavItem = { to: string; label: string; icon: typeof Users; roles?: Role[]; end?: boolean };
@@ -170,23 +170,30 @@ export function AppLayout() {
           </div>
           {/* B-42: no celular, o usuário vira um botão com as iniciais (nome, papel e Sair ficam no
               painel que ele abre), e o nome da instituição ganha o espaço da barra. */}
-          {/* B-47: o tema fica num botão pequeno na barra de cima, ao lado de quem está conectado. */}
-          <div className="md:hidden">
-            <ThemeSwitch value={themePref} onChange={setThemePref} />
-          </div>
-          {profile && <UserMenu name={profile.displayName} role={ROLE_LABEL[profile.role]} onSignOut={signOut} />}
+          {/* B-47: no celular o tema fica no painel da conta; no computador, no mesmo bloco do Sair. */}
+          {profile && (
+            <UserMenu
+              name={profile.displayName}
+              role={ROLE_LABEL[profile.role]}
+              onSignOut={signOut}
+              theme={<ThemeOptions value={themePref} onChange={setThemePref} />}
+            />
+          )}
           <div className="ml-auto hidden min-w-0 shrink-0 items-center gap-3 md:flex">
-            <ThemeSwitch value={themePref} onChange={setThemePref} />
             {profile && (
               <p className="min-w-0 text-right text-sm leading-tight">
                 <span className="block truncate font-medium">{profile.displayName}</span>
                 <span className="block truncate text-slate-600">{ROLE_LABEL[profile.role]}</span>
               </p>
             )}
-            <Button variant="outline" className="shrink-0" onClick={() => void signOut()}>
-              <LogOut className="size-4" aria-hidden="true" />
-              Sair
-            </Button>
+            <div className="flex shrink-0 items-stretch rounded-md border border-slate-300 bg-surface">
+              <ThemeSwitch value={themePref} onChange={setThemePref} className="rounded-r-none px-3" />
+              <span className="my-2 w-px bg-slate-300" aria-hidden="true" />
+              <Button variant="ghost" className="rounded-l-none text-slate-900" onClick={() => void signOut()}>
+                <LogOut className="size-4" aria-hidden="true" />
+                Sair
+              </Button>
+            </div>
           </div>
         </header>
         {menuOpen && (
@@ -227,7 +234,17 @@ function initials(name: string) {
 }
 
 /** Conta do usuário no celular: botão com as iniciais que mostra nome, papel e Sair. */
-function UserMenu({ name, role, onSignOut }: { name: string; role: string; onSignOut: () => Promise<void> }) {
+function UserMenu({
+  name,
+  role,
+  onSignOut,
+  theme,
+}: {
+  name: string;
+  role: string;
+  onSignOut: () => Promise<void>;
+  theme: ReactNode;
+}) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -275,6 +292,7 @@ function UserMenu({ name, role, onSignOut }: { name: string; role: string; onSig
         >
           <p className="font-medium break-words">{name}</p>
           <p className="text-sm text-slate-600">{role}</p>
+          <div className="mt-3">{theme}</div>
           <Button variant="outline" className="mt-3 w-full" onClick={() => void onSignOut()}>
             <LogOut className="size-4" aria-hidden="true" />
             Sair

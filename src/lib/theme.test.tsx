@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ThemeSwitch } from '@/components/layout/ThemeSwitch';
+import { ThemeOptions, ThemeSwitch } from '@/components/layout/ThemeSwitch';
 import { readThemePref, resolveTheme, usePanelTheme } from './theme';
 
 const KEY = 'campuspet:tema-do-painel';
@@ -93,5 +93,17 @@ describe('Modo escuro do painel (B-47)', () => {
     await u.keyboard('{Escape}');
     expect(screen.queryByRole('group', { name: 'Tema do painel' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Tema do painel: Claro' })).toHaveFocus();
+  });
+});
+
+describe('Tema no painel da conta (celular, B-47)', () => {
+  it('as três opções ficam visíveis e a escolha muda o tema', async () => {
+    const u = userEvent.setup();
+    const onChange = vi.fn();
+    render(<ThemeOptions value="system" onChange={onChange} />);
+    expect(screen.getByRole('group', { name: 'Tema do painel' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Automático' })).toBeChecked();
+    await u.click(screen.getByRole('radio', { name: 'Escuro' }));
+    expect(onChange).toHaveBeenCalledWith('dark');
   });
 });

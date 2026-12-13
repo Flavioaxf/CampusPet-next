@@ -11,11 +11,55 @@ const OPTIONS: { value: ThemePref; label: string; icon: typeof Sun }[] = [
 ];
 
 /**
- * Escolha do tema do painel (B-47): um botão pequeno, só com o ícone do tema atual, na barra de
- * cima. Ele mostra e esconde (padrão disclosure, como o "Mais") um grupo de opções de rádio; fecha
- * com Esc, com um toque fora ou ao escolher.
+ * Opções de tema como rádios visíveis, lado a lado (B-47). No celular ficam no painel da conta,
+ * aberto pelo botão com as iniciais.
  */
-export function ThemeSwitch({ value, onChange }: { value: ThemePref; onChange: (pref: ThemePref) => void }) {
+export function ThemeOptions({ value, onChange }: { value: ThemePref; onChange: (pref: ThemePref) => void }) {
+  const name = useId();
+  return (
+    <fieldset>
+      <legend className="mb-1 text-xs font-medium text-slate-600">Tema do painel</legend>
+      <div className="grid grid-cols-3 gap-1 rounded-md border border-slate-300 p-0.5">
+        {OPTIONS.map(({ value: option, label, icon: Icon }) => (
+          <label
+            key={option}
+            className={cn(
+              'flex min-h-11 cursor-pointer flex-col items-center justify-center gap-0.5 rounded text-xs text-slate-700 hover:bg-slate-100',
+              'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-600',
+              value === option && 'bg-brand-100 font-medium text-brand-800 hover:bg-brand-100',
+            )}
+          >
+            <input
+              type="radio"
+              name={`tema-do-painel-${name}`}
+              value={option}
+              checked={value === option}
+              onChange={() => onChange(option)}
+              className="sr-only"
+            />
+            <Icon className="size-4" aria-hidden="true" />
+            {label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/**
+ * Escolha do tema do painel no computador (B-47): um botão só com o ícone do tema atual, encaixado
+ * no mesmo bloco do "Sair". Ele mostra e esconde (padrão disclosure, como o "Mais") um grupo de
+ * opções de rádio; fecha com Esc, com um toque fora ou ao escolher.
+ */
+export function ThemeSwitch({
+  value,
+  onChange,
+  className,
+}: {
+  value: ThemePref;
+  onChange: (pref: ThemePref) => void;
+  className?: string;
+}) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
@@ -47,6 +91,7 @@ export function ThemeSwitch({ value, onChange }: { value: ThemePref; onChange: (
       <Button
         ref={toggle}
         variant="ghost"
+        className={className}
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         aria-label={`Tema do painel: ${current.label}`}

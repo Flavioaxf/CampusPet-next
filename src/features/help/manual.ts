@@ -1,5 +1,6 @@
 // Conteúdo do manual de uso (B-43, B-44, B-45). Texto para quem nunca usou o sistema: uma ação por
-// passo, na ordem da tela, com os nomes exatos dos botões, inclusive o de salvar. Cada passo com ação aponta para uma imagem da tela
+// passo (um campo, um filtro ou um botão), na ordem da tela, com os nomes exatos, inclusive o botão de
+// salvar. Campos opcionais da mesma natureza ("preencha o que souber") ficam num passo só. Cada passo com ação aponta para uma imagem da tela
 // com o ponto a tocar ou clicar destacado, em duas versões: celular e computador. As imagens são
 // capturas com dados fictícios da demonstração, em /ajuda/<dispositivo>/ (fora do cache da PWA;
 // ver src/pwa/sw-routing.ts). O texto é escrito para o celular ("toque"); no computador, `adapt`
@@ -192,10 +193,8 @@ export const MANUAL: Section[] = [
             'Digite parte do nome em "Nome ou identificação". A lista atualiza quando você para de digitar (ou ao apertar Enter).',
             'animais-busca',
           ),
-          s(
-            'Para filtrar, escolha a espécie em "Espécie" e a situação em "Situação". O filtro vale assim que você escolhe.',
-            'animais-filtros',
-          ),
+          s('Para filtrar por espécie, escolha em "Espécie". O filtro vale assim que você escolhe.', 'animais-especie'),
+          s('Para filtrar pela situação do animal, escolha em "Situação".', 'animais-situacao'),
           s('Em "Registros", escolha Ativos (padrão), Arquivados ou Todos.', 'animais-registros'),
           s('Para voltar à lista inicial, toque em "Limpar filtros".', 'animais-limpar'),
           s('Toque no nome do animal para abrir a ficha.', 'animais-abrir'),
@@ -218,14 +217,10 @@ export const MANUAL: Section[] = [
             'Preencha o que souber: sexo, pelagem, data de nascimento (exata ou aproximada) e data de entrada.',
             'animal-dados',
           ),
-          s(
-            'Em "Acolhimento e saúde", escolha a modalidade de acolhimento e a condição de saúde.',
-            'animal-acolhimento',
-          ),
-          s(
-            'Se quiser, descreva onde o animal costuma ficar em "Localização descritiva" e anote o que a equipe precisa saber em "Observações internas".',
-            'animal-local',
-          ),
+          s('Em "Modalidade de acolhimento", escolha como o animal é acolhido.', 'animal-modalidade'),
+          s('Em "Condição de saúde", escolha como o animal está.', 'animal-condicao'),
+          s('Se quiser, descreva onde o animal costuma ficar em "Localização descritiva".', 'animal-localizacao'),
+          s('Se quiser, anote o que a equipe precisa saber em "Observações internas".', 'animal-observacoes'),
           s('No fim do formulário, toque em "Cadastrar".', 'animal-salvar'),
         ],
         tips: [
@@ -376,7 +371,8 @@ export const MANUAL: Section[] = [
             'pub-aba',
           ),
           s('Gestor: toque em "Editar publicação". Voluntário: toque em "Propor publicação".', 'pub-editar'),
-          s('Em "Exposição", marque "Disponível para adoção" e "Publicar no portal".', 'pub-exposicao'),
+          s('Em "Exposição", marque "Disponível para adoção".', 'pub-disponivel'),
+          s('Marque também "Publicar no portal".', 'pub-publicar'),
           s('Em "Nome público", escreva o nome que os visitantes vão ver.', 'pub-nome'),
           s('Confira espécie, sexo, faixa etária e pelagem: é o que aparece no perfil público.', 'pub-dados'),
           s(
@@ -408,7 +404,8 @@ export const MANUAL: Section[] = [
           s('Na ficha, toque na aba "Situação e adoção".', 'sit-aba'),
           s('Gestor: toque em "Registrar adoção". Voluntário: toque em "Propor adoção".', 'sit-adocao'),
           s('Em "Origem", escolha um pedido de interesse aprovado ou "Adoção externa ao portal".', 'adocao-origem'),
-          s('Preencha "Nome do adotante" e "Contato do adotante".', 'adocao-adotante'),
+          s('Em "Nome do adotante", digite o nome de quem adotou.', 'adocao-nome'),
+          s('Em "Contato do adotante", digite o telefone ou o e-mail.', 'adocao-contato'),
           s('Em "Data de efetivação", informe o dia da adoção.', 'adocao-data'),
           s('Gestor: toque em "Confirmar adoção". Voluntário: toque em "Enviar para aprovação".', 'adocao-confirmar'),
         ],
@@ -467,10 +464,8 @@ export const MANUAL: Section[] = [
         steps: [
           s('Abra "Adoções" no menu. Em "Situação da solicitação", escolha quais pedidos ver.', 'adoc-filtro'),
           s('Cada cartão mostra o animal, o interessado, o contato e quando o pedido chegou.', 'adoc-lista'),
-          s(
-            'Para começar a avaliar, toque em "Iniciar análise". Depois, quando decidir, toque em "Aprovar pedido".',
-            'adoc-avancar',
-          ),
+          s('Para começar a avaliar um pedido recebido, toque em "Iniciar análise".', 'adoc-avancar'),
+          s('Com o pedido em análise, quando decidir pela pessoa, toque em "Aprovar pedido".', 'adoc-aprovar'),
           s('Para recusar, toque em "Rejeitar pedido" e informe o motivo.', 'adoc-rejeitar'),
           s('Outras ações, como "Encerrar sem adoção", ficam em "Mais".', 'adoc-mais'),
           'Com o pedido aprovado, o gestor toca em "Registrar adoção com esta pessoa" (o voluntário, em "Enviar adoção para aprovação"), e a ficha abre com o formulário de adoção.',
@@ -528,7 +523,8 @@ export const MANUAL: Section[] = [
         title: 'Totais e lista do período',
         roles: ['manager'],
         steps: [
-          s('Escolha as datas em "Início do período" e "Fim do período".', 'fin-periodo'),
+          s('Em "Início do período", escolha a primeira data.', 'fin-inicio'),
+          s('Em "Fim do período", escolha a última data.', 'fin-fim'),
           s('Ou toque em "Mês atual" ou "Todo o histórico".', 'fin-atalhos'),
           s('Os totais mostram entradas, despesas e saldo do período inteiro.', 'fin-totais'),
           s(
@@ -602,7 +598,8 @@ export const MANUAL: Section[] = [
         title: 'Decidir uma pendência',
         roles: ['manager'],
         steps: [
-          s('Abra "Pendências". Use "Situação" e "Tipo de operação" para filtrar.', 'pend-filtros'),
+          s('Abra "Pendências". Em "Situação", escolha quais pendências ver (pendentes, aprovadas…).', 'pend-situacao'),
+          s('Para ver só um tipo de proposta, escolha em "Tipo de operação".', 'pend-tipo'),
           s('Cada cartão mostra o que foi proposto, por quem e quando.', 'pend-lista'),
           s('Toque em "Ver detalhes".', 'pend-detalhes'),
           s('Confira tudo o que será efetivado: a proposta, os comprovantes e a situação atual.', 'pend-conferir'),
@@ -649,7 +646,8 @@ export const MANUAL: Section[] = [
             'Abra "Relatórios" e escolha em "Relatório": receitas e despesas por categoria, despesas por animal, adoções, animais por situação e espécie ou doações materiais.',
             'rel-tipo',
           ),
-          s('Escolha as datas em "Início do período" e "Fim do período".', 'rel-periodo'),
+          s('Em "Início do período", escolha a primeira data.', 'rel-inicio'),
+          s('Em "Fim do período", escolha a última data.', 'rel-fim'),
           s('Use os outros filtros do relatório, como "Tipo".', 'rel-filtros'),
           s('O resultado aparece logo abaixo, com os totais.', 'rel-resultado'),
           s(
@@ -714,11 +712,10 @@ export const MANUAL: Section[] = [
         id: 'consultar-auditoria',
         title: 'Consultar a auditoria',
         steps: [
-          s('Abra "Auditoria". Em "De" e "Até", escolha o período.', 'aud-periodo'),
-          s(
-            'Em "Autor" e "Tipo de registro", filtre por quem fez e pelo tipo de operação. Os filtros valem assim que você escolhe.',
-            'aud-filtros',
-          ),
+          s('Abra "Auditoria". Em "De", escolha a primeira data.', 'aud-de'),
+          s('Em "Até", escolha a última data.', 'aud-ate'),
+          s('Para ver o que uma pessoa fez, escolha em "Autor". Os filtros valem assim que você escolhe.', 'aud-autor'),
+          s('Para ver um tipo de operação, escolha em "Tipo de registro".', 'aud-tipo'),
           s('Cada cartão mostra a operação, o autor, a data e o que mudou.', 'aud-cartao'),
           s('Quando a operação é de um animal, "Abrir ficha" leva direto a ele.', 'aud-abrir'),
         ],
@@ -757,9 +754,10 @@ export const MANUAL: Section[] = [
             'cfg-descricao',
           ),
           s(
-            'Em "Cor principal" e "Cor secundária", toque no quadrado colorido para escolher a cor (ou digite o código). O botão "Exemplo" mostra como fica, e o contraste com branco aparece abaixo.',
-            'cfg-cores',
+            'Em "Cor principal", toque no quadrado colorido para escolher a cor (ou digite o código). O botão "Exemplo" mostra como fica, e o contraste com branco aparece abaixo.',
+            'cfg-cor-principal',
           ),
+          s('Faça o mesmo em "Cor secundária".', 'cfg-cor-secundaria'),
           s('Toque em "Salvar configurações gerais", no fim da tela.', 'cfg-salvar'),
         ],
       },
@@ -780,7 +778,8 @@ export const MANUAL: Section[] = [
         id: 'cfg-contatos',
         title: 'Contatos e doações',
         steps: [
-          s('Em "Contatos e doações", preencha "E-mail geral" e "Telefone geral".', 'cfg-contatos'),
+          s('Em "Contatos e doações", digite o e-mail da instituição em "E-mail geral".', 'cfg-email'),
+          s('Em "Telefone geral", digite o telefone da instituição.', 'cfg-telefone'),
           s(
             'Em "Endereço ou região de atuação", diga onde a instituição atua. Evite a localização dos animais.',
             'cfg-endereco',

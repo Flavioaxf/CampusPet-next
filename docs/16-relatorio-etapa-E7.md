@@ -1504,7 +1504,7 @@ Nenhum apontamento pendente ou descartado.
 Pedido do responsável ao conferir a B-44 no piloto. Registrado como B-45 no registro de continuidade.
 
 **O que foi feito:**
-- Uma ação por passo, cada uma com a sua tela, inclusive os botões de salvar, confirmar e enviar. "Ajuste os campos, informe o motivo e toque em Salvar correção", por exemplo, virou três passos, cada um com a sua imagem. São 163 passos com imagem (eram 90), capturados no celular e no computador: 326 imagens WebP, cerca de 9,8 MB, carregadas só ao abrir o tópico e fora do precache da PWA.
+- Uma ação por passo, cada uma com a sua tela, inclusive os botões de salvar, confirmar e enviar. "Ajuste os campos, informe o motivo e toque em Salvar correção", por exemplo, virou três passos, cada um com a sua imagem. São 176 passos com imagem (eram 90), capturados no celular e no computador: 352 imagens WebP, cerca de 11 MB, carregadas só ao abrir o tópico e fora do precache da PWA.
 - O destaque da imagem passou a incluir o rótulo do campo, e os campos aparecem preenchidos com exemplos fictícios (por exemplo, "Peso anotado errado (fictício)" no motivo da correção). Nenhum formulário foi enviado: os diálogos foram abertos e cancelados, e as alterações das Configurações foram descartadas.
 - Configurações dividida em oito partes: como a tela funciona (abas e barra de salvar), nome, descrição e cores, logotipo (salvo na hora), contatos e doações, redes sociais, portal público, fuso horário, e modelo e capa. Cada parte que depende da barra termina no passo do botão de salvar da sua aba.
 - Também ganharam passos próprios: senha esquecida, primeiro acesso por convite, categoria (tipo, nome, adicionar, editar e salvar), equipe (nome, e-mail, perfil, enviar, editar, desativar e confirmar), pendências (filtros, conferência, rejeição com motivo) e relatórios (período, filtros, resultado).
@@ -1514,8 +1514,14 @@ Pedido do responsável ao conferir a B-44 no piloto. Registrado como B-45 no reg
 **Testes executados no isolado:**
 - Unidade: 57 arquivos, 460 aprovados. Novo: cada parte das Configurações que depende da barra termina no passo de salvar da aba. Atualizado: o tópico de lançamento tem 10 passos com imagem. Nos dois dispositivos, cada imagem citada existe e nenhuma sobra.
 - E2E completo: 49 aprovados, 3 falhas e 5 não executados na primeira rodada. As falhas foram em `portal-appearance`, `portal` (com "fetch failed" da API local) e `settings-tabs`, sem relação com o manual. Na reexecução de `portal-appearance`, `portal`, `settings-tabs`, `finance`, `ajuda` e `acessibilidade`, os 30 passaram.
-- Tipos, lint, Prettier e build aprovados: o `dist` traz 163 imagens por dispositivo, e o `sw.js` não cita `/ajuda/`.
-- Conferência visual: as 326 capturas, uma a uma, em folhas de contato; o efeito do mouse, fotografado com o cartão fechado e aberto.
+- Tipos, lint, Prettier e build aprovados: o `dist` traz 176 imagens por dispositivo, e o `sw.js` não cita `/ajuda/`.
+- Conferência visual: as 352 capturas, uma a uma, em folhas de contato; o efeito do mouse, fotografado com o cartão fechado e aberto.
 
 **Não verificado:** conferência no aparelho do responsável (depende da publicação no piloto, que precisa de autorização própria); leitor de tela real. As imagens precisam ser refeitas se as telas mudarem, e o script de captura não está versionado.
+
+**Revisão do Codex (adversarial, base `develop`):**
+
+| Ciclo | Apontamento | Decisão |
+| --- | --- | --- |
+| 1 | [médio] Ainda havia passos com duas ações: dois filtros, duas datas, duas cores, dois campos ou dois botões em um passo só. | Corrigido. Treze passos foram divididos: filtros de animais, pendências e auditoria; datas do financeiro, relatórios e auditoria; modalidade e condição; localização e observações; disponível e publicar; nome e contato do adotante; iniciar análise e aprovar pedido; cor principal e secundária; e-mail e telefone. As telas novas foram capturadas e conferidas (176 passos com imagem). Depois da correção: unitários 460 aprovados; E2E de `ajuda` e `acessibilidade` com 8 aprovados; tipos, lint e build aprovados. |
 

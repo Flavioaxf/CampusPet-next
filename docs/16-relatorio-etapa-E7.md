@@ -1459,3 +1459,9 @@ Pedido do responsável na conferência da B-42 pelo celular, aprovado em 13/12/2
 
 **Não verificado:** leitor de tela real; conferência no aparelho do responsável (depende da publicação no piloto); as imagens precisam ser refeitas se as telas mudarem (o script de captura não está versionado).
 
+**Revisão do Codex (adversarial-review, base `feat/b42-revisao-visual`):**
+
+| Ciclo | Apontamento | Tratamento |
+|---|---|---|
+| 1 | (alto) O tópico de adoção, visível ao voluntário, manda informar nome e contato do adotante, o que contrariaria a restrição de PII do adotante ao gestor (03 §4.2 e §4.8) | Descartado: o manual descreve o fluxo implementado desde a E3 e documentado. O 04 exige nome e contato na confirmação da adoção, e a proposta do voluntário é a forma de confirmação prevista para ele (03 §4.8). A restrição do 03 é de consulta: o banco retira nome e contato do que o voluntário vê nas pendências e nas adoções efetivadas. A dica do tópico passou a dizer isso com precisão |
+

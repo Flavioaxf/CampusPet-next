@@ -273,7 +273,7 @@ export const MANUAL: Section[] = [
         figures: [{ id: 'situacao', alt: 'Aba Situação e adoção com os botões de adoção e óbito.' }],
         tips: [
           'Também dá para começar pelo pedido, em Adoções: o botão do pedido aprovado abre este formulário já com a origem escolhida.',
-          'Os dados do adotante só aparecem para o gestor.',
+          'Depois do envio, o nome e o contato do adotante só aparecem para o gestor: nem quem enviou a proposta volta a vê-los.',
         ],
       },
       {

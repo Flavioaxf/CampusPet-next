@@ -34,9 +34,10 @@ vi.mock('./api', () => ({
         ? []
         : [
             {
+              // B-34: doação em dinheiro sem categoria, numa linha só.
               kind: 'monetary_donation',
-              category_id: 'c1',
-              category_name: 'Doações',
+              category_id: null,
+              category_name: null,
               entries: 1,
               gross: '150.00',
               reversed: '0.00',
@@ -186,7 +187,7 @@ describe('Relatórios', () => {
     expect(csv.filename).toMatch(/^relatorio-receitas-despesas-\d{4}-\d{2}-01-a-\d{4}-\d{2}-\d{2}\.csv$/);
     expect(lines(csv.content)).toEqual([
       'Tipo;Categoria;Lançamentos;Lançado;Estornado;Líquido',
-      'Entrada;Doações;1;150,00;0,00;150,00',
+      'Entrada;Doações em dinheiro;1;150,00;0,00;150,00',
       'Saída;Ração;1;40,00;0,00;40,00',
       "Saída;'=Veterinário;1;80,00;30,00;50,00",
       'Total de entradas;;;;;150,00',

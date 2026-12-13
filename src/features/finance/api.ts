@@ -26,12 +26,14 @@ function invalidateFinance(queryClient: ReturnType<typeof useQueryClient>) {
   return Promise.all(['finance', 'approvals'].map((k) => queryClient.invalidateQueries({ queryKey: [k] })));
 }
 
-export function useCategories(kind?: CategoryKind, includeInactive = false) {
+/** `kind` nulo: lançamento sem categoria (doação em dinheiro, B-34); nada é buscado. */
+export function useCategories(kind?: CategoryKind | null, includeInactive = false) {
   return useQuery({
-    queryKey: keys.categories({ kind, includeInactive }),
+    enabled: kind !== null,
+    queryKey: keys.categories({ kind: kind ?? undefined, includeInactive }),
     queryFn: async ({ signal }) => {
       const { data, error } = await supabase
-        .rpc('finance_category_list', { p_kind: kind, p_include_inactive: includeInactive })
+        .rpc('finance_category_list', { p_kind: kind ?? undefined, p_include_inactive: includeInactive })
         .abortSignal(signal);
       if (error) throw toAppError(error);
       return data ?? [];

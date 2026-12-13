@@ -297,8 +297,9 @@ function EntryCard({
   return (
     <Card className="space-y-3 p-4">
       <ItemHeader
-        title={row.category_name}
-        subtitle={row.description}
+        // B-34: a doação em dinheiro não tem categoria; o título passa a ser a descrição.
+        title={row.category_name ?? row.description}
+        subtitle={row.category_name ? row.description : undefined}
         aside={
           <>
             <p
@@ -547,10 +548,9 @@ function Metric({ label, value, hint }: { label: string; value: string; hint?: s
 
 // ---- Categorias ---------------------------------------------------------------------------------
 
-// B-35 (5): a quais lançamentos cada grupo se aplica, conforme a regra atual (RF-10). A B-34 discute
-// mudar essa regra; até a decisão, o texto descreve o que o sistema faz hoje.
+// B-35 (5): a quais lançamentos cada grupo se aplica (RF-10). B-34: a doação em dinheiro não tem categoria.
 const CATEGORY_KIND_HINT: Record<CategoryKind, string> = {
-  donation: 'Usadas nas doações em dinheiro e nas doações materiais.',
+  donation: 'Usadas nas doações materiais.',
   expense: 'Usadas nas despesas.',
 };
 

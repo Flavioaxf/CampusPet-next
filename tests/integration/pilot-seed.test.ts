@@ -46,6 +46,12 @@ function failingAfter(client: SupabaseClient, limit: number): SupabaseClient {
   });
 }
 
+// Lançamentos desta semente: a descrição leva a etiqueta da execução (a doação em dinheiro não tem
+// categoria desde a B-34, então a categoria não serve mais para reconhecê-los).
+function ofTag(tag: string) {
+  return `e.description like '${tag.replaceAll("'", "''")} lançamento sintético %'`;
+}
+
 function counts(tag: string) {
   const prefix = `${tag} sintético`.replaceAll("'", "''");
   const heavy = heavyName(tag).replaceAll("'", "''");
@@ -59,11 +65,9 @@ function counts(tag: string) {
     heavyHistory:
       count(`select count(*) from app_private.animal_history h join app_private.animals a on a.id = h.animal_id
                          where a.name = '${heavy}' and h.event_type <> 'created';`),
-    entries: count(`select count(*) from app_private.financial_entries e join app_private.financial_categories c
-                    on c.id = e.category_id where c.name like '${tag} %';`),
+    entries: count(`select count(*) from app_private.financial_entries e where ${ofTag(tag)};`),
     reversals: count(`select count(*) from app_private.financial_reversals r join app_private.financial_entries e
-                      on e.id = r.entry_id join app_private.financial_categories c on c.id = e.category_id
-                      where c.name like '${tag} %';`),
+                      on e.id = r.entry_id where ${ofTag(tag)};`),
     published:
       count(`select count(*) from app_private.animal_publications p join app_private.animals a on a.id = p.animal_id
                       where a.name like '${prefix}%';`),
@@ -94,7 +98,7 @@ describe('semente sintética do T12 (volume reduzido)', () => {
     expect(
       count(`select count(*) from app_private.audit_events where actor_id = '${managerCreds.id}'
              and action = 'financial_entry.confirmed' and entity_id in (select e.id from app_private.financial_entries e
-             join app_private.financial_categories c on c.id = e.category_id where c.name like '${tag} %');`),
+             where ${ofTag(tag)});`),
     ).toBe(30);
 
     // Repetir não duplica nada nem gera nova auditoria.

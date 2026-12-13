@@ -145,7 +145,7 @@ Permitir registrar a adoção efetiva, associando o animal, data e dados necess�
 
 **Ator:** Gestor.
 
-Permitir manter categorias de doações e despesas e consultar a estrutura financeira da instituição. Para o MVP, propõe-se um controle monetário consolidado, com registro do meio de recebimento/pagamento, sem gestão de múltiplas contas e transferências entre elas.
+Permitir manter categorias de doações materiais e de despesas e consultar a estrutura financeira da instituição. Para o MVP, propõe-se um controle monetário consolidado, com registro do meio de recebimento/pagamento, sem gestão de múltiplas contas e transferências entre elas.
 
 **Critérios de aceite:**
 - O gestor pode cadastrar e desativar categorias utilizadas nos lançamentos.
@@ -156,10 +156,11 @@ Permitir manter categorias de doações e despesas e consultar a estrutura finan
 
 **Atores:** Gestor, Voluntário.
 
-Permitir registrar manualmente doações monetárias e materiais, com data, categoria, descrição, responsável e dados opcionais do doador, conforme necessidade institucional. Doações monetárias possuem valor e meio de recebimento; materiais podem possuir descrição, quantidade/unidade e valor estimado opcional, sem gestão de estoque.
+Permitir registrar manualmente doações monetárias e materiais, com data, descrição, responsável e dados opcionais do doador, conforme necessidade institucional. Doações monetárias possuem valor e meio de recebimento e não têm categoria: são recurso geral da instituição, identificado pela descrição e pelo meio de recebimento (B-34). Doações materiais têm categoria e podem possuir quantidade/unidade e valor estimado opcional, sem gestão de estoque.
 
 **Critérios de aceite:**
-- Uma doação monetária aceita somente valor monetário positivo e válido.
+- Uma doação monetária aceita somente valor monetário positivo e válido e não aceita categoria; doações monetárias confirmadas antes da B-34 conservam a categoria com que foram registradas.
+- Uma doação material exige categoria ativa de doação material.
 - Uma doação material pode ser registrada sem valor monetário estimado; eventual estimativa não compõe o saldo de caixa.
 - Lançamento do voluntário permanece pendente até aprovação; lançamento confirmado entra nos relatórios pertinentes uma única vez.
 - Identificação do doador e comprovantes não são publicados automaticamente.

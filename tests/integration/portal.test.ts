@@ -563,7 +563,6 @@ describe('transparência (RF-18, T08 parcial)', () => {
       (
         await entry({
           kind: 'monetary_donation',
-          category_id: cat.data,
           effective_on: today,
           description: 'Doação fictícia',
           amount: '500.00',

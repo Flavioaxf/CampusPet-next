@@ -124,7 +124,7 @@ select throws_ok(
   $$ insert into app_private.financial_entries (kind, category_id, effective_on, description, amount, method, created_by, confirmed_by)
      values ('monetary_donation', '00000000-0000-4000-8000-0000000004c1', '2026-03-10', 'X', 1, 'pix',
              '00000000-0000-4000-8000-0000000004f1', '00000000-0000-4000-8000-0000000004f1') $$,
-  '23514', null, 'categoria incompatível com o tipo do lançamento');
+  '23514', null, 'doação em dinheiro não aceita categoria (B-34), nem de despesa');
 select throws_ok(
   $$ insert into app_private.financial_entries (kind, category_id, effective_on, description, amount, method, created_by, confirmed_by)
      values ('expense', '00000000-0000-4000-8000-0000000004c1', '2026-03-10', 'X', 0, 'pix',

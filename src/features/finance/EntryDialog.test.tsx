@@ -331,3 +331,29 @@ describe('Novo lançamento do voluntário: aviso conforme o resultado do envio (
     );
   });
 });
+
+describe('Doação em dinheiro sem categoria (B-34)', () => {
+  it('o campo Categoria some e o envio não leva categoria', async () => {
+    const { q } = renderDialog();
+    fireEvent.change(q.getByLabelText(/^Tipo/), { target: { value: 'monetary_donation' } });
+    expect(q.queryByLabelText(/Categoria/)).not.toBeInTheDocument();
+    fireEvent.change(q.getByLabelText(/Descrição/), { target: { value: 'Bazar de dezembro (fictício)' } });
+    fireEvent.change(q.getByLabelText(/Valor \(R\$\)/), { target: { value: '120,50' } });
+    fireEvent.change(q.getByLabelText(/Forma de/), { target: { value: 'cash' } });
+    submit(q);
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+    const payload = sentPayload();
+    expect(payload).not.toHaveProperty('category_id');
+    expect(payload).toMatchObject({ kind: 'monetary_donation', amount: '120.50', method: 'cash' });
+  });
+
+  it('doação material e despesa continuam exigindo categoria', async () => {
+    const { q } = renderDialog();
+    fireEvent.change(q.getByLabelText(/^Tipo/), { target: { value: 'material_donation' } });
+    expect(q.getByLabelText(/Categoria/)).toHaveValue('');
+    fireEvent.change(q.getByLabelText(/Descrição/), { target: { value: 'Ração (fictícia)' } });
+    submit(q);
+    expect(await q.findByText('Escolha a categoria.')).toBeInTheDocument();
+    expect(create).not.toHaveBeenCalled();
+  });
+});

@@ -30,8 +30,8 @@ const SPECIES = ['dog', 'cat', 'dog', 'cat', 'other'];
 const SEXES = ['male', 'female', 'unknown'];
 const CARE = ['shelter', 'community', 'foster'];
 const CATEGORIES = [
-  ['donation', 'Doações'],
-  ['donation', 'Campanhas'],
+  // B-34: categoria de doação só para a doação material; a doação em dinheiro não tem categoria.
+  ['donation', 'Doações materiais'],
   ['expense', 'Veterinário'],
   ['expense', 'Ração'],
   ['expense', 'Transporte'],
@@ -197,16 +197,16 @@ async function topUpEvents(client, animalId, target, today) {
   return tasks;
 }
 
-function entryPayload(i, n, years, today, categories, animalIds) {
+function entryPayload(tag, i, n, years, today, categories, animalIds) {
   const span = Math.round(years * 365);
   const effectiveOn = daysBefore(today, Math.floor(((n - 1 - i) * span) / n));
   const slot = i % 10;
-  const base = { effective_on: effectiveOn, description: `Lançamento sintético ${i + 1}` };
+  // A etiqueta na descrição identifica os lançamentos da execução, inclusive a doação em dinheiro, sem categoria (B-34).
+  const base = { effective_on: effectiveOn, description: `${tag} lançamento sintético ${i + 1}` };
   if (slot <= 3) {
     return {
       ...base,
       kind: 'monetary_donation',
-      category_id: categories[slot % 2 === 0 ? 'Doações' : 'Campanhas'],
       amount: (20 + ((i * 37) % 480)).toFixed(2),
       method: METHODS[i % METHODS.length],
     };
@@ -226,7 +226,7 @@ function entryPayload(i, n, years, today, categories, animalIds) {
   return {
     ...base,
     kind: 'material_donation',
-    category_id: categories['Doações'],
+    category_id: categories['Doações materiais'],
     material_quantity: String(1 + (i % 9)),
     material_unit: 'saco',
     estimated_value: (40 + ((i * 11) % 160)).toFixed(2),
@@ -361,7 +361,7 @@ export async function seedVolume(client, options = {}) {
         client,
         'finance_entry_create',
         {
-          p_payload: entryPayload(i, volume.entries, volume.years, today, categories, animalIds),
+          p_payload: entryPayload(tag, i, volume.entries, volume.years, today, categories, animalIds),
           p_request_key: stableUuid(`campuspet-seed:${tag}:entry:${i}`),
         },
         `lançamento ${i + 1}`,
@@ -372,7 +372,7 @@ export async function seedVolume(client, options = {}) {
   await pool(entryTasks, concurrency);
 
   const reversalTasks = reversalIndexes(volume.entries, volume.reversals).map((i) => async () => {
-    const payload = entryPayload(i, volume.entries, volume.years, today, categories, animalIds);
+    const payload = entryPayload(tag, i, volume.entries, volume.years, today, categories, animalIds);
     await call(
       client,
       'finance_entry_reverse',

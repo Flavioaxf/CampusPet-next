@@ -62,8 +62,8 @@ Rotas propostas, sujeitas a framework: `/`, `/adocao`, `/adocao/:id`, `/transpar
 | Solicitações de interesse | Equipe autorizada | filtro por animal/status/data; contato mínimo (`contact_name`, `email`, `phone`, `message`), alteração de estado, motivo; detalhes pessoais adicionais restritos | 07 |
 | Adoção efetiva | Equipe | selecionar animal e solicitação aprovada opcional ou origem externa, nome/contato do adotante, data; confirmar ou submeter; retorno/correção pelo gestor se implementados (corte registrado permitido); consulta operacional do voluntário sem nome/contato do adotante | 08, 12 |
 | Financeiro | Gestor | período, categorias, lançamentos confirmados, doações materiais separadas, comprovantes, totais, novo lançamento e estorno integral justificado | 09–11 |
-| Nova doação/despesa | Equipe | tipo, categoria, data, descrição, meio, valor ou dados materiais, doador opcional, animal opcional em despesa, comprovante; submeter ou confirmar | 10–12 |
-| Categorias financeiras | Gestor | lista por tipo, criar, editar, desativar; sem excluir vínculos históricos | 09 |
+| Nova doação/despesa | Equipe | tipo, categoria (só doação material e despesa; B-34), data, descrição, meio, valor ou dados materiais, doador opcional, animal opcional em despesa, comprovante; submeter ou confirmar | 10–12 |
+| Categorias financeiras | Gestor | grupos Doação material e Despesa; lista por tipo, criar, editar, desativar; sem excluir vínculos históricos | 09 |
 | Pendências | Equipe | lista filtrada; voluntário vê próprias propostas e decisões, cancelar quando permitido; gestor vê antes/depois, autor, tipo, datas, anexos autorizados, aprovar/rejeitar | 12 |
 | Auditoria | Gestor | período, ator, entidade, ação, alterações redigidas e motivo; somente leitura | 13 |
 | Relatórios | Gestor | tipo de relatório, período e filtros pertinentes, tabela/total, CSV com mesmos filtros; sem PII desnecessária | 15 |
@@ -92,7 +92,7 @@ Equipe seleciona animal, prepara snapshot público, confere foto e elegibilidade
 
 ### UC-04 — Financeiro (RF-09/10/11/12/14/15/18)
 
-Gestor cria categorias; equipe escolhe tipo de lançamento. Campo de estimativa material é separado do valor monetário. Despesa pode ser geral ou vinculada. Voluntário envia para aprovação, vê status; gestor confirma e consulta totais. Estorno exige justificativa e data própria; exibir original e compensação, não apagar. Relatório e transparência usam o mesmo cálculo; indicar período e distinguir resultado de saldo acumulado conhecido.
+Gestor cria categorias de doação material e de despesa; equipe escolhe tipo de lançamento, e a doação em dinheiro não pede categoria (B-34). Campo de estimativa material é separado do valor monetário. Despesa pode ser geral ou vinculada. Voluntário envia para aprovação, vê status; gestor confirma e consulta totais. Estorno exige justificativa e data própria; exibir original e compensação, não apagar. Relatório e transparência usam o mesmo cálculo; indicar período e distinguir resultado de saldo acumulado conhecido.
 
 ### UC-05 — Aprovação e auditoria (RF-12/13)
 

@@ -276,10 +276,13 @@ function ApprovalDialog({
             <h3 className="text-sm font-semibold">Proposta</h3>
             <ProposalView detail={d!} />
           </section>
-          <section aria-label="Situação vigente" className="space-y-1">
-            <h3 className="text-sm font-semibold">Situação vigente</h3>
-            <CurrentView detail={d!} />
-          </section>
+          {/* B-34: doação em dinheiro sem categoria nem animal não tem o que conferir; a seção some. */}
+          {(d!.operation_type !== 'financial_entry' || financialCurrentItems(d!).length > 0) && (
+            <section aria-label="Situação vigente" className="space-y-1">
+              <h3 className="text-sm font-semibold">Situação vigente</h3>
+              <CurrentView detail={d!} />
+            </section>
+          )}
 
           {error && <Alert tone="error">{error}</Alert>}
 
@@ -422,7 +425,7 @@ function PublicationRows({ p, label }: { p: Dict; label: string }) {
 
 function CurrentView({ detail }: { detail: ApprovalDetail }) {
   const c = (detail.current_state ?? {}) as Dict;
-  if (detail.operation_type === 'financial_entry') return <FinancialCurrent c={c} />;
+  if (detail.operation_type === 'financial_entry') return <Rows items={financialCurrentItems(detail)} />;
   const animal = (c.animal ?? {}) as Dict;
   const publication = c.publication as Dict | null;
   const request = c.request as Dict | null;
@@ -458,12 +461,10 @@ function FinancialProposal({ detail, p }: { detail: ApprovalDetail; p: Dict }) {
   const category = (c.category ?? {}) as Dict;
   const animal = c.animal as Dict | null;
   const kind = p.kind as EntryKind;
-  const items: Array<[string, string]> = [
-    ['Tipo', ENTRY_KIND_LABEL[kind] ?? str(p.kind)],
-    ['Categoria', str(category.name)],
-    ['Data', formatDate(String(p.effective_on ?? ''))],
-    ['Descrição', str(p.description)],
-  ];
+  const items: Array<[string, string]> = [['Tipo', ENTRY_KIND_LABEL[kind] ?? str(p.kind)]];
+  // B-34: a doação em dinheiro não tem categoria. Uma enviada antes da mudança ainda mostra a sua.
+  if (kind !== 'monetary_donation' || p.category_id) items.push(['Categoria', str(category.name)]);
+  items.push(['Data', formatDate(String(p.effective_on ?? ''))], ['Descrição', str(p.description)]);
   if (kind === 'material_donation') {
     items.push(['Quantidade', [p.material_quantity, p.material_unit].filter(Boolean).join(' ') || '—']);
     items.push(['Valor estimado (fora do saldo)', p.estimated_value ? formatBRL(String(p.estimated_value)) : '—']);
@@ -482,20 +483,27 @@ function FinancialProposal({ detail, p }: { detail: ApprovalDetail; p: Dict }) {
   );
 }
 
-function FinancialCurrent({ c }: { c: Dict }) {
+/** Situação vigente do lançamento proposto, revalidada na decisão (RN-11). */
+function financialCurrentItems(detail: ApprovalDetail): Array<[string, string]> {
+  const c = (detail.current_state ?? {}) as Dict;
+  const p = (detail.payload ?? {}) as Dict;
   const category = (c.category ?? {}) as Dict;
   const animal = c.animal as Dict | null;
-  return (
-    <Rows
-      items={[
-        ['Categoria ativa', category.active ? 'Sim' : 'Não (a aprovação será recusada)'],
-        ...(animal
-          ? ([
-              ['Situação do animal', CARE_STATUS_LABEL[animal.care_status as CareStatus] ?? '—'],
-              ['Animal arquivado', animal.archived ? 'Sim' : 'Não'],
-            ] as Array<[string, string]>)
-          : []),
-      ]}
-    />
-  );
+  const items: Array<[string, string]> = [];
+  if (p.kind !== 'monetary_donation') {
+    items.push(['Categoria ativa', category.active ? 'Sim' : 'Não (a aprovação será recusada)']);
+  } else if (p.category_id) {
+    // B-34: enviada antes da mudança, com categoria; a decisão a recusa (RN-11 revalida a categoria).
+    items.push([
+      'Categoria',
+      'A doação em dinheiro não tem mais categoria: a aprovação será recusada. Rejeite e peça o reenvio.',
+    ]);
+  }
+  if (animal) {
+    items.push(
+      ['Situação do animal', CARE_STATUS_LABEL[animal.care_status as CareStatus] ?? '—'],
+      ['Animal arquivado', animal.archived ? 'Sim' : 'Não'],
+    );
+  }
+  return items;
 }

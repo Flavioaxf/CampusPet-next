@@ -70,7 +70,8 @@ export function EntryDialog({
   const [errors, setErrors] = useState<Errors>({});
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const categories = useCategories(categoryKindOf(kind));
+  const categoryKind = categoryKindOf(kind);
+  const categories = useCategories(categoryKind);
   const create = useCreateEntry(isManager);
   const monetary = kind !== 'material_donation';
   const files = picked.map((item) => item.file);
@@ -131,8 +132,12 @@ export function EntryDialog({
 
   function validate(): { payload: Record<string, unknown> } | null {
     const e: Errors = {};
-    const payload: Record<string, unknown> = { kind, category_id: categoryId, effective_on: effectiveOn };
-    if (!categoryId) e.category = 'Escolha a categoria.';
+    const payload: Record<string, unknown> = { kind, effective_on: effectiveOn };
+    // B-34: a doação em dinheiro não tem categoria; as demais exigem uma.
+    if (categoryKind) {
+      payload.category_id = categoryId;
+      if (!categoryId) e.category = 'Escolha a categoria.';
+    }
     if (!effectiveOn || effectiveOn > institutionToday()) e.effectiveOn = 'Informe uma data que não seja futura.';
     if (!description.trim()) e.description = 'Descreva o lançamento.';
     payload.description = description.trim();
@@ -273,27 +278,29 @@ export function EntryDialog({
             </Select>
           )}
         </Field>
-        <Field
-          label="Categoria"
-          required
-          error={errors.category}
-          hint={
-            categories.data?.length === 0
-              ? 'Nenhuma categoria ativa deste tipo. O gestor pode cadastrá-las.'
-              : undefined
-          }
-        >
-          {(p) => (
-            <Select {...p} value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-              <option value="">Selecione…</option>
-              {(categories.data ?? []).map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
+        {categoryKind && (
+          <Field
+            label="Categoria"
+            required
+            error={errors.category}
+            hint={
+              categories.data?.length === 0
+                ? 'Nenhuma categoria ativa deste tipo. O gestor pode cadastrá-las.'
+                : undefined
+            }
+          >
+            {(p) => (
+              <Select {...p} value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+                <option value="">Selecione…</option>
+                {(categories.data ?? []).map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+        )}
         <Field label="Data" required error={errors.effectiveOn}>
           {(p) => (
             <Input

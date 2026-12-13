@@ -10,7 +10,8 @@ const env = readLocalEnv();
 const managerEmail = () => process.env.E2E_MANAGER_EMAIL ?? '';
 const managerPassword = () => process.env.E2E_MANAGER_PASSWORD ?? '';
 const suffix = Date.now().toString(36);
-const category = `Doações PWA ${suffix}`;
+// B-34: a doação em dinheiro não tem categoria; a linha do relatório é identificada por uma despesa.
+const category = `Despesas PWA ${suffix}`;
 
 test.describe.configure({ mode: 'serial' });
 
@@ -70,15 +71,15 @@ async function expectOnlyStatic(page: Page) {
 
 test.beforeAll(async () => {
   const { client } = await signedInClient(env, managerEmail(), managerPassword());
-  const created = await client.rpc('finance_category_create', { p_kind: 'donation', p_name: category });
+  const created = await client.rpc('finance_category_create', { p_kind: 'expense', p_name: category });
   if (created.error) throw created.error;
   const today = localSql(`select app_private.institution_today()::text;`);
   const entry = await client.rpc('finance_entry_create', {
     p_payload: {
-      kind: 'monetary_donation',
+      kind: 'expense',
       category_id: created.data as string,
       effective_on: today,
-      description: `Doação PWA ${suffix} (fictícia)`,
+      description: `Despesa PWA ${suffix} (fictícia)`,
       amount: '250.00',
       method: 'pix',
     },
@@ -146,7 +147,7 @@ test('sem conexão: aviso aparece, relatório carregado continua legível e expo
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Exportar CSV' }).click();
   const csv = await readFile((await (await download).path())!, 'utf8');
-  expect(csv).toContain(`Entrada;${category};1;250,00;0,00;250,00`);
+  expect(csv).toContain(`Saída;${category};1;250,00;0,00;250,00`);
 
   await context.setOffline(false);
   await expect(notice).toHaveCount(0);

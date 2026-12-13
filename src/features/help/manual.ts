@@ -509,7 +509,10 @@ export const MANUAL: Section[] = [
         steps: [
           s('Na tela "Financeiro", toque em "Novo lançamento", no canto superior direito.', 'fin-novo'),
           s('Em "Tipo", escolha doação em dinheiro, despesa ou doação material.', 'fin-tipo'),
-          s('Em "Categoria", escolha a categoria do lançamento.', 'fin-categoria'),
+          s(
+            'Despesa ou doação material: em "Categoria", escolha a categoria. A doação em dinheiro não tem categoria.',
+            'fin-categoria',
+          ),
           s('Em "Data", informe o dia do lançamento (não pode ser futura).', 'fin-data'),
           s('Em "Descrição", diga do que se trata (por exemplo, "Ração do mês").', 'fin-descricao'),
           s(
@@ -566,7 +569,7 @@ export const MANUAL: Section[] = [
         roles: ['manager'],
         steps: [
           s('Toque na aba "Categorias".', 'cat-aba'),
-          s('Para criar uma, escolha o tipo em "Tipo da categoria".', 'cat-tipo'),
+          s('Para criar uma, escolha em "Tipo da categoria" se ela é de doação material ou de despesa.', 'cat-tipo'),
           s('Digite o nome em "Nova categoria".', 'cat-nome'),
           s('Toque em "Adicionar".', 'cat-adicionar'),
           s('Para renomear ou desativar uma categoria, toque em "Editar" ao lado dela.', 'cat-editar'),

@@ -1404,4 +1404,29 @@ Proposta mostrada ao responsável com capturas de 42 telas da gestora no isolado
 - Barra de salvar das Configurações e logotipo em grade fixa; botões do cadastro de animal empilhados no celular; cabeçalho dos relatórios com "Exportar CSV" em coluna própria.
 - `docs/06` §2 registra o padrão.
 
-**Inventário depois:** mesmo detector, mesmas 42 telas da gestora e 12 do voluntário, no celular: zero ocorrências e nenhuma rolagem lateral (a única restante, os botões do cadastro de animal, foi corrigida e conferida em seguida).
+**Inventário depois:** mesmo detector no celular (390 px). Primeira passada: 42 telas da gestora e 12 do voluntário, com uma ocorrência (botões do cadastro de animal), corrigida. Passada final, depois das correções da revisão: 35 telas da gestora (sem a ficha pesada do T12, porque o E2E reinicia o banco isolado e a semente de volume não foi refeita) e 12 do voluntário, com zero ocorrências e nenhuma rolagem lateral. Os selos da lista de animais podem ir para a linha de baixo em tela mais estreita que 390 px (decisão do ciclo 2 da revisão: melhor quebrar que esconder).
+
+**Testes executados no isolado:**
+- Unidade: 55 arquivos, 447 aprovados (componentes novos, ações do pedido, filtros da lista de animais, paginação, máscara de moeda e atalho do portal).
+- E2E: 56 aprovados na rodada completa; depois da correção do ciclo 2, o arquivo do Financeiro de novo (10 aprovados).
+- Tipos, lint (só os 4 avisos antigos) e build aprovados; formatação conferida no conteúdo commitado.
+- Banco e integração não rodados: nada no servidor mudou.
+- A demonstração ficou intacta (9 animais, 3 contas, 16 objetos, 9 lançamentos).
+
+**Não verificado:**
+- Conferência no aparelho do responsável: depende de publicar no piloto, com autorização.
+- Largura de 320 px não passou pelo detector; só 390 e 1280 px.
+- Leitor de tela real não foi usado; nomes acessíveis conferidos em teste de unidade e pelo axe do E2E.
+- O campo de arquivo mostra o texto do navegador; nas capturas em inglês aparecia "Choose File", e em navegador em português aparece em português.
+
+**Revisão do Codex (adversarial-review), 3 de 3 ciclos:**
+
+| Ciclo | Apontamento | Tratamento |
+|---|---|---|
+| 1 | (alto) A máscara cortava casas decimais e dígitos além do limite e podia gravar outro valor sem aviso | Pertinente. Nada é descartado; o valor fica inválido e a validação recusa com mensagem |
+| 1 | (E2E, achado nos testes) Botão de iniciais com nome acessível diferente do texto visível (axe) e painel fechado duplicando o papel na página | Corrigido: nome pelo conteúdo e painel só existe aberto (o menu "Mais" também) |
+| 2 | (alto) Valor colado com ponto e casas a mais ("12.3456") virava outro valor válido | Pertinente. Texto colado inválido fica como veio, para a validação recusar |
+| 2 | (médio) Selos da lista de animais podiam ficar cortados em tela estreita | Pertinente. Os selos passam para a linha de baixo em vez de sumir |
+| 3 | Nenhum | Aprovado, sem apontamentos materiais |
+
+Nenhum apontamento descartado nem pendente.

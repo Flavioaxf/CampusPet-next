@@ -53,7 +53,7 @@ test('gestor convida voluntário, que ativa o acesso com perfil restrito', async
   await dialog.getByRole('button', { name: 'Enviar convite' }).click();
   await expect(managerPage.getByText('Convite enviado.')).toBeVisible();
   await expect(
-    managerPage.getByRole('listitem').filter({ hasText: volunteerEmail }).getByText('Convite pendente'),
+    managerPage.getByRole('listitem').filter({ hasText: volunteerEmail }).getByText('Pendente', { exact: true }),
   ).toBeVisible();
 
   const link = await latestAuthLink(env, volunteerEmail, 'invite');

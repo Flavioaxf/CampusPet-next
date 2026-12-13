@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { buttonVariants } from '@/components/ui/button';
 import { Alert, Card } from '@/components/ui/feedback';
 import { formatDate, institutionToday } from '@/features/animals/labels';
+import { usePortalConfig } from '@/features/portal/api';
 import { useProfile } from '@/features/auth/profile';
 import { useSummary } from '@/features/finance/api';
 import { toAppError } from '@/lib/errors';
@@ -56,6 +57,8 @@ export function DashboardPage() {
   const current = monthPeriod(currentMonth, today);
   const now = useDashboardOverview(current.from, current.to);
   const chosenMonth = useDashboardOverview(period.from, period.to);
+  const portal = usePortalConfig();
+  const portalOn = portal.data?.portal_enabled === true;
 
   return (
     <div className="space-y-4 lg:space-y-5">
@@ -64,24 +67,31 @@ export function DashboardPage() {
           <p className="text-sm text-slate-600">{longDate(today)}</p>
           <h1 className="text-2xl font-semibold tracking-tight">Visão geral</h1>
         </div>
-        {/* No celular, só os ícones (o nome continua acessível); a partir de sm, ícone e texto. */}
+        {/* B-42: no celular, ícone com rótulo curto ("Novo", "Portal"); a partir de sm, o texto inteiro.
+            B-35: "Ver o portal" só aparece com o portal ligado. */}
         <div className="flex shrink-0 gap-2">
           <Link
             to="/app/animais/novo"
             title="Cadastrar animal"
-            className={cn(buttonVariants({ variant: 'outline' }), 'size-11 px-0 sm:size-auto sm:px-4 md:min-h-9')}
+            className={cn(buttonVariants({ variant: 'outline' }), 'px-3 sm:px-4 md:min-h-9')}
           >
             <Plus className="size-5 sm:size-4" aria-hidden="true" />
-            <span className="sr-only sm:not-sr-only">Cadastrar animal</span>
+            <span className="sm:hidden">
+              Novo<span className="sr-only"> animal</span>
+            </span>
+            <span className="hidden sm:inline">Cadastrar animal</span>
           </Link>
-          <Link
-            to="/"
-            title="Ver o portal"
-            className={cn(buttonVariants({ variant: 'ghost' }), 'size-11 px-0 sm:size-auto sm:px-4 md:min-h-9')}
-          >
-            <Globe className="size-5 sm:size-4" aria-hidden="true" />
-            <span className="sr-only sm:not-sr-only">Ver o portal</span>
-          </Link>
+          {portalOn && (
+            <Link
+              to="/"
+              title="Ver o portal"
+              className={cn(buttonVariants({ variant: 'ghost' }), 'px-3 sm:px-4 md:min-h-9')}
+            >
+              <Globe className="size-5 sm:size-4" aria-hidden="true" />
+              <span className="sm:hidden">Portal</span>
+              <span className="hidden sm:inline">Ver o portal</span>
+            </Link>
+          )}
         </div>
       </header>
 

@@ -86,7 +86,8 @@ export function PhotosTab({
             <li key={photo.id} className="space-y-1">
               <PrivatePhoto photoId={photo.id} alt={`Foto enviada por ${photo.author_name}`} />
               <p className="text-xs text-slate-600">
-                {photo.author_name} · {formatDateTime(photo.created_at)}
+                <span className="block truncate">{photo.author_name}</span>
+                <span className="block">{formatDateTime(photo.created_at)}</span>
               </p>
               {canRetire && (
                 <Button

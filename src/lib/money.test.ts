@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatBRL, parseMoneyInput, parseQuantityInput } from './money';
+import { formatBRL, formatMoneyInput, maskMoneyTyping, parseMoneyInput, parseQuantityInput } from './money';
 
 describe('parseMoneyInput', () => {
   it('converte formatos pt-BR para texto canônico exato', () => {
@@ -41,5 +41,43 @@ describe('parseQuantityInput', () => {
     expect(parseQuantityInput('10')).toBe('10');
     expect(parseQuantityInput('0')).toBeNull();
     expect(parseQuantityInput('1,2345')).toBeNull();
+  });
+});
+
+describe('maskMoneyTyping (B-35)', () => {
+  it('agrupa o milhar e prefixa R$ a cada dígito', () => {
+    expect(maskMoneyTyping('1')).toBe('R$ 1');
+    expect(maskMoneyTyping('R$ 12')).toBe('R$ 12');
+    expect(maskMoneyTyping('R$ 1.2345')).toBe('R$ 12.345');
+    expect(maskMoneyTyping('R$ 12.345,')).toBe('R$ 12.345,');
+    expect(maskMoneyTyping('R$ 12.345,678')).toBe('R$ 12.345,67');
+  });
+
+  it('apagar um dígito refaz o agrupamento sem virar decimal', () => {
+    expect(maskMoneyTyping('R$ 1.23')).toBe('R$ 123');
+    expect(maskMoneyTyping('R$ ')).toBe('');
+    expect(maskMoneyTyping('')).toBe('');
+  });
+
+  it('ponto digitado no fim vira vírgula decimal', () => {
+    expect(maskMoneyTyping('R$ 12.')).toBe('R$ 12,');
+    expect(maskMoneyTyping('R$ 1.234.')).toBe('R$ 1.234,');
+  });
+
+  it('valor colado de uma vez é lido inteiro', () => {
+    expect(maskMoneyTyping('150,00')).toBe('R$ 150,00');
+    expect(maskMoneyTyping('1234.5')).toBe('R$ 1.234,50');
+    expect(maskMoneyTyping('1.234,56')).toBe('R$ 1.234,56');
+  });
+
+  it('o texto mascarado continua válido para gravação', () => {
+    expect(parseMoneyInput('R$ 12.345,6')).toBe('12345.60');
+    expect(parseMoneyInput(maskMoneyTyping('R$ 0,05'))).toBe('0.05');
+  });
+
+  it('ao sair do campo completa os centavos', () => {
+    expect(formatMoneyInput('R$ 1.234,5')).toBe('R$ 1.234,50');
+    expect(formatMoneyInput('R$ 7')).toBe('R$ 7,00');
+    expect(formatMoneyInput('abc')).toBe('abc');
   });
 });

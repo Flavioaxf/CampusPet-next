@@ -172,7 +172,8 @@ export function AnimalForm({ defaultValues, submitLabel, showReason, secondaryLa
         )}
       </fieldset>
 
-      <div className="flex flex-wrap gap-3">
+      {/* B-42: no celular, um botão por linha na largura toda; a partir de sm, lado a lado. */}
+      <div className="grid gap-3 sm:flex sm:flex-wrap">
         <Button type="submit" disabled={form.formState.isSubmitting}>
           {submitLabel}
         </Button>

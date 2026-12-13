@@ -288,9 +288,9 @@ function Result({
   const hasRows = table.rows.length > 0;
   return (
     <section aria-labelledby="report-result-title" className="space-y-3">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 id="report-result-title" className="text-lg font-semibold">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+        <div className="min-w-0">
+          <h2 id="report-result-title" className="text-lg font-semibold break-words">
             {title}
           </h2>
           {summary && <div className="text-sm text-slate-700">{summary}</div>}

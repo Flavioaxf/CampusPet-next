@@ -5,7 +5,7 @@ import { Alert } from '@/components/ui/feedback';
 import { Field, Input, Select, Textarea } from '@/components/ui/form';
 import { institutionToday } from '@/features/animals/labels';
 import { toAppError } from '@/lib/errors';
-import { parseMoneyInput, parseQuantityInput } from '@/lib/money';
+import { formatMoneyInput, maskMoneyTyping, parseMoneyInput, parseQuantityInput } from '@/lib/money';
 import { AnimalLinkField, type LinkedAnimal } from './AnimalLinkField';
 import { originSession, uploadAttachment, useCategories, useCreateEntry } from './api';
 import {
@@ -318,9 +318,10 @@ export function EntryDialog({
                   {...p}
                   inputMode="decimal"
                   autoComplete="off"
-                  placeholder="0,00"
+                  placeholder="R$ 0,00"
                   value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
+                  onChange={(e) => setAmount(maskMoneyTyping(e.target.value))}
+                  onBlur={() => setAmount((v) => formatMoneyInput(v))}
                 />
               )}
             </Field>
@@ -363,7 +364,15 @@ export function EntryDialog({
               hint="Informativo: doações materiais não entram no saldo."
             >
               {(p) => (
-                <Input {...p} inputMode="decimal" value={estimated} onChange={(e) => setEstimated(e.target.value)} />
+                <Input
+                  {...p}
+                  inputMode="decimal"
+                  autoComplete="off"
+                  placeholder="R$ 0,00"
+                  value={estimated}
+                  onChange={(e) => setEstimated(maskMoneyTyping(e.target.value))}
+                  onBlur={() => setEstimated((v) => formatMoneyInput(v))}
+                />
               )}
             </Field>
           </>

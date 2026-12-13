@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ClipboardCheck,
   Download,
@@ -52,7 +52,11 @@ function Brand({ className, truncate = false }: { className?: string; truncate?:
       ) : (
         <ProductLogo className="aspect-[1055/927] h-6" />
       )}
-      <span className={cn(truncate && 'min-w-0 truncate')} title={truncate ? (data?.name ?? PRODUCT_NAME) : undefined}>
+      {/* B-42: no celular o nome ocupa até duas linhas antes de ser cortado. */}
+      <span
+        className={cn(truncate && 'min-w-0 line-clamp-2 text-sm leading-tight break-words')}
+        title={truncate ? (data?.name ?? PRODUCT_NAME) : undefined}
+      >
         {data?.name ?? PRODUCT_NAME}
       </span>
     </span>
@@ -156,16 +160,19 @@ export function AppLayout() {
             </Button>
             <Brand truncate />
           </div>
-          <div className="ml-auto flex max-w-[50%] min-w-0 shrink-0 items-center gap-2 sm:max-w-none sm:gap-3">
+          {/* B-42: no celular, o usuário vira um botão com as iniciais (nome, papel e Sair ficam no
+              painel que ele abre), e o nome da instituição ganha o espaço da barra. */}
+          {profile && <UserMenu name={profile.displayName} role={ROLE_LABEL[profile.role]} onSignOut={signOut} />}
+          <div className="ml-auto hidden min-w-0 shrink-0 items-center gap-3 md:flex">
             {profile && (
               <p className="min-w-0 text-right text-sm leading-tight">
                 <span className="block truncate font-medium">{profile.displayName}</span>
                 <span className="block truncate text-slate-600">{ROLE_LABEL[profile.role]}</span>
               </p>
             )}
-            <Button variant="outline" className="shrink-0 max-sm:size-11 max-sm:px-0" onClick={() => void signOut()}>
+            <Button variant="outline" className="shrink-0" onClick={() => void signOut()}>
               <LogOut className="size-4" aria-hidden="true" />
-              <span className="max-sm:sr-only">Sair</span>
+              Sair
             </Button>
           </div>
         </header>
@@ -194,6 +201,67 @@ export function AppLayout() {
             <Spinner />
           )}
         </main>
+      </div>
+    </div>
+  );
+}
+
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const first = parts[0]?.[0] ?? '';
+  const last = parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? '') : '';
+  return (first + last).toUpperCase() || '?';
+}
+
+/** Conta do usuário no celular: botão com as iniciais que mostra nome, papel e Sair. */
+function UserMenu({ name, role, onSignOut }: { name: string; role: string; onSignOut: () => Promise<void> }) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+        toggle.current?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  return (
+    <div ref={root} className="relative shrink-0 md:hidden">
+      <button
+        ref={toggle}
+        type="button"
+        aria-expanded={open}
+        aria-controls="conta-usuario"
+        aria-label={`Conta: ${name}, ${role}`}
+        onClick={() => setOpen((v) => !v)}
+        className="flex size-11 items-center justify-center rounded-full border border-slate-400 bg-white text-sm font-semibold text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+      >
+        <span aria-hidden="true">{initials(name)}</span>
+      </button>
+      <div
+        id="conta-usuario"
+        hidden={!open}
+        className="absolute right-0 z-30 mt-2 w-64 rounded-lg border border-slate-200 bg-white p-4 shadow-lg"
+      >
+        <p className="font-medium break-words">{name}</p>
+        <p className="text-sm text-slate-600">{role}</p>
+        <Button variant="outline" className="mt-3 w-full" onClick={() => void onSignOut()}>
+          <LogOut className="size-4" aria-hidden="true" />
+          Sair
+        </Button>
       </div>
     </div>
   );

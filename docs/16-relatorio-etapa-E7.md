@@ -1378,3 +1378,30 @@ O responsável decidiu fazer também a medição em volume no aparelho (D2 revis
 - cartões que mudam de forma conforme o texto (Financeiro e Auditoria); registrado como B-42, de prioridade alta, para depois da medição.
 
 **Decisão do responsável (12/12/2026):** perguntado se refaria as medições que faltaram, decidiu manter como está, porque repetir não mudaria a conclusão, e marcar o T12 como coberto por verificação manual registrada, com os desvios acima. Matriz: 11 critérios cobertos (T01–T09, T11 e T12) e 2 parciais (T10 e T13).
+
+## P15.17 Revisão visual: posição fixa e lugar previsível das ações, B-42 com B-35 e B-04 (12/12/2026)
+
+Proposta mostrada ao responsável com capturas de 42 telas da gestora no isolado, com dados fictícios, no celular (390 px) e no computador (1280 px). O responsável aprovou tudo em 12/12/2026, inclusive as quatro decisões de lugar e de uso. Só apresentação: nenhuma regra, migração, função do servidor ou permissão mudou.
+
+**Inventário antes:** o detector automático (linha flexível que quebrou e texto com " · " em mais de uma linha) marcou 17 padrões no celular. No computador as telas já ficavam alinhadas.
+
+**O que foi feito:**
+- Componentes compartilhados (`src/components/ui/`):
+  - `PageHeader`: título e ação principal na mesma linha; a descrição vem abaixo;
+  - `ItemHeader`: título à esquerda; valor, selo ou ação curta numa coluna própria à direita;
+  - `DetailList`: rótulo e valor em colunas de largura fixa;
+  - `ActionRow`: ações do cartão à direita;
+  - `Pager`: Primeira, Anterior, escolha da página, Próxima e Última; no celular os botões mostram o símbolo e o nome acessível continua sendo a palavra;
+  - `ScrollTabs`: abas numa linha que desliza, com a aba ativa trazida à vista e teclado (setas, Home e End);
+  - `MoreActions`: botão "Mais" que mostra ações secundárias, fecha com Esc ou toque fora.
+- Cartões com posição fixa: Financeiro (valor na coluna da direita, com o tipo abaixo), Auditoria (rótulo e valor em vez de " · "), Pendências, Adoções (pedidos e adoções efetivadas), Equipe, Categorias, Saúde (campos de cada tipo de evento), Histórico, Publicação, Fotos e lista de animais (selos curtos, "Estável" com "Saúde:" no nome acessível).
+- Decisões aprovadas:
+  1. Pedidos de interesse: ação principal destacada, "Rejeitar pedido" ao lado e as demais no menu "Mais".
+  2. Abas da ficha, do Financeiro e das Adoções: uma linha deslizável no celular.
+  3. Barra do topo no celular: conta do usuário num botão com as iniciais (nome, papel e Sair); o nome da instituição usa até duas linhas.
+  4. Lugar das ações: "Novo lançamento" e "Cadastrar animal" fixos ao lado do título; "Editar dados" no topo da ficha e "Arquivar registro" no fim da aba Dados, em cor de alerta (arquivado, o topo mostra "Restaurar do arquivo" para o gestor); filtros de Animais e Auditoria aplicam ao escolher, sem "Filtrar", e a busca por nome aplica ao parar de digitar (Enter aplica na hora); "Limpar filtros" nessas listas; paginação completa em Animais, Auditoria, Pendências, Adoções e Financeiro; atalhos da Visão geral com rótulo curto no celular ("Novo", "Portal").
+- B-35: botão "Adicionar" das Categorias alinhado ao campo mesmo com mensagem de erro; "Editar" curto, com o nome completo no nome acessível; máscara de moeda nos campos de valor ("R$ 1.234,56"), com centavos completados ao sair do campo e o mesmo texto decimal exato na gravação; "Ver o portal" só com o portal ligado; texto em cada grupo de Categorias dizendo a quais lançamentos se aplica, conforme a regra atual (a mudança continua na B-34).
+- Barra de salvar das Configurações e logotipo em grade fixa; botões do cadastro de animal empilhados no celular; cabeçalho dos relatórios com "Exportar CSV" em coluna própria.
+- `docs/06` §2 registra o padrão.
+
+**Inventário depois:** mesmo detector, mesmas 42 telas da gestora e 12 do voluntário, no celular: zero ocorrências e nenhuma rolagem lateral (a única restante, os botões do cadastro de animal, foi corrigida e conferida em seguida).

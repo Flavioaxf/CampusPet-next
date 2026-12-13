@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Alert, Badge, Card, Spinner } from '@/components/ui/feedback';
 import { Field, Input, Select } from '@/components/ui/form';
+import { ActionRow, DetailList, ItemHeader, PageHeader } from '@/components/ui/layout';
+import { ScrollTabs } from '@/components/ui/tabs';
 import { formatDate, formatDateTime, institutionToday } from '@/features/animals/labels';
 import { useClampPage, useIntentKey } from '@/features/approvals/api';
 import { Pager } from '@/features/approvals/ApprovalsPage';
@@ -50,44 +52,27 @@ export function FinancePage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Financeiro</h1>
-          <p className="text-sm text-slate-600">
-            {isManager
-              ? 'Doações e despesas confirmadas. Pendências e doações materiais não entram no saldo.'
-              : 'Lançamentos que você registrou e foram confirmados. Propostas aguardando decisão ficam em Pendências.'}
-          </p>
-        </div>
-        <Button onClick={() => setCreating(true)}>Novo lançamento</Button>
-      </div>
+      <PageHeader
+        title="Financeiro"
+        description={
+          isManager
+            ? 'Doações e despesas confirmadas. Pendências e doações materiais não entram no saldo.'
+            : 'Lançamentos que você registrou e foram confirmados. Propostas aguardando decisão ficam em Pendências.'
+        }
+        actions={<Button onClick={() => setCreating(true)}>Novo lançamento</Button>}
+      />
 
       {feedback && <Alert tone={feedback.tone}>{feedback.text}</Alert>}
 
       {tabs.length > 1 && (
-        <div
-          role="tablist"
-          aria-label="Seções do financeiro"
-          className="flex flex-wrap gap-1 border-b border-slate-200"
-        >
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              id={`fin-tab-${t.id}`}
-              aria-selected={tab === t.id}
-              aria-controls={`fin-panel-${t.id}`}
-              onClick={() => setTab(t.id)}
-              className={cn(
-                'min-h-11 rounded-t-md px-4 text-sm font-medium',
-                tab === t.id ? 'border-b-2 border-brand-700 text-brand-800' : 'text-slate-600 hover:bg-slate-100',
-              )}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+        <ScrollTabs
+          label="Seções do financeiro"
+          idPrefix="fin-tab"
+          panelPrefix="fin-panel"
+          tabs={tabs}
+          active={tab}
+          onChange={setTab}
+        />
       )}
 
       <div role={tabs.length > 1 ? 'tabpanel' : undefined} id={`fin-panel-${tab}`} aria-labelledby={`fin-tab-${tab}`}>
@@ -295,80 +280,54 @@ function EntryCard({
       ? [row.material_quantity, row.material_unit].filter(Boolean).join(' ') || 'Doação material'
       : formatBRL(row.amount);
   return (
-    <Card className="space-y-2 p-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="space-y-1">
-          <p className="font-medium">
-            {ENTRY_KIND_LABEL[kind]} · {row.category_name}
-          </p>
-          <p className="text-sm text-slate-700">{row.description}</p>
-        </div>
-        <div className="text-right">
-          <p
-            className={cn(
-              'text-lg font-semibold tabular-nums',
-              reversed && 'text-slate-500 line-through',
-              !reversed && kind === 'expense' && 'text-red-800',
-              !reversed && kind === 'monetary_donation' && 'text-emerald-800',
-            )}
-          >
-            {kind === 'expense' ? '− ' : ''}
-            {value}
-          </p>
-          {reversed && <Badge tone="danger">Estornado</Badge>}
-        </div>
-      </div>
-      <dl className="grid gap-x-4 gap-y-1 text-sm text-slate-600 sm:grid-cols-2">
-        <div>
-          <dt className="inline">Data: </dt>
-          <dd className="inline">{formatDate(row.effective_on)}</dd>
-        </div>
-        {row.method && (
-          <div>
-            <dt className="inline">Forma: </dt>
-            <dd className="inline">{METHOD_LABEL[row.method] ?? row.method}</dd>
-          </div>
-        )}
-        {kind === 'material_donation' && row.estimated_value && (
-          <div>
-            <dt className="inline">Valor estimado (fora do saldo): </dt>
-            <dd className="inline">{formatBRL(row.estimated_value)}</dd>
-          </div>
-        )}
-        {row.animal_id && (
-          <div>
-            <dt className="inline">Animal: </dt>
-            <dd className="inline">
+    <Card className="space-y-3 p-4">
+      <ItemHeader
+        title={row.category_name}
+        subtitle={row.description}
+        aside={
+          <>
+            <p
+              className={cn(
+                'text-lg leading-tight font-semibold whitespace-nowrap tabular-nums',
+                reversed && 'text-slate-500 line-through',
+                !reversed && kind === 'expense' && 'text-red-800',
+                !reversed && kind === 'monetary_donation' && 'text-emerald-800',
+              )}
+            >
+              {kind === 'expense' ? '− ' : ''}
+              {value}
+            </p>
+            <span className="text-xs text-slate-600">{ENTRY_KIND_LABEL[kind]}</span>
+            {reversed && <Badge tone="danger">Estornado</Badge>}
+          </>
+        }
+      />
+      <DetailList
+        items={[
+          { label: 'Data', value: formatDate(row.effective_on) },
+          row.method && { label: 'Forma', value: METHOD_LABEL[row.method] ?? row.method },
+          kind === 'material_donation' &&
+            row.estimated_value && {
+              label: 'Valor estimado',
+              value: `${formatBRL(row.estimated_value)} (fora do saldo)`,
+            },
+          row.animal_id && {
+            label: 'Animal',
+            value: (
               <Link to={`/app/animais/${row.animal_id}`} className="text-brand-700 underline underline-offset-4">
                 {row.animal_name}
               </Link>
-            </dd>
-          </div>
-        )}
-        {row.donor_name && (
-          <div>
-            <dt className="inline">Doador: </dt>
-            <dd className="inline">{row.donor_name}</dd>
-          </div>
-        )}
-        <div className="sm:col-span-2">
-          <dt className="inline">Registro: </dt>
-          <dd className="inline">
-            {row.from_approval
-              ? `Registrado por ${row.created_by_name}, confirmado por ${row.confirmed_by_name} em ${formatDateTime(row.confirmed_at)}`
-              : `Confirmado por ${row.confirmed_by_name} em ${formatDateTime(row.confirmed_at)}`}
-          </dd>
-        </div>
-        {reversed && (
-          <div className="sm:col-span-2">
-            <dt className="inline">Estorno: </dt>
-            <dd className="inline">
-              {formatDate(row.reversed_on)} por {row.reversed_by_name} — {row.reversal_reason}
-            </dd>
-          </div>
-        )}
-      </dl>
-      <div className="flex flex-wrap justify-end gap-2">
+            ),
+          },
+          row.donor_name && { label: 'Doador', value: row.donor_name },
+          row.from_approval && { label: 'Registrado por', value: row.created_by_name },
+          { label: 'Confirmado por', value: row.confirmed_by_name },
+          { label: 'Confirmado em', value: formatDateTime(row.confirmed_at) },
+          reversed && { label: 'Estornado em', value: `${formatDate(row.reversed_on)} por ${row.reversed_by_name}` },
+          reversed && { label: 'Motivo do estorno', value: row.reversal_reason },
+        ]}
+      />
+      <ActionRow>
         {row.attachment_count > 0 && (
           <Button variant="outline" size="sm" disabled={stale} onClick={onAttachments}>
             Comprovantes ({row.attachment_count})
@@ -379,7 +338,7 @@ function EntryCard({
             Estornar
           </Button>
         )}
-      </div>
+      </ActionRow>
     </Card>
   );
 }
@@ -584,6 +543,13 @@ function Metric({ label, value, hint }: { label: string; value: string; hint?: s
 
 // ---- Categorias ---------------------------------------------------------------------------------
 
+// B-35 (5): a quais lançamentos cada grupo se aplica, conforme a regra atual (RF-10). A B-34 discute
+// mudar essa regra; até a decisão, o texto descreve o que o sistema faz hoje.
+const CATEGORY_KIND_HINT: Record<CategoryKind, string> = {
+  donation: 'Usadas nas doações em dinheiro e nas doações materiais.',
+  expense: 'Usadas nas despesas.',
+};
+
 function CategoriesSection({ onFeedback }: { onFeedback: (f: Feedback) => void }) {
   const list = useCategories(undefined, true);
   const create = useCreateCategory();
@@ -596,7 +562,7 @@ function CategoriesSection({ onFeedback }: { onFeedback: (f: Feedback) => void }
     <div className="space-y-4">
       <Card>
         <form
-          className="grid gap-4 sm:grid-cols-[1fr_2fr_auto] sm:items-end"
+          className="grid gap-4 sm:grid-cols-[1fr_2fr_auto] sm:items-start"
           noValidate
           onSubmit={(event) => {
             event.preventDefault();
@@ -631,9 +597,13 @@ function CategoriesSection({ onFeedback }: { onFeedback: (f: Feedback) => void }
           <Field label="Nova categoria" error={error ?? undefined}>
             {(p) => <Input {...p} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />}
           </Field>
-          <Button type="submit" disabled={create.isPending}>
-            Adicionar
-          </Button>
+          {/* B-35: o botão fica na altura do campo (abaixo do espaço do rótulo) e não sobe quando aparece
+              uma mensagem de erro sob o campo ao lado. */}
+          <div className="sm:pt-6">
+            <Button type="submit" className="w-full sm:w-auto" disabled={create.isPending}>
+              Adicionar
+            </Button>
+          </div>
         </form>
       </Card>
       {list.isPending ? (
@@ -644,18 +614,18 @@ function CategoriesSection({ onFeedback }: { onFeedback: (f: Feedback) => void }
         (['donation', 'expense'] as const).map((k) => (
           <section key={k} className="space-y-2" aria-label={`Categorias de ${CATEGORY_KIND_LABEL[k].toLowerCase()}`}>
             <h2 className="font-semibold">{CATEGORY_KIND_LABEL[k]}</h2>
+            <p className="text-sm text-slate-600">{CATEGORY_KIND_HINT[k]}</p>
             <ul className="space-y-2">
               {list.data
                 .filter((c) => c.kind === k)
                 .map((c) => (
                   <li key={c.id}>
-                    <Card className="flex flex-wrap items-center justify-between gap-2 p-3">
-                      <span className="flex items-center gap-2">
-                        {c.name}
-                        {!c.active && <Badge>Inativa</Badge>}
-                      </span>
-                      <Button variant="outline" size="sm" onClick={() => setEditing(c)}>
-                        Editar {c.name}
+                    <Card className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 p-3">
+                      <span className="min-w-0 break-words">{c.name}</span>
+                      {c.active ? <span /> : <Badge>Inativa</Badge>}
+                      {/* B-35: só "Editar" visível; o nome acessível começa pelo texto visível. */}
+                      <Button variant="outline" size="sm" aria-label={`Editar ${c.name}`} onClick={() => setEditing(c)}>
+                        Editar
                       </Button>
                     </Card>
                   </li>

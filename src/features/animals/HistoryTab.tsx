@@ -1,4 +1,5 @@
 import { Alert, Card, Spinner } from '@/components/ui/feedback';
+import { DetailList } from '@/components/ui/layout';
 import { toAppError } from '@/lib/errors';
 import { useAnimalHistory } from './api';
 import {
@@ -30,18 +31,17 @@ export function HistoryTab({ animalId }: { animalId: string }) {
         const after = describe(h.after_state as Record<string, unknown>);
         return (
           <li key={h.id}>
-            <Card className="space-y-1 p-4">
+            <Card className="space-y-2 p-4">
               <p className="font-medium">{HISTORY_EVENT_LABEL[h.event_type] ?? h.event_type}</p>
-              {before && after && (
-                <p className="text-sm">
-                  {before} → {after}
-                </p>
-              )}
-              {h.reason && <p className="text-sm">Motivo: {h.reason}</p>}
-              <p className="text-xs text-slate-600">
-                Efetivado em {formatDate(h.effective_on)} por {h.author_name} · registrado em{' '}
-                {formatDateTime(h.created_at)}
-              </p>
+              <DetailList
+                items={[
+                  before && after && { label: 'Mudança', value: `${before} → ${after}` },
+                  h.reason && { label: 'Motivo', value: h.reason },
+                  { label: 'Efetivado em', value: formatDate(h.effective_on) },
+                  { label: 'Por', value: h.author_name },
+                  { label: 'Registrado em', value: formatDateTime(h.created_at) },
+                ]}
+              />
             </Card>
           </li>
         );

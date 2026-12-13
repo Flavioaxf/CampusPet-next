@@ -76,7 +76,10 @@ test('voluntário propõe despesa com comprovante; valor validado no cliente', a
   const dialog = page.getByRole('dialog', { name: 'Novo lançamento' });
   await dialog.getByLabel('Categoria').selectOption({ label: categories.expense });
   await dialog.getByLabel('Descrição').fill('Consulta veterinária (fictícia)');
+  // B-35: a máscara de moeda não deixa digitar a terceira casa decimal; valor zero continua recusado.
   await dialog.getByLabel('Valor (R$)').fill('12,345');
+  await expect(dialog.getByLabel('Valor (R$)')).toHaveValue('R$ 12,34');
+  await dialog.getByLabel('Valor (R$)').fill('0,00');
   await dialog.getByLabel('Forma de pagamento').selectOption('pix');
   await dialog.getByRole('button', { name: 'Enviar para aprovação' }).click();
   await expect(
@@ -134,7 +137,7 @@ test('cancelar o seletor de arquivos mantém o formulário, os campos e os anexo
   await cancelPicker();
   await expect(dialog).toBeVisible();
   await expect(chosen.getByText('recibo-a.pdf', { exact: false })).toBeVisible();
-  await expect(dialog.getByLabel('Valor (R$)')).toHaveValue('80,00');
+  await expect(dialog.getByLabel('Valor (R$)')).toHaveValue('R$ 80,00');
 
   // 3. Escolher de novo o mesmo arquivo não duplica; outro arquivo é acrescentado.
   await files.setInputFiles(fileA);
@@ -274,7 +277,7 @@ test('escolhas sobrepostas do mesmo arquivo incluem uma cópia só', async ({ pa
 test('gestor confere comprovante, aprova, estorna e vê totais sem materiais', async ({ page }) => {
   await login(page, managerEmail(), managerPassword());
   await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Pendências' }).click();
-  const item = page.getByRole('listitem').filter({ hasText: `Enviada por ${volunteerName}` });
+  const item = page.getByRole('listitem').filter({ hasText: volunteerName });
   await item.getByRole('button', { name: 'Ver detalhes' }).click();
   const dialog = page.getByRole('dialog', { name: 'Detalhe da pendência' });
   await expect(dialog.getByText('Lançamento financeiro')).toBeVisible();
@@ -288,7 +291,8 @@ test('gestor confere comprovante, aprova, estorna e vê totais sem materiais', a
   await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Financeiro' }).click();
   const entry = page.getByRole('listitem').filter({ hasText: 'Consulta veterinária (fictícia)' });
   await expect(entry.getByText('R$ 1.234,56')).toBeVisible();
-  await expect(entry.getByText(`Registrado por ${volunteerName}, confirmado por`, { exact: false })).toBeVisible();
+  await expect(entry.getByText(volunteerName, { exact: true })).toBeVisible();
+  await expect(entry.getByText('Confirmado por', { exact: true })).toBeVisible();
 
   // Doação material: fora do saldo.
   await page.getByRole('button', { name: 'Novo lançamento' }).click();

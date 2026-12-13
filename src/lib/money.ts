@@ -58,3 +58,42 @@ export function parseQuantityInput(raw: string): string | null {
   const canonical = s.replace(/^0+(?=\d)/, '');
   return /^0(\.0+)?$/.test(canonical) ? null : canonical;
 }
+
+/**
+ * Máscara de moeda durante a digitação (B-35): mantém só dígitos e uma vírgula decimal (até duas
+ * casas), agrupa o milhar com ponto e prefixa "R$ ". Só muda a exibição: o valor gravado continua
+ * vindo de `parseMoneyInput`, em texto decimal exato.
+ *
+ * - Texto colado ou preenchido de uma vez, sem o "R$" da máscara ("1234.5", "150,00"), é lido
+ *   como valor completo.
+ * - Um ponto digitado no fim, sem vírgula antes, vira a vírgula decimal (teclados só com ponto).
+ * - Os demais pontos são os do agrupamento e são refeitos a cada digitação.
+ */
+export function maskMoneyTyping(raw: string): string {
+  const masked = /^\s*R\$/i.test(raw);
+  if (!masked && raw.trim().length > 1) {
+    const canonical = parseMoneyInput(raw);
+    if (canonical) return formatBRL(canonical);
+  }
+  let s = raw.replace(/^\s*R\$\s*/i, '').replace(/\s/g, '');
+  if (!s.includes(',') && s.endsWith('.')) s = `${s.slice(0, -1)},`;
+  const comma = s.indexOf(',');
+  const intDigits = (comma >= 0 ? s.slice(0, comma) : s).replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+  const fracDigits =
+    comma >= 0
+      ? s
+          .slice(comma + 1)
+          .replace(/\D/g, '')
+          .slice(0, 2)
+      : '';
+  const integer = intDigits.slice(0, MAX_INTEGER_DIGITS);
+  if (!integer && comma < 0) return '';
+  const grouped = (integer || '0').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return `R$ ${grouped}${comma >= 0 ? `,${fracDigits}` : ''}`;
+}
+
+/** Ao sair do campo, completa os centavos ("R$ 1.234,5" → "R$ 1.234,50"); valor inválido fica como está. */
+export function formatMoneyInput(raw: string): string {
+  const canonical = parseMoneyInput(raw);
+  return canonical ? formatBRL(canonical) : raw;
+}

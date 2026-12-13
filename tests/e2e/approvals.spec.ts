@@ -127,7 +127,7 @@ test('gestor rejeita o óbito (suspensão permanece), remove a suspensão e apro
   await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Adoções' }).click();
   await page.getByRole('tab', { name: 'Adoções efetivadas' }).click();
   const adoption = page.getByRole('listitem').filter({ hasText: animals.adoption });
-  await expect(adoption.getByText('Adotante: Adotante Fictício E2E', { exact: false })).toBeVisible();
+  await expect(adoption.getByText('Adotante Fictício E2E', { exact: true })).toBeVisible();
   await expect(adoption.getByText('Registrada por Voluntário Pendências E2E', { exact: false })).toBeVisible();
 });
 

@@ -1440,3 +1440,22 @@ Nenhum apontamento descartado nem pendente.
 Testes desses ajustes: unidade 55 arquivos, 447 aprovados; tipos e lint aprovados; E2E completo no isolado, 56 aprovados (dois textos conferidos pelo E2E foram atualizados); build aprovado.
 
 **Sem revisão do Codex:** esses ajustes vieram depois do terceiro ciclo, o limite da etapa. Entram por decisão explícita do responsável, que conferiu os três primeiros no celular e pediu o envio.
+
+## P15.18 Manual de uso dentro do sistema, B-43 (13/12/2026)
+
+Pedido do responsável na conferência da B-42 pelo celular, aprovado em 13/12/2026 com três decisões: o manual fica em "Ajuda", no menu do painel; cobre as tarefas do dia a dia e perguntas frequentes, detalhado e com imagens; e usa as cores e a logo do produto, fixas, para não precisar ser adaptado a cada instalação. Registrado como B-43 no registro de continuidade. Publicação no piloto junto com a B-42.
+
+**O que foi feito:**
+- Página `/app/ajuda` ("Manual de uso"), com item "Ajuda" no fim do menu, para gestor e voluntário. Cada perfil vê só as seções e os tópicos que usa: o voluntário não vê Relatórios, Equipe, Auditoria, Configurações, estorno, categorias nem decisão de pendências, e vê tópicos próprios (acompanhar as suas propostas, seus lançamentos).
+- 14 seções com tópicos recolhíveis, passos numerados com os nomes exatos dos botões, dicas e 24 imagens da tela no celular; 9 perguntas frequentes. Busca sem acento ("estorno" acha "Estornar"), sumário com links e link direto para cada tópico (`/app/ajuda#estornar`).
+- Cores do produto num escopo próprio (`.product-brand`), que prevalece sobre as cores configuradas pela instituição.
+- Imagens em `public/ajuda/` (WebP, cerca de 1 MB no total), carregadas só ao abrir o tópico e fora da lista de precache da PWA; a instalação do aplicativo não fica mais pesada. Ficam sob a regra geral de cache do `_headers` (`no-cache`), sem acrescentar regras ao limite do Cloudflare Pages.
+- Capturas feitas no ambiente isolado com a semente de demonstração (dados fictícios, domínio `exemplo.test`), em 390 px, com o Edge do Windows em português (o Chromium do Playwright mostrava o campo de arquivo em inglês). Cada nome de botão e comportamento citado foi conferido no código das telas.
+
+**Testes executados no isolado:**
+- Unidade: 57 arquivos, 455 aprovados (filtro por perfil, busca, tópico com passos, imagem e dica, cores do produto, identificadores únicos, imagens citadas e existentes, imagens fora do precache).
+- E2E: novo `ajuda.spec.ts` (menu, busca, imagem carregada, link direto) e a página incluída na verificação de acessibilidade em celular, computador e 320 px; 8 aprovados nesses dois arquivos.
+- Tipos e lint aprovados.
+
+**Não verificado:** leitor de tela real; conferência no aparelho do responsável (depende da publicação no piloto); as imagens precisam ser refeitas se as telas mudarem (o script de captura não está versionado).
+

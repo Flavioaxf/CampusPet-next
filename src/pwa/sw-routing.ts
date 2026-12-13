@@ -66,7 +66,8 @@ export function precacheList(files: string[]): string[] {
     ...new Set(
       files
         .map((f) => (f.startsWith('/') ? f : `/${f}`))
-        .filter((f) => !NEVER_CACHED.has(f) && !f.endsWith('.map') && !f.startsWith('/.')),
+        // Imagens do manual (B-43) carregam só quando o tópico é aberto, sem pesar na instalação.
+        .filter((f) => !NEVER_CACHED.has(f) && !f.endsWith('.map') && !f.startsWith('/.') && !f.startsWith('/ajuda/')),
     ),
   ].sort();
 }

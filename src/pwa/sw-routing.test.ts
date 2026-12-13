@@ -142,4 +142,8 @@ describe('rotas do service worker', () => {
       ]),
     ).toEqual(['/assets/index-abc.js', '/icons/icon-192.png', '/index.html']);
   });
+
+  it('lista de precache: imagens do manual de uso ficam fora (B-43)', () => {
+    expect(precacheList(['index.html', 'ajuda/login.webp', 'ajuda/financeiro.webp'])).toEqual(['/index.html']);
+  });
 });

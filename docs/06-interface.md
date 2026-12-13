@@ -42,9 +42,10 @@ flowchart TD
     B --> Z[Auditoria - gestor]
     B --> K[Configurações - gestor]
     B --> O[Sobre o aplicativo]
+    B --> M[Ajuda - manual de uso]
 ```
 
-Rotas propostas, sujeitas a framework: `/`, `/adocao`, `/adocao/:id`, `/transparencia`, `/sobre`, `/ajudar`, `/login`, `/recuperar-senha`, `/redefinir-senha`, `/convite`, `/app`, `/app/animais`, `/app/animais/:id`, `/app/adocoes`, `/app/financeiro`, `/app/pendencias`, `/app/relatorios`, `/app/equipe`, `/app/auditoria`, `/app/configuracoes`, `/app/sobre`. Portal desligado: apresentar entrada neutra de login, sem divulgar dados da organização além do autorizado. Rota pública desabilitada/animal inelegível: resposta de indisponibilidade ou 404, sem dados privados. Redirecionamentos Auth validados. Acesso direto interno exige sessão e papel.
+Rotas propostas, sujeitas a framework: `/`, `/adocao`, `/adocao/:id`, `/transparencia`, `/sobre`, `/ajudar`, `/login`, `/recuperar-senha`, `/redefinir-senha`, `/convite`, `/app`, `/app/animais`, `/app/animais/:id`, `/app/adocoes`, `/app/financeiro`, `/app/pendencias`, `/app/relatorios`, `/app/equipe`, `/app/auditoria`, `/app/configuracoes`, `/app/sobre`. Portal desligado: apresentar entrada neutra de login, sem divulgar dados da organização além do autorizado. Rota pública desabilitada/animal inelegível: resposta de indisponibilidade ou 404, sem dados privados. Redirecionamentos Auth validados. Acesso direto interno exige sessão e papel. Manual de uso (B-43): `/app/ajuda`, para os dois perfis; cada perfil vê só as partes que usa, com as cores e a logo do produto (fixas) e imagens da tela com dados fictícios em `/ajuda/`, fora do cache da PWA.
 
 ## 4. Catálogo de telas e controles
 

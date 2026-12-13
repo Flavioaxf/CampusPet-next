@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  CircleHelp,
   ClipboardCheck,
   Download,
   FileSpreadsheet,
@@ -38,6 +39,7 @@ const NAV: NavItem[] = [
   { to: '/app/equipe', label: 'Equipe', icon: Users, roles: ['manager'] },
   { to: '/app/auditoria', label: 'Auditoria', icon: ScrollText, roles: ['manager'] },
   { to: '/app/configuracoes', label: 'Configurações', icon: Settings, roles: ['manager'] },
+  { to: '/app/ajuda', label: 'Ajuda', icon: CircleHelp },
 ];
 
 /** Marca do painel: identidade autorizada da instituição, independente do portal (RN-17). */

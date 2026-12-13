@@ -46,11 +46,8 @@ export const MANUAL: Section[] = [
         id: 'entrar',
         title: 'Entrar no sistema',
         steps: [
-          s(
-            'Abra o endereço do sistema. Na tela "Entrar", toque no campo "E-mail" e digite o e-mail da sua conta.',
-            'login-email',
-          ),
-          s('Toque no campo "Senha" e digite a sua senha.', 'login-senha'),
+          s('Na tela "Entrar" do sistema, digite o e-mail da sua conta em "E-mail".', 'login-email'),
+          s('Em "Senha", digite a sua senha.', 'login-senha'),
           s('Toque em "Entrar".', 'login-entrar'),
         ],
         tips: ['A conta é pessoal. Não compartilhe a senha com outras pessoas da equipe.'],
@@ -462,12 +459,19 @@ export const MANUAL: Section[] = [
         id: 'pedidos',
         title: 'Tratar um pedido de interesse',
         steps: [
-          s('Abra "Adoções" no menu. Em "Situação da solicitação", escolha quais pedidos ver.', 'adoc-filtro'),
+          s('Na tela "Adoções", escolha em "Situação da solicitação" quais pedidos ver.', 'adoc-filtro'),
           s('Cada cartão mostra o animal, o interessado, o contato e quando o pedido chegou.', 'adoc-lista'),
           s('Para começar a avaliar um pedido recebido, toque em "Iniciar análise".', 'adoc-avancar'),
+          s('Uma janela explica o que muda. Toque em "Confirmar".', 'adoc-avancar-confirmar'),
           s('Com o pedido em análise, quando decidir pela pessoa, toque em "Aprovar pedido".', 'adoc-aprovar'),
-          s('Para recusar, toque em "Rejeitar pedido" e informe o motivo.', 'adoc-rejeitar'),
-          s('Outras ações, como "Encerrar sem adoção", ficam em "Mais".', 'adoc-mais'),
+          s('Na janela, toque em "Confirmar".', 'adoc-aprovar-confirmar'),
+          s('Para recusar um pedido, toque em "Rejeitar pedido".', 'adoc-rejeitar'),
+          s('Na janela, escreva em "Motivo" por que o pedido foi recusado.', 'adoc-rejeitar-motivo'),
+          s('Toque em "Confirmar".', 'adoc-rejeitar-confirmar'),
+          s('Para encerrar um pedido sem adoção (por exemplo, a pessoa desistiu), toque em "Mais".', 'adoc-mais'),
+          s('No menu, escolha "Encerrar sem adoção".', 'adoc-encerrar'),
+          s('Na janela, escreva o motivo em "Motivo".', 'adoc-encerrar-motivo'),
+          s('Toque em "Confirmar".', 'adoc-encerrar-confirmar'),
           'Com o pedido aprovado, o gestor toca em "Registrar adoção com esta pessoa" (o voluntário, em "Enviar adoção para aprovação"), e a ficha abre com o formulário de adoção.',
         ],
         tips: [
@@ -496,7 +500,7 @@ export const MANUAL: Section[] = [
         id: 'novo-lancamento',
         title: 'Registrar um lançamento',
         steps: [
-          s('Abra "Financeiro" e toque em "Novo lançamento", no canto superior direito.', 'fin-novo'),
+          s('Na tela "Financeiro", toque em "Novo lançamento", no canto superior direito.', 'fin-novo'),
           s('Em "Tipo", escolha doação em dinheiro, despesa ou doação material.', 'fin-tipo'),
           s('Em "Categoria", escolha a categoria do lançamento.', 'fin-categoria'),
           s('Em "Data", informe o dia do lançamento (não pode ser futura).', 'fin-data'),
@@ -507,10 +511,12 @@ export const MANUAL: Section[] = [
           ),
           s('Em "Forma de pagamento", escolha como o dinheiro entrou ou saiu.', 'fin-pagamento'),
           s(
-            'Despesa de um animal específico: marque "Vincular a um animal" e escolha-o na lista. Sem marcar, ela é uma despesa geral.',
+            'Despesa de um animal específico? Marque "Vincular a um animal". Sem marcar, ela é uma despesa geral.',
             'fin-vincular',
           ),
-          s('Tem nota ou recibo? Toque em "Comprovantes" e anexe (JPEG, PNG ou PDF).', 'fin-comprovantes'),
+          s('Em "Animal", digite parte do nome do animal.', 'fin-animal'),
+          s('Na lista que aparece, toque no animal.', 'fin-animal-escolher'),
+          s('Tem nota ou recibo? Em "Comprovantes", escolha o arquivo (JPEG, PNG ou PDF).', 'fin-comprovantes'),
           s('Gestor: toque em "Confirmar lançamento". Voluntário: toque em "Enviar para aprovação".', 'fin-confirmar'),
         ],
         tips: [
@@ -598,7 +604,10 @@ export const MANUAL: Section[] = [
         title: 'Decidir uma pendência',
         roles: ['manager'],
         steps: [
-          s('Abra "Pendências". Em "Situação", escolha quais pendências ver (pendentes, aprovadas…).', 'pend-situacao'),
+          s(
+            'Na tela "Pendências", escolha em "Situação" quais pendências ver (pendentes, aprovadas…).',
+            'pend-situacao',
+          ),
           s('Para ver só um tipo de proposta, escolha em "Tipo de operação".', 'pend-tipo'),
           s('Cada cartão mostra o que foi proposto, por quem e quando.', 'pend-lista'),
           s('Toque em "Ver detalhes".', 'pend-detalhes'),
@@ -620,13 +629,15 @@ export const MANUAL: Section[] = [
         roles: ['volunteer'],
         steps: [
           s(
-            'Abra "Pendências". Em "Situação", escolha pendentes, aprovadas, rejeitadas ou canceladas.',
+            'Na tela "Pendências", escolha em "Situação": pendentes, aprovadas, rejeitadas ou canceladas.',
             'vol-pend-lista',
           ),
           s('Toque em "Ver detalhes" para ver o que foi enviado e, se rejeitada, o motivo.', 'vol-pend-detalhes'),
+          s('Enviou algo errado? Enquanto estiver pendente, toque em "Cancelar pendência".', 'vol-pend-cancelar'),
+          s('Em "Motivo do cancelamento", escreva por que está cancelando.', 'vol-pend-cancelar-motivo'),
           s(
-            'Enviou algo errado? Enquanto estiver pendente, toque em "Cancelar pendência" e envie de novo.',
-            'vol-pend-cancelar',
+            'Toque em "Confirmar cancelamento". Se quiser, faça depois um novo envio, já corrigido.',
+            'vol-pend-cancelar-confirmar',
           ),
         ],
       },
@@ -643,7 +654,7 @@ export const MANUAL: Section[] = [
         title: 'Gerar e exportar um relatório',
         steps: [
           s(
-            'Abra "Relatórios" e escolha em "Relatório": receitas e despesas por categoria, despesas por animal, adoções, animais por situação e espécie ou doações materiais.',
+            'Na tela "Relatórios", escolha em "Relatório": receitas e despesas por categoria, despesas por animal, adoções, animais por situação e espécie ou doações materiais.',
             'rel-tipo',
           ),
           s('Em "Início do período", escolha a primeira data.', 'rel-inicio'),
@@ -668,7 +679,7 @@ export const MANUAL: Section[] = [
         id: 'convidar',
         title: 'Convidar uma pessoa',
         steps: [
-          s('Abra "Equipe" e toque em "Convidar integrante".', 'eq-convidar'),
+          s('Na tela "Equipe", toque em "Convidar integrante".', 'eq-convidar'),
           s('Em "Nome", digite o nome da pessoa.', 'eq-nome'),
           s('Em "E-mail", digite o e-mail que ela usa.', 'eq-email'),
           s('Em "Perfil", escolha gestor ou voluntário.', 'eq-perfil'),
@@ -712,7 +723,7 @@ export const MANUAL: Section[] = [
         id: 'consultar-auditoria',
         title: 'Consultar a auditoria',
         steps: [
-          s('Abra "Auditoria". Em "De", escolha a primeira data.', 'aud-de'),
+          s('Na tela "Auditoria", escolha a primeira data em "De".', 'aud-de'),
           s('Em "Até", escolha a última data.', 'aud-ate'),
           s('Para ver o que uma pessoa fez, escolha em "Autor". Os filtros valem assim que você escolhe.', 'aud-autor'),
           s('Para ver um tipo de operação, escolha em "Tipo de registro".', 'aud-tipo'),
@@ -766,10 +777,7 @@ export const MANUAL: Section[] = [
         title: 'Logotipo',
         intro: 'O logotipo é salvo na hora, sem o botão de salvar da barra.',
         steps: [
-          s(
-            'Em "Enviar novo logotipo", toque no campo e escolha uma imagem JPEG ou PNG de até 5 MB.',
-            'cfg-logo-enviar',
-          ),
+          s('Em "Enviar novo logotipo", escolha uma imagem JPEG ou PNG de até 5 MB.', 'cfg-logo-enviar'),
           s('Para tirar o logotipo, toque em "Remover logotipo".', 'cfg-logo-remover'),
         ],
         tips: ['Visitantes só veem o logotipo com o portal ligado; a equipe o vê no painel.'],

@@ -79,8 +79,8 @@ describe('Manual de uso (B-43 a B-45)', () => {
     expect(img).toHaveAttribute('loading', 'lazy');
     expect(within(topic).getByText(/toque em "Novo lançamento"/)).toBeInTheDocument();
     // Uma ação por passo, cada uma com a sua tela (B-45): tipo, categoria, data, descrição, valor,
-    // pagamento, vínculo, comprovantes e confirmação, além do botão de abrir.
-    expect(within(topic).getAllByRole('img')).toHaveLength(10);
+    // pagamento, vínculo, busca e escolha do animal, comprovantes e confirmação, além do botão de abrir.
+    expect(within(topic).getAllByRole('img')).toHaveLength(12);
     expect(within(topic).getAllByText('Dica:').length).toBeGreaterThan(0);
   });
 

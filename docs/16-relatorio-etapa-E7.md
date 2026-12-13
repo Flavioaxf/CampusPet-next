@@ -1577,3 +1577,13 @@ Pedido do responsável depois da B-46 e aprovado **só no painel**: 01 e 06 segu
 
 **Não verificado:** conferência no aparelho do responsável e publicação no piloto (autorização à parte); leitor de tela real.
 
+## P15.23 Publicação da B-45 a B-47 no piloto e correção da troca de tema sob a CSP (13/12/2026)
+
+**Publicação (autorizada pelo responsável no chat, 13/12/2026):** build da `develop` em `789111f` com a URL do piloto e a mesma chave publicável da publicação anterior, lida do build anterior sem ser exibida. Conferências antes do envio: uma única chave no bundle, igual à anterior; só a origem do piloto, com `localhost` apenas como constantes de biblioteca, como no build anterior; `sb_secret_` só aparece como prefixo testado pela biblioteca do Supabase, também como antes; `/auth/v1/settings` respondeu 200 com a chave e 401 sem ela; `rpc/portal_config` respondeu 200. Deploy no Cloudflare Pages (`campuspet-piloto`, branch `main`). Depois do envio: `/`, `/app`, manifest e `sw.js` respondem 200, os cabeçalhos de segurança e cache estão como esperado, e o JS servido é o mesmo do build local.
+
+**Problema achado na conferência dos cabeçalhos:** a CSP do shell (`style-src 'self'`, sem inline) bloqueia elementos `<style>` criados por script, e a troca de tema sem piscar (P15.22) dependia de um. No piloto, a troca continuava piscando, com um aviso de CSP no console, mas sem outro efeito. Os testes locais não pegaram o problema porque o servidor de desenvolvimento não aplica a CSP.
+
+**Correção (branch `fix/b47-troca-sem-piscar-csp`):** o script passou a só pôr e tirar a classe `troca-de-tema` no documento; a regra que desliga as transições fica no CSS do app (`index.css`), que a CSP permite. O teste unitário agora confere a classe e que nenhum `<style>` é criado. Unitários: 58 arquivos, 469 aprovados.
+
+**Prova sob a CSP do piloto:** dois builds contra o banco isolado, servidos com a mesma CSP do `_headers`, e três trocas de tema no painel como gestora, pelo navegador Edge. Com a `develop` (antes), houve 6 avisos de CSP nas trocas e a duração da transição do botão "Sair" não mudava durante a troca (0,15 s). Com a correção, não houve nenhum aviso e a transição ficou em 0 s durante a troca, voltando a 0,15 s depois.
+

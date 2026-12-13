@@ -45,13 +45,16 @@ function systemIsDark() {
  * mouse) e, na troca de tema, cada um animaria no seu tempo, o que parece uma piscada. As transições
  * ficam desligadas só até o navegador aplicar as cores novas.
  */
+const NO_TRANSITION_CLASS = 'troca-de-tema';
+
 function withoutTransitions(change: () => void) {
-  const style = document.createElement('style');
-  style.textContent = '*,*::before,*::after{transition:none!important}';
-  document.head.appendChild(style);
+  // Classe do CSS do app (index.css), e não um <style> criado aqui: a CSP do shell (style-src 'self',
+  // sem inline) bloquearia o elemento, e a troca voltaria a piscar só na hospedagem.
+  const root = document.documentElement;
+  root.classList.add(NO_TRANSITION_CLASS);
   change();
   void window.getComputedStyle(document.body).color;
-  window.setTimeout(() => style.remove(), 1);
+  window.setTimeout(() => root.classList.remove(NO_TRANSITION_CLASS), 1);
 }
 
 export function resolveTheme(pref: ThemePref, systemDark: boolean): 'light' | 'dark' {

@@ -119,9 +119,11 @@ describe('Troca de tema sem piscar (B-47)', () => {
       localStorage.setItem(KEY, 'dark');
       render(<Probe />);
       expect(document.documentElement.dataset.theme).toBe('dark');
-      expect(document.head.textContent).toContain('transition:none');
+      expect(document.documentElement).toHaveClass('troca-de-tema');
+      // Nenhum <style> criado por script: a CSP do shell (style-src 'self') o bloquearia.
+      expect(document.head.querySelector('style')).toBeNull();
       vi.advanceTimersByTime(5);
-      expect(document.head.textContent).not.toContain('transition:none');
+      expect(document.documentElement).not.toHaveClass('troca-de-tema');
     } finally {
       vi.useRealTimers();
     }

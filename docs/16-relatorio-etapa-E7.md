@@ -1542,6 +1542,8 @@ Pedido do responsável ao conferir a B-45. Registrado como B-46 no registro de c
 - Tipos, lint e build aprovados.
 - Conferência visual com a instituição em azul: menu do painel, página Sobre e rodapé do portal no computador e no celular.
 
+**Revisão do Codex (adversarial, base `develop`):** ciclo 1 aprovado, sem apontamentos.
+
 **Não verificado:** conferência no aparelho do responsável e publicação no piloto (autorização à parte).
 
 **Ambiente:** ao religar o Docker, as funções do servidor do Supabase isolado não voltaram sozinhas, e a semente da demonstração falhou no envio do logotipo (503). Foram religadas, e a semente rodou até o fim.

@@ -1290,8 +1290,6 @@ Mudança de escopo aprovada pelo responsável em 12/12/2026, inclusive a recusa 
 - E2E: 56 aprovados.
 - A demonstração ficou intacta antes e depois (9 animais, 3 contas, 16 objetos, 9 lançamentos).
 
-**Ajuste pedido pelo responsável depois da revisão:** o botão de tema foi para a barra de cima, e o topo do manual, que terminava em branco no escuro (degradê `via-white`), passou a usar a cor dos cartões. Os testes do seletor foram refeitos: abrir, escolher, fechar com Esc e o foco voltar ao botão.
-
 **Não verificado:**
 - A corrida entre uma leitura e a retirada não tem teste determinístico. A revalidação depois do download reduz a janela; uma resposta já enviada não pode ser revogada (docs/05 §6).
 - A tela não foi conferida visualmente no navegador; o diálogo foi testado em teste de unidade. **Atualização:** conferida no piloto, no uso real pelo responsável (abaixo).
@@ -1331,8 +1329,6 @@ O responsável decidiu fazer também a medição em volume no aparelho (D2 revis
 - Trava no script real: com a trava presente, recusa antes de pedir a senha; depois de uma falha de login, a trava foi liberada.
 - `tsc` e lint sem erros; Prettier aplicado.
 - **Suíte de integração completa:** nas rodadas com este arquivo, 1 ou 2 testes de outros arquivos travaram até o tempo-limite de 30 s (`storage-cleanup.test.ts`, com `fetch failed` numa chamada que não chegou a ser respondida pelo gateway, e, numa rodada, testes de concorrência de `finance.test.ts`); numa rodada passou inteira (152 aprovados e 1 pulado). Sem este arquivo, de duas rodadas, uma também travou (concorrência de `finance.test.ts`) e outra passou (149 e 1 pulado). Nenhuma consulta lenta apareceu no banco durante um travamento. Conclusão: travamento intermitente do stack local no Docker Desktop do Windows, que já existia; este arquivo pode aumentar a chance, por somar carga. O CI, no Linux, roda a mesma suíte. Para reduzir a carga, o teste de integração faz uma chamada por vez, e a concorrência fica no teste de unidade.
-
-**Ajuste pedido pelo responsável depois da revisão:** o botão de tema foi para a barra de cima, e o topo do manual, que terminava em branco no escuro (degradê `via-white`), passou a usar a cor dos cartões. Os testes do seletor foram refeitos: abrir, escolher, fechar com Esc e o foco voltar ao botão.
 
 **Não verificado:** a execução no piloto, que depende de autorização própria, e o tempo pela internet; a medição no aparelho, que é feita pelo responsável. A causa exata do travamento intermitente local não foi isolada.
 
@@ -1417,8 +1413,6 @@ Proposta mostrada ao responsável com capturas de 42 telas da gestora no isolado
 - Banco e integração não rodados: nada no servidor mudou.
 - A demonstração ficou intacta (9 animais, 3 contas, 16 objetos, 9 lançamentos).
 
-**Ajuste pedido pelo responsável depois da revisão:** o botão de tema foi para a barra de cima, e o topo do manual, que terminava em branco no escuro (degradê `via-white`), passou a usar a cor dos cartões. Os testes do seletor foram refeitos: abrir, escolher, fechar com Esc e o foco voltar ao botão.
-
 **Não verificado:**
 - Conferência no aparelho do responsável: depende de publicar no piloto, com autorização.
 - Largura de 320 px não passou pelo detector; só 390 e 1280 px.
@@ -1463,8 +1457,6 @@ Pedido do responsável na conferência da B-42 pelo celular, aprovado em 13/12/2
 - E2E: novo `ajuda.spec.ts` (menu, busca, imagem carregada, link direto) e a página incluída na verificação de acessibilidade em celular, computador e 320 px; 8 aprovados nesses dois arquivos.
 - Tipos e lint aprovados.
 
-**Ajuste pedido pelo responsável depois da revisão:** o botão de tema foi para a barra de cima, e o topo do manual, que terminava em branco no escuro (degradê `via-white`), passou a usar a cor dos cartões. Os testes do seletor foram refeitos: abrir, escolher, fechar com Esc e o foco voltar ao botão.
-
 **Não verificado:** leitor de tela real; conferência no aparelho do responsável (depende da publicação no piloto); as imagens precisam ser refeitas se as telas mudarem (o script de captura não está versionado).
 
 **Revisão do Codex (adversarial-review, base `feat/b42-revisao-visual`):**
@@ -1493,8 +1485,6 @@ Pedido do responsável depois de ver a B-43 no piloto: a Ajuda deve acompanhar o
 - Unidade: 57 arquivos, 459 aprovados. Novos ou alterados: telas e texto do celular no layout de celular; do computador no layout de computador, com as versões próprias; a chave troca as telas; uma imagem por passo com ação; nos dois dispositivos, cada imagem citada existe e nenhuma sobra.
 - E2E completo: 53 aprovados, 1 falha e 3 não executados na primeira rodada. A falha foi em `settings-tabs.spec.ts`: o aviso "A frase de abertura foi atualizada." não apareceu em 5 s, sem relação com o manual. Na reexecução de `settings-tabs`, `finance`, `ajuda` e `acessibilidade`, os 22 passaram, incluindo o teste que tinha falhado e os três não executados. `ajuda.spec.ts` passou a conferir as telas do celular e, ao mudar a janela para 1280 px, as do computador.
 - Tipos, lint, Prettier e build aprovados: o `dist` traz 90 imagens por dispositivo, e o `sw.js` não cita `/ajuda/`.
-
-**Ajuste pedido pelo responsável depois da revisão:** o botão de tema foi para a barra de cima, e o topo do manual, que terminava em branco no escuro (degradê `via-white`), passou a usar a cor dos cartões. Os testes do seletor foram refeitos: abrir, escolher, fechar com Esc e o foco voltar ao botão.
 
 **Não verificado:** conferência no aparelho do responsável (depende da publicação no piloto, que precisa de autorização própria); leitor de tela real. As imagens precisam ser refeitas se as telas mudarem, e o script de captura não está versionado.
 
@@ -1527,8 +1517,6 @@ Pedido do responsável ao conferir a B-44 no piloto. Registrado como B-45 no reg
 - Tipos, lint, Prettier e build aprovados: o `dist` traz 194 imagens por dispositivo, e o `sw.js` não cita `/ajuda/`.
 - Conferência visual: as 388 capturas, uma a uma, em folhas de contato; o efeito do mouse, fotografado com o cartão fechado e aberto.
 
-**Ajuste pedido pelo responsável depois da revisão:** o botão de tema foi para a barra de cima, e o topo do manual, que terminava em branco no escuro (degradê `via-white`), passou a usar a cor dos cartões. Os testes do seletor foram refeitos: abrir, escolher, fechar com Esc e o foco voltar ao botão.
-
 **Não verificado:** conferência no aparelho do responsável (depende da publicação no piloto, que precisa de autorização própria); leitor de tela real. As imagens precisam ser refeitas se as telas mudarem, e o script de captura não está versionado.
 
 **Revisão do Codex (adversarial, base `develop`):**
@@ -1556,8 +1544,6 @@ Pedido do responsável ao conferir a B-45. Registrado como B-46 no registro de c
 
 **Revisão do Codex (adversarial, base `develop`):** ciclo 1 aprovado, sem apontamentos.
 
-**Ajuste pedido pelo responsável depois da revisão:** o botão de tema foi para a barra de cima, e o topo do manual, que terminava em branco no escuro (degradê `via-white`), passou a usar a cor dos cartões. Os testes do seletor foram refeitos: abrir, escolher, fechar com Esc e o foco voltar ao botão.
-
 **Não verificado:** conferência no aparelho do responsável e publicação no piloto (autorização à parte).
 
 **Ambiente:** ao religar o Docker, as funções do servidor do Supabase isolado não voltaram sozinhas, e a semente da demonstração falhou no envio do logotipo (503). Foram religadas, e a semente rodou até o fim.
@@ -1581,7 +1567,7 @@ Pedido do responsável depois da B-46 e aprovado **só no painel**: 01 e 06 segu
 
 **Revisão do Codex (adversarial, base `develop`):** ciclo 1 aprovado, sem apontamentos. O Codex lembrou que a revisão dele foi estática, sem navegador real nem cálculo de contraste; o cálculo acima e a conferência visual cobrem esses dois pontos.
 
-**Ajuste pedido pelo responsável depois da revisão:** o botão de tema foi para a barra de cima, e o topo do manual, que terminava em branco no escuro (degradê `via-white`), passou a usar a cor dos cartões. Os testes do seletor foram refeitos: abrir, escolher, fechar com Esc e o foco voltar ao botão.
+**Ajuste pedido pelo responsável depois da revisão:** o botão de tema foi para a barra de cima, e o topo do manual, que terminava em branco no escuro (degradê `via-white`), passou a usar a cor dos cartões. Os testes do seletor foram refeitos: abrir, escolher, fechar com Esc e o foco voltar ao botão. Unitários: 467 aprovados. E2E completo depois do ajuste: 56 aprovados e 1 falha em `portal-appearance` (título da capa não apareceu a tempo); o arquivo passou duas vezes seguidas na repetição (3 de 3), e a mudança não toca o portal. Codex, ciclo 2: aprovado, sem apontamentos.
 
 **Não verificado:** conferência no aparelho do responsável e publicação no piloto (autorização à parte); leitor de tela real.
 

@@ -275,7 +275,7 @@ Testes integrados à develop no PR #13 (merge `bfc8107`, CI aprovado). Integraç
 
 ### T12 — Operação (RNF-07/08/09/10)
 
-**Situação:** parcial.
+**Situação:** coberto, por verificação manual registrada (decisão do responsável em 12/12/2026, docs/16, P15.16). Os cenários automatizáveis passaram nos testes listados abaixo; a medição em volume no aparelho real e o backup e a restauração foram aprovados no piloto.
 
 **Evidências:**
 - **Migrações do zero:** todo `db reset` desta rodada, mais o CI.
@@ -305,7 +305,7 @@ Testes integrados à develop no PR #13 (merge `bfc8107`, CI aprovado). Integraç
   - feito no isolado: listas do Financeiro e da Auditoria pela API, antes e depois da correção; abas Saúde e Histórico no navegador de mesa e no celular **emulado** (Pixel 5, CPU 4×, rede próxima de 4G);
   - pendente no piloto: as mesmas telas no aparelho real, por Wi-Fi e por dados móveis, com a latência real até o projeto Cloud. A ficha pesada no piloto depende de semente sintética remota (docs/18, decisão D2).
 - ~~Backup e restauração coerentes de banco e Storage, no piloto (A-08).~~ Aprovados em 12/12/2026 (docs/16, P15.4): corte com contagens iguais antes e depois, dump e cópia do Storage com hashes, restauração em stack local com contagens, histórico de migrações e hashes iguais, e conferência prática de ficha, foto e comprovante pelo responsável. Quatro passos manuais foram incorporados ao guia (08 §7.1).
-- **Aparelho e rede reais (7.13), só com carga mínima:** no Samsung A54, da abertura do app até a Visão geral, 1,45 s no Wi-Fi e 2,80 s nos dados móveis (gravação de tela, quadro a quadro); as outras telas em cerca de 1 s, pela percepção do responsável. **Continua pendente:** a medição em volume no aparelho (listas, ficha pesada e relatórios), que depende de semente sintética remota (D2 b). **Atualização (12/12/2026):** o responsável decidiu fazer a medição; volume, telas e método definidos em docs/18 (D2 revisto) e semente implementada e testada no isolado (`admin:pilot-seed`, docs/16, P15.15). **Feita em 12/12/2026 (docs/16, P15.16):** semente executada no piloto (3,5 min) e medição no Samsung A54, Wi-Fi e dados móveis, quadro a quadro: nenhuma tela passou de 1 s (a mais lenta, a abertura da Auditoria nos dados móveis, 0,9 s); a aba Saúde da ficha pesada abriu em menos de 0,2 s; o responsável foi até a última página do Financeiro (251) e da Auditoria (150) no Wi-Fi. Desvios: uma medição por tela e rede, não três; categorias em 5 anos só nos dados móveis; linhas dos CSV não contadas no aparelho. **Reclassificação do T12 para coberto aguarda decisão do responsável**, por causa desses desvios.
+- **Aparelho e rede reais (7.13), só com carga mínima:** no Samsung A54, da abertura do app até a Visão geral, 1,45 s no Wi-Fi e 2,80 s nos dados móveis (gravação de tela, quadro a quadro); as outras telas em cerca de 1 s, pela percepção do responsável. **Continua pendente:** a medição em volume no aparelho (listas, ficha pesada e relatórios), que depende de semente sintética remota (D2 b). **Atualização (12/12/2026):** o responsável decidiu fazer a medição; volume, telas e método definidos em docs/18 (D2 revisto) e semente implementada e testada no isolado (`admin:pilot-seed`, docs/16, P15.15). **Feita em 12/12/2026 (docs/16, P15.16):** semente executada no piloto (3,5 min) e medição no Samsung A54, Wi-Fi e dados móveis, quadro a quadro: nenhuma tela passou de 1 s (a mais lenta, a abertura da Auditoria nos dados móveis, 0,9 s); a aba Saúde da ficha pesada abriu em menos de 0,2 s; o responsável foi até a última página do Financeiro (251) e da Auditoria (150) no Wi-Fi. Desvios: uma medição por tela e rede, não três; categorias em 5 anos só nos dados móveis; linhas dos CSV não contadas no aparelho. **T12 reclassificado para coberto pelo responsável em 12/12/2026**, com esses desvios registrados: repetir não mudaria a conclusão, com todas as telas abaixo de 1 s.
 
 ### T13 — Publicação (RNF-11)
 
@@ -346,7 +346,7 @@ O repositório está público por decisão do responsável, para a avaliação d
 | T09 | coberto; confirmado no piloto (7.5 e 7.7) |
 | T10 | parcial: anonimização adiada para o piloto sintético (decisão de 11/12/2026); retomar antes do uso com dados reais |
 | T11 | coberto (verificação manual registrada no piloto, §1): no Android, aprovados o retorno do foco ao cancelar (TalkBack), a instalação, o uso sem conexão, o zoom do Chrome em 150% e, no piloto, a confirmação falada após o envio (relato do responsável) |
-| T12 | parcial: paginação no servidor testada (B-27 corrigida); volume medido no isolado; backup e restauração aprovados no piloto; medição em volume no aparelho feita em 12/12/2026 (docs/16, P15.16), com desvios de método; reclassificação aguarda decisão do responsável |
+| T12 | coberto (manual, piloto): paginação no servidor testada (B-27 corrigida); volume medido no isolado; backup e restauração aprovados no piloto; medição em volume no aparelho feita em 12/12/2026 (docs/16, P15.16), com desvios de método registrados; **coberto** por decisão do responsável (12/12/2026) |
 | T13 | parcial: licença MIT não efetivada; aguarda confirmação de titularidade e autorização |
 
 **Lacunas fechadas na E7 com testes no isolado, sem mudar o produto** (branch `test/e7-lacunas-aceite`):
@@ -356,13 +356,13 @@ O repositório está público por decisão do responsável, para a avaliação d
 4. Expiração natural do token de acesso (T01). O teste revelou a falha do `institution-brand`, corrigida na B-26.
 5. Paginação (A-10, T12): interface e lista financeira.
 
-**Contagem (12/12/2026, depois do piloto e da regra acrescentada a §1):** 10 critérios cobertos (T01–T09 e T11) e 3 parciais (T10, T12 e T13). T01, T05 e T11 são cobertos por verificação manual registrada no piloto; antes da regra, constavam 7 cobertos e 6 parciais.
+**Contagem (12/12/2026, depois do piloto e da regra acrescentada a §1):** 11 critérios cobertos (T01–T09, T11 e T12) e 2 parciais (T10 e T13). O T12 passou a coberto depois da medição em volume no aparelho (docs/16, P15.16); antes dela, 10 cobertos e 3 parciais. T01, T05 e T11 são cobertos por verificação manual registrada no piloto; antes da regra, constavam 7 cobertos e 6 parciais.
 
 **Contagem (11/12/2026):** 7 critérios cobertos (T02–T04 e T06–T09) e 6 parciais (T01, T05 e T10–T13). Antes da correção do T05, constavam 8 cobertos (T02–T09) e 5 parciais.
 
 **Pendentes depois do piloto (situação em 12/12/2026):**
 - anonimização autorizada (T10): adiada; retomar antes do uso com dados reais;
-- ~~medição em volume no aparelho real (T12)~~: feita em 12/12/2026 (docs/16, P15.16); falta a decisão do responsável sobre a reclassificação;
+- ~~medição em volume no aparelho real (T12)~~: feita em 12/12/2026 (docs/16, P15.16); T12 coberto por decisão do responsável;
 - outros navegadores (A-08);
 - validação com pessoas (A-11), que pode ocorrer depois do marco;
 - licença MIT (T13): confirmação de titularidade e autorização específica.

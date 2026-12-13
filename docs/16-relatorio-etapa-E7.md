@@ -1375,3 +1375,5 @@ O responsável decidiu fazer também a medição em volume no aparelho (D2 revis
 **Achados de interface:**
 - sem como pular para a última página ou para uma página escolhida em listas longas (251 páginas no Financeiro); registrado como proposta dentro da B-42;
 - cartões que mudam de forma conforme o texto (Financeiro e Auditoria); registrado como B-42, de prioridade alta, para depois da medição.
+
+**Decisão do responsável (12/12/2026):** perguntado se refaria as medições que faltaram, decidiu manter como está, porque repetir não mudaria a conclusão, e marcar o T12 como coberto por verificação manual registrada, com os desvios acima. Matriz: 11 critérios cobertos (T01–T09, T11 e T12) e 2 parciais (T10 e T13).

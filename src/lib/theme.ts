@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 
 /**
  * Modo escuro do painel (B-47). A preferência fica só neste aparelho (localStorage), sem dado
@@ -40,6 +40,20 @@ function systemIsDark() {
   return typeof window.matchMedia === 'function' && window.matchMedia(DARK_QUERY).matches;
 }
 
+/**
+ * Troca as cores sem animação: botões e campos têm uma transição curta de cor (efeito ao passar o
+ * mouse) e, na troca de tema, cada um animaria no seu tempo, o que parece uma piscada. As transições
+ * ficam desligadas só até o navegador aplicar as cores novas.
+ */
+function withoutTransitions(change: () => void) {
+  const style = document.createElement('style');
+  style.textContent = '*,*::before,*::after{transition:none!important}';
+  document.head.appendChild(style);
+  change();
+  void window.getComputedStyle(document.body).color;
+  window.setTimeout(() => style.remove(), 1);
+}
+
 export function resolveTheme(pref: ThemePref, systemDark: boolean): 'light' | 'dark' {
   return pref === 'system' ? (systemDark ? 'dark' : 'light') : pref;
 }
@@ -53,19 +67,24 @@ export function usePanelTheme(): [ThemePref, (pref: ThemePref) => void] {
   const systemDark = useSyncExternalStore(subscribeSystem, systemIsDark, () => false);
   const theme = resolveTheme(pref, systemDark);
 
-  useEffect(() => {
+  // Antes da pintura: o painel já aparece no tema certo, sem um quadro claro antes do escuro.
+  useLayoutEffect(() => {
     const root = document.documentElement;
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     const previousColor = meta?.content;
-    if (theme === 'dark') {
-      root.dataset.theme = 'dark';
-      if (meta) meta.content = DARK_THEME_COLOR;
-    } else {
-      delete root.dataset.theme;
-    }
+    withoutTransitions(() => {
+      if (theme === 'dark') {
+        root.dataset.theme = 'dark';
+        if (meta) meta.content = DARK_THEME_COLOR;
+      } else {
+        delete root.dataset.theme;
+      }
+    });
     return () => {
-      delete root.dataset.theme;
-      if (meta && previousColor !== undefined) meta.content = previousColor;
+      withoutTransitions(() => {
+        delete root.dataset.theme;
+        if (meta && previousColor !== undefined) meta.content = previousColor;
+      });
     };
   }, [theme]);
 

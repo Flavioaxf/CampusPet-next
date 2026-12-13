@@ -107,3 +107,23 @@ describe('Tema no painel da conta (celular, B-47)', () => {
     expect(onChange).toHaveBeenCalledWith('dark');
   });
 });
+
+describe('Troca de tema sem piscar (B-47)', () => {
+  it('as transições ficam desligadas só durante a troca', async () => {
+    vi.useFakeTimers();
+    try {
+      const Probe = () => {
+        usePanelTheme();
+        return null;
+      };
+      localStorage.setItem(KEY, 'dark');
+      render(<Probe />);
+      expect(document.documentElement.dataset.theme).toBe('dark');
+      expect(document.head.textContent).toContain('transition:none');
+      vi.advanceTimersByTime(5);
+      expect(document.head.textContent).not.toContain('transition:none');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

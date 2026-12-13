@@ -221,7 +221,7 @@ test('equipe recebe a solicitação; portal desligado retira as seções públic
   // A ficha não indica "Na vitrine" quando o portal está desligado, mesmo com o animal publicado.
   await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Animais' }).click();
   await page.getByLabel('Nome ou identificação').fill(animalName);
-  await page.getByRole('button', { name: 'Filtrar' }).click();
+  await page.getByLabel('Nome ou identificação').press('Enter');
   await page.getByRole('link', { name: new RegExp(animalName) }).click();
   const status = page.getByLabel('Situação atual');
   await expect(status.getByText('Publicado, mas o portal ou a vitrine está desligado.')).toBeVisible();

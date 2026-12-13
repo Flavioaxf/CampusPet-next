@@ -1,0 +1,30 @@
+// Gerado pelo script de captura do manual (B-43): largura e altura de cada imagem em /ajuda,
+// para a página reservar o espaço antes de a imagem carregar. Regenerar junto com as imagens.
+export const FIGURES = {
+  adocoes: { width: 780, height: 1688 },
+  animais: { width: 780, height: 1688 },
+  'animal-novo': { width: 780, height: 1688 },
+  auditoria: { width: 780, height: 1688 },
+  categorias: { width: 780, height: 1688 },
+  configuracoes: { width: 780, height: 1688 },
+  conta: { width: 780, height: 840 },
+  equipe: { width: 780, height: 1688 },
+  ficha: { width: 780, height: 1688 },
+  'financeiro-novo': { width: 780, height: 1688 },
+  financeiro: { width: 780, height: 1688 },
+  fotos: { width: 780, height: 1688 },
+  historico: { width: 780, height: 1688 },
+  login: { width: 780, height: 1400 },
+  menu: { width: 780, height: 1688 },
+  'pendencia-detalhe': { width: 780, height: 1688 },
+  pendencias: { width: 780, height: 1688 },
+  publicacao: { width: 780, height: 1688 },
+  relatorios: { width: 780, height: 1688 },
+  'saude-novo': { width: 780, height: 1688 },
+  saude: { width: 780, height: 1688 },
+  situacao: { width: 780, height: 1688 },
+  'visao-geral': { width: 780, height: 1688 },
+  'vol-pendencias': { width: 780, height: 1688 },
+} as const;
+
+export type FigureId = keyof typeof FIGURES;

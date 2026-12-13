@@ -1378,3 +1378,92 @@ O responsável decidiu fazer também a medição em volume no aparelho (D2 revis
 - cartões que mudam de forma conforme o texto (Financeiro e Auditoria); registrado como B-42, de prioridade alta, para depois da medição.
 
 **Decisão do responsável (12/12/2026):** perguntado se refaria as medições que faltaram, decidiu manter como está, porque repetir não mudaria a conclusão, e marcar o T12 como coberto por verificação manual registrada, com os desvios acima. Matriz: 11 critérios cobertos (T01–T09, T11 e T12) e 2 parciais (T10 e T13).
+
+## P15.17 Revisão visual: posição fixa e lugar previsível das ações, B-42 com B-35 e B-04 (12/12/2026)
+
+Proposta mostrada ao responsável com capturas de 42 telas da gestora no isolado, com dados fictícios, no celular (390 px) e no computador (1280 px). O responsável aprovou tudo em 12/12/2026, inclusive as quatro decisões de lugar e de uso. Só apresentação: nenhuma regra, migração, função do servidor ou permissão mudou.
+
+**Inventário antes:** o detector automático (linha flexível que quebrou e texto com " · " em mais de uma linha) marcou 17 padrões no celular. No computador as telas já ficavam alinhadas.
+
+**O que foi feito:**
+- Componentes compartilhados (`src/components/ui/`):
+  - `PageHeader`: título e ação principal na mesma linha; a descrição vem abaixo;
+  - `ItemHeader`: título à esquerda; valor, selo ou ação curta numa coluna própria à direita;
+  - `DetailList`: rótulo e valor em colunas de largura fixa;
+  - `ActionRow`: ações do cartão à direita;
+  - `Pager`: Primeira, Anterior, escolha da página, Próxima e Última; no celular os botões mostram o símbolo e o nome acessível continua sendo a palavra;
+  - `ScrollTabs`: abas numa linha que desliza, com a aba ativa trazida à vista e teclado (setas, Home e End);
+  - `MoreActions`: botão "Mais" que mostra ações secundárias, fecha com Esc ou toque fora.
+- Cartões com posição fixa: Financeiro (valor na coluna da direita, com o tipo abaixo), Auditoria (rótulo e valor em vez de " · "), Pendências, Adoções (pedidos e adoções efetivadas), Equipe, Categorias, Saúde (campos de cada tipo de evento), Histórico, Publicação, Fotos e lista de animais (selos curtos, "Estável" com "Saúde:" no nome acessível).
+- Decisões aprovadas:
+  1. Pedidos de interesse: ação principal destacada, "Rejeitar pedido" ao lado e as demais no menu "Mais".
+  2. Abas da ficha, do Financeiro e das Adoções: uma linha deslizável no celular.
+  3. Barra do topo no celular: conta do usuário num botão com as iniciais (nome, papel e Sair); o nome da instituição usa até duas linhas.
+  4. Lugar das ações: "Novo lançamento" e "Cadastrar animal" fixos ao lado do título; "Editar dados" no topo da ficha e "Arquivar registro" no fim da aba Dados, em cor de alerta (arquivado, o topo mostra "Restaurar do arquivo" para o gestor); filtros de Animais e Auditoria aplicam ao escolher, sem "Filtrar", e a busca por nome aplica ao parar de digitar (Enter aplica na hora); "Limpar filtros" nessas listas; paginação completa em Animais, Auditoria, Pendências, Adoções e Financeiro; atalhos da Visão geral com rótulo curto no celular ("Novo", "Portal").
+- B-35: botão "Adicionar" das Categorias alinhado ao campo mesmo com mensagem de erro; "Editar" curto, com o nome completo no nome acessível; máscara de moeda nos campos de valor ("R$ 1.234,56"), com centavos completados ao sair do campo e o mesmo texto decimal exato na gravação; a máscara não descarta dígitos: terceira casa decimal ou inteiro acima do limite ficam no campo e a validação recusa com mensagem; "Ver o portal" só com o portal ligado; texto em cada grupo de Categorias dizendo a quais lançamentos se aplica, conforme a regra atual (a mudança continua na B-34).
+- Barra de salvar das Configurações e logotipo em grade fixa; botões do cadastro de animal empilhados no celular; cabeçalho dos relatórios com "Exportar CSV" em coluna própria.
+- `docs/06` §2 registra o padrão.
+
+**Inventário depois:** mesmo detector no celular (390 px). Primeira passada: 42 telas da gestora e 12 do voluntário, com uma ocorrência (botões do cadastro de animal), corrigida. Passada final, depois das correções da revisão: 35 telas da gestora (sem a ficha pesada do T12, porque o E2E reinicia o banco isolado e a semente de volume não foi refeita) e 12 do voluntário, com zero ocorrências e nenhuma rolagem lateral. Os selos da lista de animais podem ir para a linha de baixo em tela mais estreita que 390 px (decisão do ciclo 2 da revisão: melhor quebrar que esconder).
+
+**Testes executados no isolado:**
+- Unidade: 55 arquivos, 447 aprovados (componentes novos, ações do pedido, filtros da lista de animais, paginação, máscara de moeda e atalho do portal).
+- E2E: 56 aprovados na rodada completa; depois da correção do ciclo 2, o arquivo do Financeiro de novo (10 aprovados).
+- Tipos, lint (só os 4 avisos antigos) e build aprovados; formatação conferida no conteúdo commitado.
+- Banco e integração não rodados: nada no servidor mudou.
+- A demonstração ficou intacta (9 animais, 3 contas, 16 objetos, 9 lançamentos).
+
+**Não verificado:**
+- Conferência no aparelho do responsável: depende de publicar no piloto, com autorização.
+- Largura de 320 px não passou pelo detector; só 390 e 1280 px.
+- Leitor de tela real não foi usado; nomes acessíveis conferidos em teste de unidade e pelo axe do E2E.
+- O campo de arquivo mostra o texto do navegador; nas capturas em inglês aparecia "Choose File", e em navegador em português aparece em português.
+
+**Revisão do Codex (adversarial-review), 3 de 3 ciclos:**
+
+| Ciclo | Apontamento | Tratamento |
+|---|---|---|
+| 1 | (alto) A máscara cortava casas decimais e dígitos além do limite e podia gravar outro valor sem aviso | Pertinente. Nada é descartado; o valor fica inválido e a validação recusa com mensagem |
+| 1 | (E2E, achado nos testes) Botão de iniciais com nome acessível diferente do texto visível (axe) e painel fechado duplicando o papel na página | Corrigido: nome pelo conteúdo e painel só existe aberto (o menu "Mais" também) |
+| 2 | (alto) Valor colado com ponto e casas a mais ("12.3456") virava outro valor válido | Pertinente. Texto colado inválido fica como veio, para a validação recusar |
+| 2 | (médio) Selos da lista de animais podiam ficar cortados em tela estreita | Pertinente. Os selos passam para a linha de baixo em vez de sumir |
+| 3 | Nenhum | Aprovado, sem apontamentos materiais |
+
+Nenhum apontamento descartado nem pendente.
+
+**Ajustes pedidos pelo responsável na conferência pelo celular (13/12/2026), depois dos 3 ciclos do Codex:**
+- Título e ação principal centrados na mesma linha, com respiro antes da descrição (o botão encostava na descrição).
+- "Voltar para animais" virou botão com seta e alvo de toque de 44 px, na ficha e no cadastro.
+- Máscara de valor no estilo de caixa eletrônico: a vírgula fica fixa em duas casas e cada dígito entra pela direita ("1500" → "R$ 15,00"). Valor colado de uma vez continua lido em reais; colado inválido fica como veio. O valor gravado continua decimal exato.
+- Textos enxutos em todas as telas internas: explicações de regra saíram da tela e foram para "Como funciona?", recolhido (Financeiro, Pendências, Adoções, Auditoria, Relatórios, cadastro de animal e Saúde). No Financeiro, o parágrafo e as dicas repetidas dos totais saíram, e o filtro Tipo foi para o cabeçalho da lista ("Lançamentos do período"), cuja posição já mostra que ele não muda os totais. Dicas de formulário reduzidas ao que evita erro; "Opcional." saiu, porque os obrigatórios já têm asterisco. Nenhuma regra mudou.
+
+Testes desses ajustes: unidade 55 arquivos, 447 aprovados; tipos e lint aprovados; E2E completo no isolado, 56 aprovados (dois textos conferidos pelo E2E foram atualizados); build aprovado.
+
+**Sem revisão do Codex:** esses ajustes vieram depois do terceiro ciclo, o limite da etapa. Entram por decisão explícita do responsável, que conferiu os três primeiros no celular e pediu o envio.
+
+## P15.18 Manual de uso dentro do sistema, B-43 (13/12/2026)
+
+Pedido do responsável na conferência da B-42 pelo celular, aprovado em 13/12/2026 com três decisões: o manual fica em "Ajuda", no menu do painel; cobre as tarefas do dia a dia e perguntas frequentes, detalhado e com imagens; e usa as cores e a logo do produto, fixas, para não precisar ser adaptado a cada instalação. Registrado como B-43 no registro de continuidade. Publicação no piloto junto com a B-42.
+
+**O que foi feito:**
+- Página `/app/ajuda` ("Manual de uso"), com item "Ajuda" no fim do menu, para gestor e voluntário. Cada perfil vê só as seções e os tópicos que usa: o voluntário não vê Relatórios, Equipe, Auditoria, Configurações, estorno, categorias nem decisão de pendências, e vê tópicos próprios (acompanhar as suas propostas, seus lançamentos).
+- 14 seções com tópicos recolhíveis, passos numerados com os nomes exatos dos botões, dicas e 24 imagens da tela no celular; 9 perguntas frequentes. Busca sem acento ("estorno" acha "Estornar"), sumário com links e link direto para cada tópico (`/app/ajuda#estornar`).
+- Cores do produto num escopo próprio (`.product-brand`), que prevalece sobre as cores configuradas pela instituição.
+- Imagens em `public/ajuda/` (WebP, cerca de 1 MB no total), carregadas só ao abrir o tópico e fora da lista de precache da PWA; a instalação do aplicativo não fica mais pesada. Ficam sob a regra geral de cache do `_headers` (`no-cache`), sem acrescentar regras ao limite do Cloudflare Pages.
+- Capturas feitas no ambiente isolado com a semente de demonstração (dados fictícios, domínio `exemplo.test`), em 390 px, com o Edge do Windows em português (o Chromium do Playwright mostrava o campo de arquivo em inglês). Cada nome de botão e comportamento citado foi conferido no código das telas.
+
+**Testes executados no isolado:**
+- Unidade: 57 arquivos, 455 aprovados (filtro por perfil, busca, tópico com passos, imagem e dica, cores do produto, identificadores únicos, imagens citadas e existentes, imagens fora do precache).
+- E2E: novo `ajuda.spec.ts` (menu, busca, imagem carregada, link direto) e a página incluída na verificação de acessibilidade em celular, computador e 320 px; 8 aprovados nesses dois arquivos.
+- Tipos e lint aprovados.
+
+**Não verificado:** leitor de tela real; conferência no aparelho do responsável (depende da publicação no piloto); as imagens precisam ser refeitas se as telas mudarem (o script de captura não está versionado).
+
+**Revisão do Codex (adversarial-review, base `feat/b42-revisao-visual`):**
+
+| Ciclo | Apontamento | Tratamento |
+|---|---|---|
+| 1 | (alto) O tópico de adoção, visível ao voluntário, manda informar nome e contato do adotante, o que contrariaria a restrição de PII do adotante ao gestor (03 §4.2 e §4.8) | Descartado: o manual descreve o fluxo implementado desde a E3 e documentado. O 04 exige nome e contato na confirmação da adoção, e a proposta do voluntário é a forma de confirmação prevista para ele (03 §4.8). A restrição do 03 é de consulta: o banco retira nome e contato do que o voluntário vê nas pendências e nas adoções efetivadas. A dica do tópico passou a dizer isso com precisão |
+| 2 | Nenhum | Aprovado, sem apontamentos materiais (dados do adotante esclarecidos; capturas com dados fictícios; imagens fora do cache da PWA) |
+
+Nenhum apontamento pendente. Um descartado (ciclo 1), com o motivo acima.

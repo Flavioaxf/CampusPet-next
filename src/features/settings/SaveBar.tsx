@@ -48,11 +48,13 @@ export function SaveBar({
           'sticky -mx-4 border-t border-slate-200 bg-white/95 px-4 shadow-[0_-4px_12px_-6px_rgb(15_23_42/0.25)] backdrop-blur md:mx-0 md:rounded-lg md:border md:px-5',
       )}
     >
-      <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 py-3">
+      {/* B-42: mensagem numa coluna própria e botões sempre no canto direito, na mesma linha no
+          computador e logo abaixo da mensagem no celular. */}
+      <div className="grid gap-x-4 gap-y-2 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
         <p
           role="status"
           className={cn(
-            'min-w-0 flex-1 basis-56 text-sm font-medium',
+            'min-w-0 text-sm font-medium empty:hidden sm:empty:block',
             message?.tone === 'error'
               ? 'text-red-800'
               : message?.tone === 'success'
@@ -62,7 +64,7 @@ export function SaveBar({
         >
           {message?.text}
         </p>
-        <div ref={actionsRef} className="flex flex-wrap items-center gap-2">
+        <div ref={actionsRef} className="flex items-center justify-end gap-2">
           {dirty && (
             <Button
               variant="outline"

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Alert, Badge, Card, Spinner } from '@/components/ui/feedback';
 import { Field, Input, Select } from '@/components/ui/form';
+import { ActionRow, DetailList, ItemHeader, PageHeader } from '@/components/ui/layout';
 import { ROLE_LABEL, useProfile, type Role } from '@/features/auth/profile';
 import { toAppError } from '@/lib/errors';
 import { useInviteMember, useSetMemberActive, useTeam, useUpdateMember, type TeamMember } from './api';
@@ -31,10 +32,7 @@ export function TeamPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Equipe</h1>
-        <Button onClick={() => setInviteOpen(true)}>Convidar integrante</Button>
-      </div>
+      <PageHeader title="Equipe" actions={<Button onClick={() => setInviteOpen(true)}>Convidar integrante</Button>} />
 
       {feedback && <Alert tone={feedback.tone}>{feedback.text}</Alert>}
 
@@ -48,17 +46,21 @@ export function TeamPage() {
         <ul className="grid gap-3" aria-label="Integrantes da equipe">
           {team.data.map((member) => (
             <li key={member.id}>
-              <Card className="flex flex-wrap items-center justify-between gap-4 p-4">
-                <div className="min-w-0 space-y-1">
-                  <p className="truncate font-medium">{member.displayName}</p>
-                  <p className="truncate text-sm text-slate-600">{member.email}</p>
-                  <div className="flex flex-wrap gap-2">
-                    <Badge>{ROLE_LABEL[member.role]}</Badge>
+              <Card className="space-y-3 p-4">
+                <ItemHeader
+                  title={member.displayName}
+                  subtitle={member.email}
+                  aside={
                     <Badge tone={member.active ? 'success' : 'danger'}>{member.active ? 'Ativo' : 'Desativado'}</Badge>
-                    {member.invitePending && <Badge tone="warning">Convite pendente</Badge>}
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-2">
+                  }
+                />
+                <DetailList
+                  items={[
+                    { label: 'Perfil', value: ROLE_LABEL[member.role] },
+                    member.invitePending && { label: 'Convite', value: <Badge tone="warning">Pendente</Badge> },
+                  ]}
+                />
+                <ActionRow>
                   <Button variant="outline" size="sm" onClick={() => setEditing(member)}>
                     Editar<span className="sr-only"> {member.displayName}</span>
                   </Button>
@@ -70,7 +72,7 @@ export function TeamPage() {
                     {member.active ? 'Desativar' : 'Reativar'}
                     <span className="sr-only"> {member.displayName}</span>
                   </Button>
-                </div>
+                </ActionRow>
               </Card>
             </li>
           ))}

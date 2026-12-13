@@ -48,6 +48,19 @@
     }
   }
 }
+/*
+ * Cores fixas do produto (B-43): o manual de uso usa a identidade do CampusPet, e não as cores
+ * configuradas pela instituição, para não precisar ser adaptado a cada instalação. Repete os
+ * valores padrão do @theme num escopo próprio, que tem precedência sobre os do documento.
+ */
+.product-brand {
+  --color-brand-50: #faf1ea;
+  --color-brand-100: #f3e6d8;
+  --color-brand-600: #a54024;
+  --color-brand-700: #a54024;
+  --color-brand-800: #7d2f1a;
+  --color-brand-900: color-mix(in srgb, #7d2f1a 70%, black);
+}
 
 @layer base {
   html {

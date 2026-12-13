@@ -76,7 +76,9 @@ test('voluntário propõe despesa com comprovante; valor validado no cliente', a
   const dialog = page.getByRole('dialog', { name: 'Novo lançamento' });
   await dialog.getByLabel('Categoria').selectOption({ label: categories.expense });
   await dialog.getByLabel('Descrição').fill('Consulta veterinária (fictícia)');
+  // B-35: valor inválido preenchido de uma vez fica como veio (a máscara não o transforma) e é recusado.
   await dialog.getByLabel('Valor (R$)').fill('12,345');
+  await expect(dialog.getByLabel('Valor (R$)')).toHaveValue('12,345');
   await dialog.getByLabel('Forma de pagamento').selectOption('pix');
   await dialog.getByRole('button', { name: 'Enviar para aprovação' }).click();
   await expect(
@@ -134,7 +136,7 @@ test('cancelar o seletor de arquivos mantém o formulário, os campos e os anexo
   await cancelPicker();
   await expect(dialog).toBeVisible();
   await expect(chosen.getByText('recibo-a.pdf', { exact: false })).toBeVisible();
-  await expect(dialog.getByLabel('Valor (R$)')).toHaveValue('80,00');
+  await expect(dialog.getByLabel('Valor (R$)')).toHaveValue('R$ 80,00');
 
   // 3. Escolher de novo o mesmo arquivo não duplica; outro arquivo é acrescentado.
   await files.setInputFiles(fileA);
@@ -274,7 +276,7 @@ test('escolhas sobrepostas do mesmo arquivo incluem uma cópia só', async ({ pa
 test('gestor confere comprovante, aprova, estorna e vê totais sem materiais', async ({ page }) => {
   await login(page, managerEmail(), managerPassword());
   await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Pendências' }).click();
-  const item = page.getByRole('listitem').filter({ hasText: `Enviada por ${volunteerName}` });
+  const item = page.getByRole('listitem').filter({ hasText: volunteerName });
   await item.getByRole('button', { name: 'Ver detalhes' }).click();
   const dialog = page.getByRole('dialog', { name: 'Detalhe da pendência' });
   await expect(dialog.getByText('Lançamento financeiro')).toBeVisible();
@@ -288,7 +290,8 @@ test('gestor confere comprovante, aprova, estorna e vê totais sem materiais', a
   await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Financeiro' }).click();
   const entry = page.getByRole('listitem').filter({ hasText: 'Consulta veterinária (fictícia)' });
   await expect(entry.getByText('R$ 1.234,56')).toBeVisible();
-  await expect(entry.getByText(`Registrado por ${volunteerName}, confirmado por`, { exact: false })).toBeVisible();
+  await expect(entry.getByText(volunteerName, { exact: true })).toBeVisible();
+  await expect(entry.getByText('Confirmado por', { exact: true })).toBeVisible();
 
   // Doação material: fora do saldo.
   await page.getByRole('button', { name: 'Novo lançamento' }).click();
@@ -320,12 +323,15 @@ test('gestor confere comprovante, aprova, estorna e vê totais sem materiais', a
   await reverse.getByLabel('Motivo do estorno').fill('Valor lançado em duplicidade');
   await reverse.getByRole('button', { name: 'Confirmar estorno' }).click();
   await expect(page.getByText('Estorno registrado.', { exact: false })).toBeVisible();
-  await expect(entry.getByText('Estornado')).toBeVisible();
+  await expect(entry.getByText('Estornado', { exact: true })).toBeVisible();
   await expect(entry.getByRole('button', { name: 'Estornar' })).toHaveCount(0);
 
   // Totais acima da lista: mesmo período e mesmos valores do Resumo, inclusive com o estorno.
   const totals = page.getByRole('region', { name: /^Totais de/ });
-  await expect(totals.getByText('Pendências e doações materiais não entram.', { exact: false })).toBeVisible();
+  await expect(totals).toBeVisible();
+  // A regra dos totais fica recolhida em "Como funciona?" (B-42).
+  await page.getByRole('button', { name: 'Como funciona?' }).click();
+  await expect(page.getByText(/doações materiais não entram no saldo/)).toBeVisible();
   const today = await page.getByLabel('Fim do período').inputValue();
   const [y, m, d] = today.split('-');
   const balanceLabel = `Saldo das movimentações até ${d}/${m}/${y}`;
@@ -552,7 +558,7 @@ test('gestor: mês anterior e estorno no mês seguinte conferem nas abas Lançam
     .getByRole('list', { name: 'Lançamentos' })
     .getByRole('listitem')
     .filter({ hasText: `Despesa estornada no mês seguinte ${suffix}` });
-  await expect(reversedCard.getByText('Estornado')).toBeVisible();
+  await expect(reversedCard.getByText('Estornado', { exact: true })).toBeVisible();
 
   // Todo o histórico: resultado e saldo coincidem.
   await page.getByRole('button', { name: 'Todo o histórico' }).click();
@@ -695,7 +701,7 @@ test('voluntário: JPEG com orientação e GPS e PNG com textos são enviados co
   await dialog.getByLabel('Descrição').fill('Compra com nota fotografada (fictícia)');
   await dialog.getByLabel('Valor (R$)').fill('45,90');
   await dialog.getByLabel('Forma de pagamento').selectOption('pix');
-  await expect(dialog.getByText('o que aparece na própria imagem continua visível', { exact: false })).toBeVisible();
+  await expect(dialog.getByText('o que aparece nelas continua visível', { exact: false })).toBeVisible();
   await dialog.getByLabel('Comprovantes', { exact: true }).setInputFiles([
     { name: 'nota.jpg', mimeType: 'image/jpeg', buffer: jpeg },
     { name: 'print.png', mimeType: 'image/png', buffer: png },

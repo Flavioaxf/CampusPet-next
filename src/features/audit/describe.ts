@@ -226,15 +226,20 @@ function valueText(key: string, value: unknown, action: string): string | null {
   }
 }
 
-/** Resumo legível de `changes`, na ordem gravada, sem identificadores e sem valores vazios. */
-export function describeChanges(action: string, changes: unknown): string {
-  if (!changes || typeof changes !== 'object') return '';
+/** Itens legíveis de `changes`, na ordem gravada, sem identificadores e sem valores vazios (B-42). */
+export function describeChangeItems(action: string, changes: unknown): Array<{ label: string; value: string }> {
+  if (!changes || typeof changes !== 'object') return [];
   return Object.entries(changes as Record<string, unknown>)
     .filter(([key]) => !hidden(key))
-    .map(([key, value]) => {
+    .flatMap(([key, value]) => {
       const text = valueText(key, value, action);
-      return text === null ? null : `${fieldName(key)}: ${text}`;
-    })
-    .filter(Boolean)
+      return text === null ? [] : [{ label: fieldName(key), value: text }];
+    });
+}
+
+/** Resumo legível de `changes` em uma linha. */
+export function describeChanges(action: string, changes: unknown): string {
+  return describeChangeItems(action, changes)
+    .map(({ label, value }) => `${label}: ${value}`)
     .join(' · ');
 }

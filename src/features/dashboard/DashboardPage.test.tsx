@@ -13,8 +13,10 @@ const state = {
   showcaseOff: false,
   bigCritical: false,
   failMore: false,
+  portalOn: true,
 };
 vi.mock('@/features/auth/profile', () => ({ useProfile: () => ({ data: { role: state.role } }) }));
+vi.mock('@/features/portal/api', () => ({ usePortalConfig: () => ({ data: { portal_enabled: state.portalOn } }) }));
 
 const ZERO = {
   approvals_death: 0,
@@ -160,6 +162,7 @@ beforeEach(() => {
   state.showcaseOff = false;
   state.bigCritical = false;
   state.failMore = false;
+  state.portalOn = true;
   moreCalls.length = 0;
   overviewCalls.length = 0;
   summaryCalls.length = 0;
@@ -297,6 +300,24 @@ describe('Visão geral do gestor', () => {
     renderPage();
     expect(within(region('Situação de hoje')).getByText('Vitrine do portal desligada')).toBeInTheDocument();
     expect(within(region('Situação de hoje')).queryByText(/^\d+ no portal/)).toBeNull();
+  });
+
+  it('B-35: o atalho do portal só aparece com o portal ligado', () => {
+    const { unmount } = renderPage();
+    const header = () => screen.getByRole('banner');
+    expect(
+      within(header())
+        .getAllByRole('link')
+        .map((a) => a.getAttribute('href')),
+    ).toEqual(['/app/animais/novo', '/']);
+    unmount();
+    state.portalOn = false;
+    renderPage();
+    expect(
+      within(header())
+        .getAllByRole('link')
+        .map((a) => a.getAttribute('href')),
+    ).toEqual(['/app/animais/novo']);
   });
 
   it('sem pendências, diz que não há nada a fazer', () => {

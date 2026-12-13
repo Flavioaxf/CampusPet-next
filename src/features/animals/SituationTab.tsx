@@ -76,7 +76,7 @@ export function SituationTab({
               ? 'Como gestor, a efetivação é imediata e auditada.'
               : 'Sua proposta vai para a central de pendências; nada é efetivado antes da decisão do gestor.'}
           </p>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid gap-2 sm:flex sm:flex-wrap">
             <Button
               data-opens="adoption"
               variant="outline"

@@ -11,6 +11,7 @@ import { AdoptionsPage } from '@/features/approvals/AdoptionsPage';
 import { ApprovalsPage } from '@/features/approvals/ApprovalsPage';
 import { AuditPage } from '@/features/audit/AuditPage';
 import { FinancePage } from '@/features/finance/FinancePage';
+import { ManualPage } from '@/features/help/ManualPage';
 import { PortalLayout } from '@/features/portal/PortalLayout';
 import { AboutPage, HelpPage, PortalHome, TransparencyPage } from '@/features/portal/PortalPages';
 import { AnimalProfilePage, ShowcasePage } from '@/features/portal/ShowcasePages';
@@ -78,6 +79,7 @@ export const router = createBrowserRouter([
             element: <RequireAuth roles={['manager']} />,
             children: [{ index: true, element: <SettingsPage /> }],
           },
+          { path: 'ajuda', element: <ManualPage /> },
           { path: 'sobre', element: <AboutAppPage /> },
         ],
       },

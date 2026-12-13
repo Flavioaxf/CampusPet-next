@@ -265,9 +265,8 @@ export function SettingsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold">Configurações</h1>
-        <p className="text-slate-700">
-          Identidade, seções públicas e aparência do portal. Última alteração das configurações gerais:{' '}
-          {new Date(row.updated_at).toLocaleString('pt-BR')}
+        <p className="text-sm text-slate-600">
+          Última alteração: {new Date(row.updated_at).toLocaleString('pt-BR')}
           {row.updated_by_name ? ` por ${row.updated_by_name}` : ''}.
         </p>
       </div>
@@ -792,7 +791,7 @@ function LogoSection({ hasLogo, stamp }: { hasLogo: boolean; stamp: string | nul
           veem com o portal ativo; a equipe o vê no painel em qualquer caso.
         </p>
       </div>
-      <div className="flex flex-wrap items-center gap-4">
+      <div className="grid gap-4 sm:grid-cols-[6rem_minmax(0,1fr)] sm:items-start">
         <div className="flex size-24 items-center justify-center rounded-md border border-slate-200 bg-slate-50">
           {logoUrl ? (
             <img src={logoUrl} alt="Logotipo atual" className="max-h-20 max-w-20 object-contain" />
@@ -800,7 +799,7 @@ function LogoSection({ hasLogo, stamp }: { hasLogo: boolean; stamp: string | nul
             <span className="text-xs text-slate-600">{hasLogo ? 'Carregando…' : 'Sem logotipo'}</span>
           )}
         </div>
-        <div className="space-y-2">
+        <div className="min-w-0 space-y-2">
           <Field label="Enviar novo logotipo" hint="JPEG ou PNG, até 5 MB. Metadados são removidos antes do envio.">
             {(p) => (
               <Input

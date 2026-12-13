@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Alert, Badge, Card, Spinner } from '@/components/ui/feedback';
+import { DetailList } from '@/components/ui/layout';
 import { Field, Input, Select, Textarea } from '@/components/ui/form';
 import {
   useIntentKey,
@@ -78,12 +79,31 @@ export function PublicationTab({ animal, isManager }: { animal: AnimalDetail; is
     <div data-inline-forms={focus.scope} className="space-y-4">
       {feedback && <Alert tone={feedback.tone}>{feedback.text}</Alert>}
       <Card className="space-y-3">
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Situação de exposição">
-          <Badge tone={p.published ? 'success' : 'neutral'}>{p.published ? 'Publicado' : 'Não publicado'}</Badge>
-          <Badge tone={p.exposable ? 'success' : 'neutral'}>
-            {p.exposable ? 'Elegível para exposição' : 'Não elegível'}
-          </Badge>
-          {p.publication_suspended && <Badge tone="warning">Exposição suspensa preventivamente</Badge>}
+        <div role="group" aria-label="Situação de exposição">
+          <DetailList
+            items={[
+              {
+                label: 'Publicação',
+                value: (
+                  <Badge tone={p.published ? 'success' : 'neutral'}>
+                    {p.published ? 'Publicado' : 'Não publicado'}
+                  </Badge>
+                ),
+              },
+              {
+                label: 'Exposição',
+                value: (
+                  <Badge tone={p.exposable ? 'success' : 'neutral'}>
+                    {p.exposable ? 'Elegível para exposição' : 'Não elegível'}
+                  </Badge>
+                ),
+              },
+              p.publication_suspended && {
+                label: 'Suspensão',
+                value: <Badge tone="warning">Exposição suspensa preventivamente</Badge>,
+              },
+            ]}
+          />
         </div>
         {p.pending_death && (
           <Alert>Há registro de óbito aguardando decisão: a exposição fica suspensa até a revisão do gestor.</Alert>

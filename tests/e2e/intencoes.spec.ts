@@ -99,7 +99,7 @@ async function openTab(page: Page, animalId: string, tab: string) {
   const name = Object.entries(ids).find(([, id]) => id === animalId)![0] as keyof typeof animals;
   await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Animais' }).click();
   await page.getByLabel('Nome ou identificação').fill(animals[name]);
-  await page.getByRole('button', { name: 'Filtrar' }).click();
+  await page.getByLabel('Nome ou identificação').press('Enter');
   await page.getByRole('link', { name: new RegExp(animals[name]) }).click();
   await expect(page.getByRole('heading', { name: animals[name] })).toBeVisible();
   await page.getByRole('tab', { name: tab }).click();

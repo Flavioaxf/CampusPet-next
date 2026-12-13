@@ -22,6 +22,7 @@ const PAINEL = [
   ['/app/auditoria', 'Auditoria'],
   ['/app/configuracoes', 'Configurações'],
   ['/app/sobre', 'Sobre o aplicativo'],
+  ['/app/ajuda', 'Manual de uso'],
 ] as const;
 
 const TAMANHOS = [

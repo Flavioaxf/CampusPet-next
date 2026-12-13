@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Alert, Card, Spinner } from '@/components/ui/feedback';
 import { Field, Input, Select } from '@/components/ui/form';
+import { PageHeader } from '@/components/ui/layout';
 import { formatDate, institutionToday, SPECIES, SPECIES_LABEL, type Species } from '@/features/animals/labels';
 import { ADOPTION_STATUS_LABEL } from '@/features/approvals/labels';
 import { formatBRL } from '@/lib/money';
@@ -288,9 +289,9 @@ function Result({
   const hasRows = table.rows.length > 0;
   return (
     <section aria-labelledby="report-result-title" className="space-y-3">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 id="report-result-title" className="text-lg font-semibold">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+        <div className="min-w-0">
+          <h2 id="report-result-title" className="text-lg font-semibold break-words">
             {title}
           </h2>
           {summary && <div className="text-sm text-slate-700">{summary}</div>}
@@ -350,12 +351,15 @@ export function ReportsPage() {
 
   return (
     <div className="space-y-5">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Relatórios</h1>
-        <p className="text-sm text-slate-600">
-          Consulte os registros efetivos e exporte em CSV com os mesmos filtros da tela.
-        </p>
-      </header>
+      <PageHeader
+        title="Relatórios"
+        help={
+          <p>
+            Os relatórios mostram só registros efetivados; pendências não entram. O CSV exportado usa os mesmos filtros
+            da tela.
+          </p>
+        }
+      />
 
       <Card className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

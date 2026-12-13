@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { buttonVariants, Button } from '@/components/ui/button';
 import { Alert, Badge, Card, Spinner } from '@/components/ui/feedback';
 import { Field, Input, Select } from '@/components/ui/form';
+import { ItemHeader, PageHeader } from '@/components/ui/layout';
+import { Pager } from '@/components/ui/pager';
 import { toAppError } from '@/lib/errors';
 import { PAGE_SIZE, useAnimals, type AnimalFilters } from './api';
 import {
@@ -20,21 +22,33 @@ import {
 
 const INITIAL: AnimalFilters = { search: '', species: '', careStatus: '', archived: 'active', page: 0 };
 
+/** Espera a pessoa parar de digitar antes de buscar (B-42). */
+const SEARCH_DELAY_MS = 400;
+
 export function AnimalListPage() {
-  const [draft, setDraft] = useState(INITIAL);
+  // B-42: os filtros aplicam ao escolher; a busca por nome aplica ao parar de digitar.
+  const [search, setSearch] = useState('');
   const [filters, setFilters] = useState(INITIAL);
   const animals = useAnimals(filters);
   const total = animals.data?.total ?? 0;
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const set = (patch: Partial<AnimalFilters>) => setFilters((f) => ({ ...f, ...patch, page: 0 }));
+
+  useEffect(() => {
+    if (search === filters.search) return;
+    const timer = setTimeout(() => setFilters((f) => ({ ...f, search, page: 0 })), SEARCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [search, filters.search]);
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Animais</h1>
-        <Link to="/app/animais/novo" className={buttonVariants()}>
-          Cadastrar animal
-        </Link>
-      </div>
+      <PageHeader
+        title="Animais"
+        actions={
+          <Link to="/app/animais/novo" className={buttonVariants()}>
+            Cadastrar animal
+          </Link>
+        }
+      />
 
       <form
         role="search"
@@ -42,25 +56,20 @@ export function AnimalListPage() {
         className="grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5"
         onSubmit={(event) => {
           event.preventDefault();
-          setFilters({ ...draft, page: 0 });
+          // Enter na busca aplica na hora, sem esperar a pausa.
+          setFilters((f) => ({ ...f, search, page: 0 }));
         }}
       >
         <div className="lg:col-span-2">
           <Field label="Nome ou identificação">
             {(p) => (
-              <Input
-                {...p}
-                type="search"
-                value={draft.search}
-                maxLength={120}
-                onChange={(e) => setDraft({ ...draft, search: e.target.value })}
-              />
+              <Input {...p} type="search" value={search} maxLength={120} onChange={(e) => setSearch(e.target.value)} />
             )}
           </Field>
         </div>
         <Field label="Espécie">
           {(p) => (
-            <Select {...p} value={draft.species} onChange={(e) => setDraft({ ...draft, species: e.target.value })}>
+            <Select {...p} value={filters.species} onChange={(e) => set({ species: e.target.value })}>
               <option value="">Todas</option>
               {SPECIES.map((v) => (
                 <option key={v} value={v}>
@@ -72,11 +81,7 @@ export function AnimalListPage() {
         </Field>
         <Field label="Situação">
           {(p) => (
-            <Select
-              {...p}
-              value={draft.careStatus}
-              onChange={(e) => setDraft({ ...draft, careStatus: e.target.value })}
-            >
+            <Select {...p} value={filters.careStatus} onChange={(e) => set({ careStatus: e.target.value })}>
               <option value="">Todas</option>
               {CARE_STATUS.map((v) => (
                 <option key={v} value={v}>
@@ -90,8 +95,8 @@ export function AnimalListPage() {
           {(p) => (
             <Select
               {...p}
-              value={draft.archived}
-              onChange={(e) => setDraft({ ...draft, archived: e.target.value as AnimalFilters['archived'] })}
+              value={filters.archived}
+              onChange={(e) => set({ archived: e.target.value as AnimalFilters['archived'] })}
             >
               <option value="active">Ativos</option>
               <option value="archived">Arquivados</option>
@@ -99,16 +104,15 @@ export function AnimalListPage() {
             </Select>
           )}
         </Field>
-        <div className="flex gap-2 sm:col-span-2 lg:col-span-5">
-          <Button type="submit">Filtrar</Button>
+        <div className="flex justify-end sm:col-span-2 lg:col-span-5">
           <Button
             variant="outline"
             onClick={() => {
-              setDraft(INITIAL);
+              setSearch('');
               setFilters(INITIAL);
             }}
           >
-            Limpar
+            Limpar filtros
           </Button>
         </div>
       </form>
@@ -131,11 +135,15 @@ export function AnimalListPage() {
                   to={`/app/animais/${a.id}`}
                   className="block rounded-lg border border-slate-200 bg-white p-4 shadow-sm hover:border-brand-500 focus-visible:outline-2"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-medium">{a.name}</span>
-                    <span className="text-sm text-slate-600">{SPECIES_LABEL[a.species as Species]}</span>
-                  </div>
+                  <ItemHeader
+                    title={a.name}
+                    aside={<span className="text-sm text-slate-600">{SPECIES_LABEL[a.species as Species]}</span>}
+                  />
+                  {/* B-42: selos curtos e sempre na mesma ordem (arquivado, situação, modo, saúde), para
+                      caberem numa linha no celular; numa tela mais estreita passam para a linha de
+                      baixo em vez de ficarem escondidos. */}
                   <div className="mt-2 flex flex-wrap gap-2">
+                    {a.archived && <Badge tone="warning">Arquivado</Badge>}
                     <Badge>{CARE_STATUS_LABEL[a.care_status as CareStatus]}</Badge>
                     <Badge>{CARE_MODE_LABEL[a.care_mode as CareMode]}</Badge>
                     <Badge
@@ -147,33 +155,20 @@ export function AnimalListPage() {
                             : 'neutral'
                       }
                     >
-                      Saúde: {HEALTH_LABEL[a.health_condition as HealthCondition]}
+                      <span className="sr-only">Saúde: </span>
+                      {HEALTH_LABEL[a.health_condition as HealthCondition]}
                     </Badge>
-                    {a.archived && <Badge tone="warning">Arquivado</Badge>}
                   </div>
                 </Link>
               </li>
             ))}
           </ul>
-          <nav aria-label="Paginação" className="flex items-center justify-between gap-3">
-            <Button
-              variant="outline"
-              disabled={filters.page === 0}
-              onClick={() => setFilters({ ...filters, page: filters.page - 1 })}
-            >
-              Anterior
-            </Button>
-            <span className="text-sm text-slate-600">
-              Página {filters.page + 1} de {pages}
-            </span>
-            <Button
-              variant="outline"
-              disabled={filters.page + 1 >= pages}
-              onClick={() => setFilters({ ...filters, page: filters.page + 1 })}
-            >
-              Próxima
-            </Button>
-          </nav>
+          <Pager
+            page={filters.page}
+            total={total}
+            pageSize={PAGE_SIZE}
+            onChange={(page) => setFilters({ ...filters, page })}
+          />
         </>
       )}
     </div>

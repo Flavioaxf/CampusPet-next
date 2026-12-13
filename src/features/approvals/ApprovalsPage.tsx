@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Alert, Badge, Card, Spinner } from '@/components/ui/feedback';
 import { Field, Input, Select } from '@/components/ui/form';
+import { ActionRow, DetailList, ItemHeader, PageHeader, type Detail } from '@/components/ui/layout';
+import { Pager as ListPager } from '@/components/ui/pager';
 import { useProfile } from '@/features/auth/profile';
 import {
   CARE_STATUS_LABEL,
@@ -53,14 +55,16 @@ export function ApprovalsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Pendências</h1>
-        <p className="text-sm text-slate-600">
-          {isManager
-            ? 'Propostas da equipe aguardando decisão. Nada é efetivado antes da aprovação.'
-            : 'Suas propostas enviadas para decisão do gestor.'}
-        </p>
-      </div>
+      <PageHeader
+        title="Pendências"
+        help={
+          <p>
+            {isManager
+              ? 'Aqui ficam as propostas da equipe aguardando a sua decisão. Nada é efetivado antes da aprovação.'
+              : 'Aqui ficam as propostas que você enviou para decisão do gestor. Nada é efetivado antes da aprovação.'}
+          </p>
+        }
+      />
 
       <Card className="grid gap-4 sm:grid-cols-2">
         <Field label="Situação">
@@ -116,23 +120,24 @@ export function ApprovalsPage() {
           <ul className="space-y-3" aria-label="Pendências">
             {list.data.rows.map((row) => (
               <li key={row.id}>
-                <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
-                  <div className="space-y-1">
-                    <p className="font-medium">
-                      {OPERATION_LABEL[row.operation_type] ?? row.operation_type}
-                      {row.animal_name && <> · {row.animal_name}</>}
-                    </p>
-                    <EntrySummary row={row} />
-                    <p className="text-sm text-slate-600">
-                      Enviada por {row.submitted_by_name} em {formatDateTime(row.submitted_at)}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <Badge tone={APPROVAL_STATUS_TONE[row.status]}>{APPROVAL_STATUS_LABEL[row.status]}</Badge>
+                <Card className="space-y-3 p-4">
+                  <ItemHeader
+                    title={OPERATION_LABEL[row.operation_type] ?? row.operation_type}
+                    subtitle={row.animal_name}
+                    aside={<Badge tone={APPROVAL_STATUS_TONE[row.status]}>{APPROVAL_STATUS_LABEL[row.status]}</Badge>}
+                  />
+                  <DetailList
+                    items={[
+                      ...entryDetails(row),
+                      { label: 'Enviada por', value: row.submitted_by_name },
+                      { label: 'Enviada em', value: formatDateTime(row.submitted_at) },
+                    ]}
+                  />
+                  <ActionRow>
                     <Button variant="outline" size="sm" onClick={() => setSelected(row.id)}>
                       Ver detalhes
                     </Button>
-                  </div>
+                  </ActionRow>
                 </Card>
               </li>
             ))}
@@ -154,7 +159,23 @@ export function ApprovalsPage() {
   );
 }
 
-/** Resumo do lançamento proposto na própria lista (B-16): tipo, valor e categoria. */
+/** Lançamento proposto na lista (B-16; B-42): tipo e valor, categoria, cada um no seu lugar. */
+function entryDetails(row: ApprovalRow): Detail[] {
+  if (row.operation_type !== 'financial_entry' || !row.entry_kind) return [];
+  const kind = row.entry_kind as EntryKind;
+  const value =
+    kind === 'material_donation'
+      ? row.entry_estimated_value
+        ? `valor estimado ${formatBRL(row.entry_estimated_value)} (fora do saldo)`
+        : 'sem valor estimado'
+      : formatBRL(row.entry_amount);
+  return [
+    { label: ENTRY_KIND_LABEL[kind] ?? kind, value },
+    row.entry_category_name ? { label: 'Categoria', value: row.entry_category_name } : null,
+  ];
+}
+
+/** Resumo do lançamento proposto em uma linha (B-16): tipo, valor e categoria. */
 export function EntrySummary({ row }: { row: ApprovalRow }) {
   if (row.operation_type !== 'financial_entry' || !row.entry_kind) return null;
   const kind = row.entry_kind as EntryKind;
@@ -182,21 +203,7 @@ export function Pager({
   onChange: (page: number) => void;
   pageSize?: number;
 }) {
-  const pages = Math.max(1, Math.ceil(total / pageSize));
-  if (pages <= 1) return null;
-  return (
-    <nav aria-label="Paginação" className="flex items-center justify-between gap-2">
-      <Button variant="outline" disabled={page === 0} onClick={() => onChange(page - 1)}>
-        Anterior
-      </Button>
-      <span className="text-sm text-slate-600">
-        Página {page + 1} de {pages}
-      </span>
-      <Button variant="outline" disabled={page + 1 >= pages} onClick={() => onChange(page + 1)}>
-        Próxima
-      </Button>
-    </nav>
-  );
+  return <ListPager page={page} total={total} onChange={onChange} pageSize={pageSize} />;
 }
 
 function ApprovalDialog({
@@ -243,28 +250,27 @@ function ApprovalDialog({
         <Alert tone="error">{toAppError(detail.error).message}</Alert>
       ) : (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={APPROVAL_STATUS_TONE[d!.status]}>{APPROVAL_STATUS_LABEL[d!.status]}</Badge>
-            <span className="text-sm font-medium">{OPERATION_LABEL[d!.operation_type]}</span>
-          </div>
-          {d!.animal_id && (
-            <p className="text-sm">
-              Animal:{' '}
-              <Link to={`/app/animais/${d!.animal_id}`} className="text-brand-700 underline underline-offset-4">
-                {d!.animal_name}
-              </Link>
-            </p>
-          )}
-          <p className="text-sm text-slate-600">
-            Enviada por {d!.submitted_by_name} em {formatDateTime(d!.submitted_at)}
-            {d!.decided_at && (
-              <>
-                {' '}
-                · Decidida por {d!.decided_by_name} em {formatDateTime(d!.decided_at)}
-              </>
-            )}
-          </p>
-          {d!.decision_reason && <p className="text-sm">Motivo: {d!.decision_reason}</p>}
+          <ItemHeader
+            title={OPERATION_LABEL[d!.operation_type]}
+            aside={<Badge tone={APPROVAL_STATUS_TONE[d!.status]}>{APPROVAL_STATUS_LABEL[d!.status]}</Badge>}
+          />
+          <DetailList
+            items={[
+              d!.animal_id && {
+                label: 'Animal',
+                value: (
+                  <Link to={`/app/animais/${d!.animal_id}`} className="text-brand-700 underline underline-offset-4">
+                    {d!.animal_name}
+                  </Link>
+                ),
+              },
+              { label: 'Enviada por', value: d!.submitted_by_name },
+              { label: 'Enviada em', value: formatDateTime(d!.submitted_at) },
+              d!.decided_at && { label: 'Decidida por', value: d!.decided_by_name },
+              d!.decided_at && { label: 'Decidida em', value: formatDateTime(d!.decided_at) },
+              d!.decision_reason && { label: 'Motivo', value: d!.decision_reason },
+            ]}
+          />
 
           <section aria-label="Proposta" className="space-y-1">
             <h3 className="text-sm font-semibold">Proposta</h3>

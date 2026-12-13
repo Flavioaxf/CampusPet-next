@@ -16,6 +16,7 @@ Especificar a experiência mínima de uso em desktop e smartphone da aplicação
 - Estados de carregamento, vazio, erro de rede, sem permissão, conflito e sucesso. Não confirmar operação antes da resposta do backend. Pendências devem ser identificadas como propostas, não como registros confirmados.
 - Acessibilidade: contraste de texto normal de pelo menos 4,5:1 e de texto grande 3:1 como meta WCAG AA; navegação por teclado, foco visível, textos alternativos e estados identificados por texto/ícone, não só cor. Não permitir tema que inviabilize leitura. Alvos de toque confortáveis (meta 44 px quando possível). Verificar zoom e layout em 360, 768 e 1280 px como amostras, sem limitar suporte a essas larguras.
 - Paginação e filtros consistentes; formatos de erro não revelam dados privados. Ocultar menus proibidos melhora usabilidade, mas autorização depende do backend.
+- Posição fixa (B-42, aprovada pelo responsável em 12/12/2026): cada informação tem um lugar que não depende do tamanho do texto. Cabeçalho de página com título e ação principal na mesma linha; cartões com título à esquerda e valor, selo ou ação curta numa coluna própria à direita; dados secundários em rótulo e valor, sempre na mesma ordem; ações do cartão alinhadas à direita. Filtros de lista aplicam ao escolher, a busca por nome aplica ao parar de digitar, e "Limpar filtros" fica em todas as listas. Paginação com Primeira, Anterior, escolha da página, Próxima e Última. No celular, abas numa linha deslizável e conta do usuário num botão com as iniciais (nome, papel e Sair). Textos enxutos (13/12/2026): a tela mostra só o que evita erro na hora (campo obrigatório, consequência de uma ação, aviso de privacidade); a explicação das regras fica recolhida em "Como funciona?", aberta com um toque. "Voltar" é um botão com seta e alvo de 44 px.
 
 ## 3. Navegação
 
@@ -41,9 +42,10 @@ flowchart TD
     B --> Z[Auditoria - gestor]
     B --> K[Configurações - gestor]
     B --> O[Sobre o aplicativo]
+    B --> M[Ajuda - manual de uso]
 ```
 
-Rotas propostas, sujeitas a framework: `/`, `/adocao`, `/adocao/:id`, `/transparencia`, `/sobre`, `/ajudar`, `/login`, `/recuperar-senha`, `/redefinir-senha`, `/convite`, `/app`, `/app/animais`, `/app/animais/:id`, `/app/adocoes`, `/app/financeiro`, `/app/pendencias`, `/app/relatorios`, `/app/equipe`, `/app/auditoria`, `/app/configuracoes`, `/app/sobre`. Portal desligado: apresentar entrada neutra de login, sem divulgar dados da organização além do autorizado. Rota pública desabilitada/animal inelegível: resposta de indisponibilidade ou 404, sem dados privados. Redirecionamentos Auth validados. Acesso direto interno exige sessão e papel.
+Rotas propostas, sujeitas a framework: `/`, `/adocao`, `/adocao/:id`, `/transparencia`, `/sobre`, `/ajudar`, `/login`, `/recuperar-senha`, `/redefinir-senha`, `/convite`, `/app`, `/app/animais`, `/app/animais/:id`, `/app/adocoes`, `/app/financeiro`, `/app/pendencias`, `/app/relatorios`, `/app/equipe`, `/app/auditoria`, `/app/configuracoes`, `/app/sobre`. Portal desligado: apresentar entrada neutra de login, sem divulgar dados da organização além do autorizado. Rota pública desabilitada/animal inelegível: resposta de indisponibilidade ou 404, sem dados privados. Redirecionamentos Auth validados. Acesso direto interno exige sessão e papel. Manual de uso (B-43): `/app/ajuda`, para os dois perfis; cada perfil vê só as partes que usa, com as cores e a logo do produto (fixas) e imagens da tela com dados fictícios em `/ajuda/`, fora do cache da PWA.
 
 ## 4. Catálogo de telas e controles
 

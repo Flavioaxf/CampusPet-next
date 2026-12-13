@@ -1563,7 +1563,8 @@ Pedido do responsável depois da B-46 e aprovado **só no painel**: 01 e 06 segu
 - Unitários: 58 arquivos, 467 aprovados. Novos (5): Automático segue o sistema; preferência salva e valor inválido; a escolha marca o documento, fica salva e some ao sair do painel; sistema escuro abre o painel no escuro; grupo acessível pelo nome.
 - Tipos, lint e build aprovados.
 - E2E completo (57 testes): 47 aprovados, 2 falhas e 8 não executados na 1ª rodada. As duas falhas foram do Supabase local: conexão interrompida ao abrir o link de convite em `identity` e "createUser falhou: sem usuário" em `intencoes`. Os não executados vinham depois delas nos mesmos arquivos. Na repetição de `identity` e `intencoes`, outro teste de `intencoes` falhou uma vez (aviso de erro que não apareceu) e depois passou duas vezes seguidas (4 de 4). Fica registrado como instabilidade do ambiente local.
-- Conferência visual no escuro, no computador e no celular, com a instituição em azul: Visão geral, Animais, ficha e aba Saúde, Financeiro e a janela de novo lançamento, Pendências, Adoções, Configurações, Equipe, Ajuda, Auditoria e o menu do celular. Antes dos ajustes, a janela ficava cinza-preta, a opção escolhida quase não se destacava e os textos vermelhos ficavam escuros demais; tudo foi corrigido e fotografado de novo.- Contraste no escuro com cores arbitrárias da instituição: calculado para todas as cores de uma grade RGB (passo 15) que têm contraste de pelo menos 4,5:1 com o branco, como exige a configuração. Sobre o fundo dos cartões, o pior caso foi 5,08:1 no texto da marca (tom 700), 6,36:1 no tom 800 e 3,58:1 nos contornos (tom 600), todos acima do mínimo (4,5:1 para texto e 3:1 para contornos).
+- Conferência visual no escuro, no computador e no celular, com a instituição em azul: Visão geral, Animais, ficha e aba Saúde, Financeiro e a janela de novo lançamento, Pendências, Adoções, Configurações, Equipe, Ajuda, Auditoria e o menu do celular. Antes dos ajustes, a janela ficava cinza-preta, a opção escolhida quase não se destacava e os textos vermelhos ficavam escuros demais; tudo foi corrigido e fotografado de novo.
+- Contraste no escuro com cores arbitrárias da instituição: calculado para todas as cores de uma grade RGB (passo 15) que têm contraste de pelo menos 4,5:1 com o branco, como exige a configuração. Sobre o fundo dos cartões, o pior caso foi 5,08:1 no texto da marca (tom 700), 6,36:1 no tom 800 e 3,58:1 nos contornos (tom 600), todos acima do mínimo (4,5:1 para texto e 3:1 para contornos).
 
 **Revisão do Codex (adversarial, base `develop`):** ciclo 1 aprovado, sem apontamentos. O Codex lembrou que a revisão dele foi estática, sem navegador real nem cálculo de contraste; o cálculo acima e a conferência visual cobrem esses dois pontos.
 
@@ -1573,7 +1574,7 @@ Pedido do responsável depois da B-46 e aprovado **só no painel**: 01 e 06 segu
 
 **Terceiro ajuste pedido pelo responsável (piscada na troca de tema):** botões e campos têm uma transição curta de cor; na troca, cada um animava no seu tempo e a tela parecia piscar. Agora as transições ficam desligadas só no instante da troca, e o tema é aplicado antes da pintura (`useLayoutEffect`), sem um quadro claro antes do escuro ao abrir o painel. Novo teste unitário (469 aprovados); build e E2E completo (57 de 57) aprovados. **Também sem revisão do Codex**, pelo mesmo limite de ciclos.
 
-**Revisão final do Codex, autorizada pelo responsável no chat além do limite de três ciclos (13/12/2026):** cobriu toda a branch e, em especial, os dois ajustes que estavam sem revisão (tema junto do "Sair" e no painel da conta; troca sem piscar). Aprovada, sem apontamentos. Com isso, nenhuma correção da B-47 fica sem revisão. **Esta correção não foi revisada pelo Codex**: o limite de três ciclos da etapa já tinha sido atingido, e ela fica para a decisão do responsável.
+**Revisão final do Codex, autorizada pelo responsável no chat além do limite de três ciclos (13/12/2026):** cobriu toda a branch e, em especial, os dois ajustes que estavam sem revisão (tema junto do "Sair" e no painel da conta; troca sem piscar). Aprovada, sem apontamentos. Com isso, nenhuma correção da B-47 fica sem revisão.
 
 **Não verificado:** conferência no aparelho do responsável e publicação no piloto (autorização à parte); leitor de tela real.
 
@@ -1590,4 +1591,31 @@ Pedido do responsável depois da B-46 e aprovado **só no painel**: 01 e 06 segu
 **Demais testes:** unitários, 469 aprovados; E2E completo no isolado, 57 de 57 aprovados.
 
 **Revisão do Codex (adversarial, base `develop`), ciclo 1:** um apontamento médio, **descartado com prova**. Segundo o Codex, a mesma CSP bloquearia as propriedades `style` do React no enquadramento da capa do portal (`hero.tsx`), na prévia do portal (`AppearanceCard.tsx`) e na amostra de cor (`SettingsPage.tsx`). A CSP sem `unsafe-inline` bloqueia elementos `<style>` e atributos `style` vindos do HTML, mas não estilos aplicados por script via CSSOM, que é como o React aplica `style` no navegador; o app não tem renderização no servidor. Prova com o build servido sob a mesma CSP: nas Configurações, a amostra de cor ficou com o fundo calculado igual ao valor dado (por exemplo `rgb(29, 78, 216)`), a prévia do portal com `scale(0.789333)` e a altura calculada aplicadas, e no portal as imagens da capa com `object-position` aplicado. Nenhum aviso de CSP nessas telas nem nas trocas de tema.
+
+
+## P15.24 Doação em dinheiro sem categoria, B-34 (13/12/2026)
+
+**Decisão do responsável (13/12/2026, alternativa a do registro de continuidade):** dinheiro doado é recurso geral da instituição; a finalidade ou a origem, quando houver (bazar, rifa, campanha), fica na descrição. Categorias passam a ser de dois grupos, "Doações materiais" e "Despesas". O formulário só não mostra o campo, sem texto explicativo. Receitas próprias (bazar, rifa) como tipo à parte ficaram como proposta futura, B-48. Documentos atualizados: 01 §6.3, 02 (RF-09, RF-10 e critérios), 03 (RN-10), 04 e 06.
+
+**Banco (migração `20261213000100_b34_monetary_donation_without_category.sql`):**
+- `category_id` passou a aceitar nulo, com duas restrições: doação material e despesa continuam exigindo categoria (validada em todas as linhas), e doação em dinheiro nova não aceita categoria (`NOT VALID`, para não reescrever lançamentos confirmados, que são imutáveis pela RN-11). Doações antigas conservam a categoria registrada.
+- O gatilho de compatibilidade aceita a categoria nula e liga doação material ao grupo de doação e despesa ao grupo de despesa.
+- A validação do payload recusa categoria em doação em dinheiro e a exige nos demais tipos, para gestor e voluntário. Na decisão, uma pendência antiga de doação em dinheiro com categoria é recusada (`invalid_category`); o gestor a rejeita e pede o reenvio, e nada é apagado.
+- A lista de lançamentos passou a aceitar lançamento sem categoria; no relatório por categoria, todas as doações em dinheiro, antigas e novas, formam uma linha só. A efetivação não mudou.
+
+**Interface:** o campo Categoria some com "Doação em dinheiro"; o card e o detalhe da pendência não mostram categoria nessa doação (se uma pendência antiga tiver, o detalhe avisa que a aprovação será recusada); a lista mostra a descrição como título; o relatório chama a linha de "Doações em dinheiro"; manual e aba Categorias explicam os dois grupos. Sementes de demonstração e do piloto sem categoria na doação em dinheiro; na do piloto, a etiqueta da execução passou para a descrição.
+
+**Testes executados no isolado:**
+- Migração aplicada **sobre a demonstração antiga**, com três doações em dinheiro já com categoria (o caso do piloto): aplicou sem erro; o relatório juntou as três numa linha de R$ 1.420,50, igual às entradas do resumo; despesas R$ 664,90, iguais ao resumo; a lista manteve a categoria das antigas.
+- pgTAP completo depois do reset: 13 arquivos, 474 verificações aprovadas. Novo arquivo `13_monetary_donation_without_category` (30 verificações): restrições, validação, tabela, doação antiga preservada, criação direta e por pendência, pendência antiga recusada e rejeitada, autoria, lista, relatório, resumo e visão do voluntário.
+- Integração: 13 arquivos; 151 aprovados, 1 pulado e 2 falhas em `portal.test.ts`, as duas porque o link assinado da foto saiu com o endereço da rede local (192.168.1.3), configurado no isolado para a prévia no celular, e o teste espera 127.0.0.1. Sem relação com a B-34; os arquivos de financeiro, relatórios, semente do piloto e portal (transparência) passaram.
+- Unitários: 58 arquivos, 471 aprovados (novos: formulário de doação em dinheiro sem campo e sem `category_id`; doação material exige categoria; linha "Doações em dinheiro" na tela e no CSV). Tipos e lint sem erros.
+- E2E completo: 58 de 58 aprovados, com o teste novo em que o voluntário envia doação em dinheiro, a gestora confere card e detalhe sem "Categoria" e aprova, e o lançamento fica sem categoria no banco.
+- Conferência visual (computador e celular): formulário, card e detalhe da pendência e relatório.
+
+**Revisão do Codex (adversarial, árvore de trabalho), ciclo 1:** aprovada, sem apontamentos. O Codex lembrou que a revisão foi estática, sem executar testes; os testes acima cobrem esse ponto.
+
+**Achados fora do escopo, registrados:**
+- Na prévia pela rede local (`http://192.168.1.3:5175`), o navegador não trata a página como contexto seguro, e o envio de lançamentos falha com "erro inesperado" antes de chegar ao servidor. Com o endereço tratado como seguro, o mesmo envio passa. Não afeta o piloto (`https`) nem o E2E (localhost).
+- O manual repete o passo 'Toque em "Confirmar".' no mesmo tópico de adoção, e a lista usa o texto como chave (aviso do React no console). Existia antes da B-34.
 

@@ -62,9 +62,9 @@ const expense = (extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
+// B-34: a doação em dinheiro não tem categoria; `categories.donation` é de doação material.
 const donation = (extra: Record<string, unknown> = {}) => ({
   kind: 'monetary_donation',
-  category_id: categories.donation,
   effective_on: today,
   description: 'Doação fictícia',
   amount: '10.00',
@@ -94,6 +94,7 @@ async function submit(actor: Actor, payload: Record<string, unknown>, requestKey
 type Entry = {
   id: string;
   kind: string;
+  category_name: string | null;
   amount: string | null;
   donor_name: string | null;
   created_by_name: string;
@@ -205,6 +206,11 @@ describe('categorias', () => {
     expect(inactiveUse.error?.message).toBe('category_inactive');
     const wrongKind = await direct(expense({ category_id: categories.donation }));
     expect(wrongKind.error?.message).toBe('invalid_category');
+    // B-34: doação em dinheiro não aceita categoria, nem do gestor nem do voluntário.
+    expect((await direct(donation({ category_id: categories.donation }))).error?.message).toBe('invalid_category');
+    expect((await submit(vol1, donation({ category_id: categories.donation }))).error?.message).toBe(
+      'invalid_category',
+    );
   });
 });
 
@@ -330,6 +336,8 @@ describe('pendências financeiras (central da E3)', () => {
     const mine = (await entries(vol1)).find((r) => r.amount === '120.50')!;
     expect(mine.created_by_name).toBe('Voluntária Financeiro E4');
     expect(mine.from_approval).toBe(true);
+    // B-34: a doação em dinheiro aprovada não tem categoria e aparece na lista mesmo assim.
+    expect(mine.category_name).toBeNull();
     // Doador é dado do gestor (05 §2.1): oculto na listagem e no detalhe já decidido do voluntário.
     expect(mine.donor_name).toBeNull();
     const asManager = (await entries(manager)).find((r) => r.id === mine.id)!;

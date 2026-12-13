@@ -538,8 +538,9 @@ await must(
 step('Financeiro: categorias, lançamentos, estorno, comprovante e proposta…');
 const cat = {};
 for (const [kind, name] of [
-  ['donation', 'Doações gerais'],
-  ['donation', 'Campanha de castração'],
+  // B-34: categorias de doação valem só para a doação material; a doação em dinheiro não tem categoria.
+  ['donation', 'Alimentos'],
+  ['donation', 'Cobertores e caminhas'],
   ['expense', 'Veterinário'],
   ['expense', 'Ração'],
   ['expense', 'Transporte'],
@@ -551,7 +552,6 @@ const entry = (payload) =>
 const entries = [
   {
     kind: 'monetary_donation',
-    category_id: cat['Doações gerais'],
     effective_on: daysAgo(95),
     description: 'Doação avulsa (fictícia)',
     amount: '500.00',
@@ -568,7 +568,6 @@ const entries = [
   },
   {
     kind: 'monetary_donation',
-    category_id: cat['Campanha de castração'],
     effective_on: daysAgo(60),
     description: 'Rifa solidária (fictícia)',
     amount: '820.50',
@@ -593,7 +592,6 @@ const entries = [
   },
   {
     kind: 'monetary_donation',
-    category_id: cat['Doações gerais'],
     effective_on: daysAgo(20),
     description: 'Doação mensal (fictícia)',
     amount: '100.00',
@@ -601,7 +599,7 @@ const entries = [
   },
   {
     kind: 'material_donation',
-    category_id: cat['Doações gerais'],
+    category_id: cat['Alimentos'],
     effective_on: daysAgo(15),
     description: 'Sacos de ração (fictícios)',
     material_quantity: '4',

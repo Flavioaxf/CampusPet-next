@@ -309,7 +309,8 @@ test('gestor confere comprovante, aprova, estorna e vê totais sem materiais', a
   await page.getByRole('button', { name: 'Novo lançamento' }).click();
   form = page.getByRole('dialog', { name: 'Novo lançamento' });
   await form.getByLabel('Tipo').selectOption('monetary_donation');
-  await form.getByLabel('Categoria').selectOption({ label: categories.donation });
+  // B-34: a doação em dinheiro não tem categoria; o campo nem aparece.
+  await expect(form.getByLabel('Categoria')).toHaveCount(0);
   await form.getByLabel('Descrição').fill('Doação avulsa (fictícia)');
   await form.getByLabel('Valor (R$)').fill('50');
   await form.getByLabel('Forma de pagamento').selectOption('cash');
@@ -480,7 +481,6 @@ test('gestor: mês anterior e estorno no mês seguinte conferem nas abas Lançam
   const tag = `mês anterior ${suffix}`;
   await create({
     kind: 'monetary_donation',
-    category_id: categoryOf(categories.donation),
     effective_on: prevDay,
     description: `Doação do ${tag} (fictícia)`,
     amount: '1000.00',
@@ -815,4 +815,48 @@ test('gestor: cópia limpa e nova tentativa após falha não duplica anexo nem l
   );
   expect(counts).toBe('1,1');
   expect((await storedCopy(sent[0]!.id)).equals(sent[0]!.bytes)).toBe(true);
+});
+
+test('B-34: doação em dinheiro do voluntário sem categoria no formulário, no card e no detalhe da pendência', async ({
+  page,
+  browser,
+}) => {
+  const description = `Doação de bazar ${suffix} (fictícia)`;
+  await login(page, volunteer.email, volunteer.password);
+  await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Financeiro' }).click();
+  await page.getByRole('button', { name: 'Novo lançamento' }).click();
+  const form = page.getByRole('dialog', { name: 'Novo lançamento' });
+  await form.getByLabel('Tipo').selectOption('monetary_donation');
+  await expect(form.getByLabel('Categoria')).toHaveCount(0);
+  await form.getByLabel('Descrição').fill(description);
+  await form.getByLabel('Valor (R$)').fill('75,40');
+  await form.getByLabel('Forma de pagamento').selectOption('cash');
+  await form.getByRole('button', { name: 'Enviar para aprovação' }).click();
+  await expect(page.getByText('Lançamento enviado para aprovação do gestor.')).toBeVisible();
+
+  // O gestor numa sessão separada do navegador.
+  const managerContext = await browser.newContext();
+  const managerPage = await managerContext.newPage();
+  await login(managerPage, managerEmail(), managerPassword());
+  await managerPage
+    .getByRole('navigation', { name: 'Navegação principal' })
+    .getByRole('link', { name: 'Pendências' })
+    .click();
+  const item = managerPage.getByRole('listitem').filter({ hasText: 'R$ 75,40' });
+  await expect(item).toHaveCount(1);
+  await expect(item).not.toContainText('Categoria');
+  await item.getByRole('button', { name: 'Ver detalhes' }).click();
+  const detail = managerPage.getByRole('dialog', { name: 'Detalhe da pendência' });
+  await expect(detail.getByText(description)).toBeVisible();
+  await expect(detail).not.toContainText('Categoria');
+  // Nada a revalidar numa doação em dinheiro nova: a seção de situação vigente nem aparece.
+  await expect(detail.getByRole('region', { name: 'Situação vigente' })).toHaveCount(0);
+  await detail.getByRole('button', { name: 'Aprovar' }).click();
+  await expect(managerPage.getByText('Pendência aprovada e efetivada.')).toBeVisible();
+  expect(
+    localSql(
+      `select coalesce(category_id::text, 'sem') from app_private.financial_entries where description = '${description}';`,
+    ),
+  ).toBe('sem');
+  await managerContext.close();
 });

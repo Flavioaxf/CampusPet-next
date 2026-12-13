@@ -131,7 +131,8 @@ test('gestor: totais do mês e do mês anterior coincidem com a aba Resumo', asy
     const { error } = await client.rpc('finance_entry_create', {
       p_payload: {
         kind,
-        category_id: categoryId(kind === 'expense' ? category.expense : category.donation),
+        // B-34: doação em dinheiro sem categoria.
+        ...(kind === 'expense' ? { category_id: categoryId(category.expense) } : {}),
         effective_on: effectiveOn,
         description: `Movimento do painel ${suffix} (fictício)`,
         amount,

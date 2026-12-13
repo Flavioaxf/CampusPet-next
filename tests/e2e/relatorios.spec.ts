@@ -58,13 +58,14 @@ test.beforeAll(async () => {
   }
   const today = localSql(`select app_private.institution_today()::text;`);
   for (const [kind, categoryId, amount] of [
-    ['monetary_donation', ids.donation, '300.00'],
+    // B-34: doação em dinheiro sem categoria.
+    ['monetary_donation', null, '300.00'],
     ['expense', ids.expense, '120.00'],
   ] as const) {
     const { error } = await client.rpc('finance_entry_create', {
       p_payload: {
         kind,
-        category_id: categoryId,
+        ...(categoryId ? { category_id: categoryId } : {}),
         effective_on: today,
         description: `Movimento de relatório ${suffix} (fictício)`,
         amount,
@@ -96,6 +97,10 @@ test('gestor: receitas e despesas do mês coincidem com o Resumo e o CSV repete 
   await expect(totalRow('Total de saídas')).toContainText(brl(summary.expenses));
   await expect(totalRow('Resultado do período')).toContainText(brl(summary.result));
   await expect(table.getByRole('row').filter({ hasText: category.expense })).toContainText('R$ 120,00');
+  // B-34: todas as doações em dinheiro numa linha só, com o mesmo líquido das entradas do Resumo.
+  const money = table.getByRole('row').filter({ hasText: 'Doações em dinheiro' });
+  await expect(money).toHaveCount(1);
+  await expect(money).toContainText(brl(summary.income));
 
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Exportar CSV' }).click();
@@ -106,6 +111,10 @@ test('gestor: receitas e despesas do mês coincidem com o Resumo e o CSV repete 
   const lines = content.slice(1).trimEnd().split('\r\n');
   expect(lines[0]).toBe('Tipo;Categoria;Lançamentos;Lançado;Estornado;Líquido');
   expect(lines).toContain(`Saída;'${category.expense};1;120,00;0,00;120,00`);
+  expect(lines.filter((l) => l.startsWith('Entrada;Doações em dinheiro;'))).toHaveLength(1);
+  expect(
+    lines.find((l) => l.startsWith('Entrada;Doações em dinheiro;'))!.endsWith(`;${csvMoney(summary.income)}`),
+  ).toBe(true);
   expect(lines).toContain(`Total de entradas;;;;;${csvMoney(summary.income)}`);
   expect(lines).toContain(`Total de saídas;;;;;${csvMoney(summary.expenses)}`);
   expect(lines.at(-1)).toBe(`Resultado do período;;;;;${csvMoney(summary.result)}`);

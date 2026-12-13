@@ -115,20 +115,20 @@ insert into app_private.adoptions (animal_id, adopter_name, adopter_contact, eff
    'Devolução fictícia', '00000000-0000-4000-8000-0000000008a1', '00000000-0000-4000-8000-0000000008a1');
 
 insert into app_private.financial_categories (id, kind, name, created_by, updated_by) values
-  ('00000000-0000-4000-8000-0000000008c1', 'donation', 'Relatório Doações', '00000000-0000-4000-8000-0000000008a1', '00000000-0000-4000-8000-0000000008a1'),
   ('00000000-0000-4000-8000-0000000008c2', 'expense', 'Relatório Ração', '00000000-0000-4000-8000-0000000008a1', '00000000-0000-4000-8000-0000000008a1'),
   ('00000000-0000-4000-8000-0000000008c3', 'expense', 'Relatório Veterinário', '00000000-0000-4000-8000-0000000008a1', '00000000-0000-4000-8000-0000000008a1'),
   ('00000000-0000-4000-8000-0000000008c4', 'donation', 'Relatório Materiais', '00000000-0000-4000-8000-0000000008a1', '00000000-0000-4000-8000-0000000008a1');
 
+-- B-34: doação em dinheiro sem categoria (uma linha só no relatório).
 -- Exemplo RN-12: 350 em novembro, 150 em dezembro. Despesas: 100 (nov., r1), 30 (nov., r1, estornada
 -- em dez.), 80 (dez., r2), 40 (dez., geral).
 insert into app_private.financial_entries (id, kind, category_id, animal_id, effective_on, description, amount,
                                            method, donor_name, material_quantity, material_unit, estimated_value,
                                            created_by, confirmed_by) values
-  ('00000000-0000-4000-8000-0000000008d1', 'monetary_donation', '00000000-0000-4000-8000-0000000008c1', null, '2021-11-10',
+  ('00000000-0000-4000-8000-0000000008d1', 'monetary_donation', null, null, '2021-11-10',
    'Doação de novembro', 350.00, 'pix', 'Doadora Sigilosa', null, null, null,
    '00000000-0000-4000-8000-0000000008a1', '00000000-0000-4000-8000-0000000008a1'),
-  ('00000000-0000-4000-8000-0000000008d2', 'monetary_donation', '00000000-0000-4000-8000-0000000008c1', null, '2021-12-05',
+  ('00000000-0000-4000-8000-0000000008d2', 'monetary_donation', null, null, '2021-12-05',
    'Doação de dezembro', 150.00, 'cash', null, null, null, null,
    '00000000-0000-4000-8000-0000000008a1', '00000000-0000-4000-8000-0000000008a1'),
   ('00000000-0000-4000-8000-0000000008d3', 'expense', '00000000-0000-4000-8000-0000000008c2', '00000000-0000-4000-8000-0000000008b1',
@@ -159,13 +159,13 @@ select pg_temp.act_as('authenticated', '00000000-0000-4000-8000-0000000008a1');
 select results_eq(
   $$ select kind, category_name, entries, gross, reversed, net
      from public.report_finance_categories('2021-12-01', '2021-12-31') $$,
-  $$ values ('monetary_donation', 'Relatório Doações', 1, '150.00', '0.00', '150.00'),
+  $$ values ('monetary_donation', null::text, 1, '150.00', '0.00', '150.00'),
             ('expense', 'Relatório Ração', 1, '40.00', '0.00', '40.00'),
             ('expense', 'Relatório Veterinário', 1, '80.00', '30.00', '50.00') $$,
   'dezembro por categoria: o estorno entra pela própria data, mesmo de lançamento de novembro');
 select results_eq(
   $$ select kind, category_name, net from public.report_finance_categories('2021-11-01', '2021-11-30') $$,
-  $$ values ('monetary_donation', 'Relatório Doações', '350.00'),
+  $$ values ('monetary_donation', null::text, '350.00'),
             ('expense', 'Relatório Ração', '100.00'),
             ('expense', 'Relatório Veterinário', '30.00') $$,
   'novembro por categoria (exemplo RN-12: 350 de entrada)');

@@ -75,7 +75,7 @@ A manifestação de interesse e sua eventual aprovação não equivalem à efeti
 
 ### 6.3 Gestão financeira
 
-- Registrar manualmente doações monetárias, doações materiais e despesas; associar categoria, data, descrição e responsável.
+- Registrar manualmente doações monetárias, doações materiais e despesas, com data, descrição e responsável; doações materiais e despesas têm categoria, e a doação monetária não (B-34).
 - Permitir despesas gerais ou vinculadas a um animal específico, com comprovante quando aplicável.
 - Consultar movimentações, receitas, despesas, saldo e custos por animal.
 - Confirmar lançamentos submetidos por voluntários e registrar estornos ou cancelamentos com justificativa e preservação do histórico.

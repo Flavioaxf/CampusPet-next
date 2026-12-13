@@ -503,7 +503,8 @@ function FinanceReport({ from, to, kind }: { from: string; to: string; kind: str
       ],
       rows: rows.map((r) => [
         text(r.kind === 'expense' ? 'Saída' : 'Entrada'),
-        text(r.category_name),
+        // B-34: as doações em dinheiro formam uma linha só, sem categoria.
+        text(r.category_name ?? (r.kind === 'monetary_donation' ? 'Doações em dinheiro' : null)),
         num(r.entries),
         money(r.gross),
         money(r.reversed),

@@ -1307,6 +1307,7 @@ Mudança de escopo aprovada pelo responsável em 12/12/2026, inclusive a recusa 
 - **Leitura:** nenhum arquivo enviado há mais de 24 h está sem referência; a foto retirada não deixou arquivo. Arquivos das últimas 24 h ficam fora pela carência.
 - **Execução:** não houve o que remover, então a execução controlada não pôde ser exercitada no piloto; continua verificada só no isolado (08 §5.1).
 - **Próximo passo, decidido pelo responsável:** nova simulação depois da semente do T12 e antes do fechamento.
+- **Segunda simulação (12/12/2026, depois da semente e da medição do T12):** mesmo comando e mesmo procedimento, rodada pelo responsável. Resultado: plano `4df6a67f`, **zero itens**, "Nenhum objeto órfão." A semente não envia fotos nem arquivos, e nenhum envio deixou objeto sem referência. Nada foi removido; o 8.3 fica encerrado no piloto.
 
 ## P15.15 Semente sintética de volume para o T12 (12/12/2026)
 

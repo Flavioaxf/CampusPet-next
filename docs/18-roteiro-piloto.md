@@ -1,6 +1,6 @@
 # 18 — Roteiro do piloto Supabase Cloud com dados sintéticos (E7)
 
-**Situação:** elaborado com autorização do responsável em 11/12/2026 e **executado em 11 e 12/12/2026**, com dados sintéticos, fases 1 a 8. Em 12/12/2026, 8.3 teve uma simulação com zero itens; outra fica para antes do fechamento (docs/16, P15.14). Resultados, desvios e achados: docs/16, Parte 15. Os passos abaixo já incorporam as correções que o piloto mostrou. A criação de recursos, os custos e cada operação remota dependem de aprovação posterior do responsável, dada no chat para a operação e o ambiente específicos (CLAUDE.md; 07 §3; 08 §1 e §3).
+**Situação:** elaborado com autorização do responsável em 11/12/2026 e **executado em 11 e 12/12/2026**, com dados sintéticos, fases 1 a 8. Em 12/12/2026, 8.3 teve duas simulações com zero itens, a segunda depois da semente do T12 (docs/16, P15.14). Resultados, desvios e achados: docs/16, Parte 15. Os passos abaixo já incorporam as correções que o piloto mostrou. A criação de recursos, os custos e cada operação remota dependem de aprovação posterior do responsável, dada no chat para a operação e o ambiente específicos (CLAUDE.md; 07 §3; 08 §1 e §3).
 
 **Base:** guia de instalação (08 §3, §4, §5 e §7), matriz de aceite (docs/17) e código da `develop` no merge `3d99e75`.
 
@@ -190,7 +190,7 @@ Os testes automatizados do repositório não rodam contra o piloto: eles resetam
 | 8.2.6 **Conferência prática:** entrar como gestor restaurado; abrir uma ficha restaurada; **ver a foto**; **baixar um comprovante** com o perfil autorizado (gestor ou autor); outro voluntário é recusado no mesmo comprovante | R | 8.2.5 | ficha, foto e comprovante iguais aos do piloto; recusa mantida | capturas sem dados pessoais |
 | 8.2.7 Registrar tempo total, perdas (o que não voltou) e passos manuais | C | 8.2.6 | procedimento de recuperação documentado em 08 §7 | relatório |
 
-**8.3 Limpeza de órfãos (opcional, depois do backup):** simulação no piloto (`admin:storage-cleanup ... plan`, sem `--local`, chave de servidor no terminal do responsável) e, se aprovada, execução controlada (08 §5.1). Só com autorização própria. **No piloto (12/12/2026):** simulação com carência de 24 h (a mínima), rodada pelo responsável no próprio terminal: zero itens, nada a remover; a execução não pôde ser exercitada. Nova simulação depois da semente do T12 e antes do fechamento (docs/16, P15.14).
+**8.3 Limpeza de órfãos (opcional, depois do backup):** simulação no piloto (`admin:storage-cleanup ... plan`, sem `--local`, chave de servidor no terminal do responsável) e, se aprovada, execução controlada (08 §5.1). Só com autorização própria. **No piloto (12/12/2026):** simulação com carência de 24 h (a mínima), rodada pelo responsável no próprio terminal: zero itens, nada a remover; a execução não pôde ser exercitada. Segunda simulação depois da semente do T12, no mesmo dia: também zero itens (docs/16, P15.14). 8.3 encerrado no piloto.
 
 ### Fase 9 — Encerramento
 

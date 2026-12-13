@@ -1467,3 +1467,24 @@ Pedido do responsável na conferência da B-42 pelo celular, aprovado em 13/12/2
 | 2 | Nenhum | Aprovado, sem apontamentos materiais (dados do adotante esclarecidos; capturas com dados fictícios; imagens fora do cache da PWA) |
 
 Nenhum apontamento pendente. Um descartado (ciclo 1), com o motivo acima.
+
+**Publicação no piloto (13/12/2026):** com a B-42, depois da integração na `develop` (PR #25) e com autorização do responsável no chat. Conferido por `curl`: a página inicial serve o JavaScript novo; `/app/animais` e `/app/ajuda` respondem 200 com `no-cache`; as imagens de `/ajuda/` respondem 200 como `image/webp`; `sw.js` e o manifesto seguem com `no-cache, must-revalidate`, os assets com `immutable` e a CSP presente; o `sw.js` não cita `/ajuda/`.
+
+## P15.19 Manual por dispositivo, uma imagem por passo, B-44 (13/12/2026)
+
+Pedido do responsável depois de ver a B-43 no piloto: a Ajuda deve acompanhar o layout em uso (telas e instruções do computador no computador, do celular no celular) e mostrar a tela de cada passo, apontando onde tocar ou clicar. Registrado como B-44 no registro de continuidade.
+
+**O que foi feito:**
+- O dispositivo segue o mesmo ponto em que o painel troca o menu de três linhas pelo menu lateral (768 px). A chave "Ver telas de: Celular | Computador" permite ver a outra versão.
+- Cada passo com ação tem a própria imagem: 90 passos, cada um capturado nos dois dispositivos (180 imagens WebP, cerca de 5,4 MB no total, cerca de 30 KB cada). O ponto a tocar ou clicar aparece destacado, com o resto da tela escurecido e um rótulo ("Toque aqui", "Clique aqui", "Preencha e confirme"). A imagem fica sob o texto do passo, num quadro de aparelho (celular) ou de janela (computador). O texto alternativo repete o passo.
+- O texto é escrito para o celular e trocado para o computador ("toque" por "clique"). Onde a tela muda de fato, o passo tem as duas versões: menu, conta, instalação, resumo do mês, abas da ficha e envio de fotos.
+- As imagens continuam carregando só ao abrir o tópico, agora em `/ajuda/celular/` e `/ajuda/computador/`, fora do precache da PWA e sob a regra geral de cache do `_headers`.
+- Capturas no ambiente isolado com a semente de demonstração (dados fictícios), em 390×844 e 1280×800, com o Edge do Windows em português. Nenhum formulário foi enviado: os diálogos foram abertos e cancelados.
+
+**Testes executados no isolado:**
+- Unidade: 57 arquivos, 459 aprovados. Novos ou alterados: telas e texto do celular no layout de celular; do computador no layout de computador, com as versões próprias; a chave troca as telas; uma imagem por passo com ação; nos dois dispositivos, cada imagem citada existe e nenhuma sobra.
+- E2E completo: 53 aprovados, 1 falha e 3 não executados na primeira rodada. A falha foi em `settings-tabs.spec.ts`: o aviso "A frase de abertura foi atualizada." não apareceu em 5 s, sem relação com o manual. Na reexecução de `settings-tabs`, `finance`, `ajuda` e `acessibilidade`, os 22 passaram, incluindo o teste que tinha falhado e os três não executados. `ajuda.spec.ts` passou a conferir as telas do celular e, ao mudar a janela para 1280 px, as do computador.
+- Tipos, lint, Prettier e build aprovados: o `dist` traz 90 imagens por dispositivo, e o `sw.js` não cita `/ajuda/`.
+
+**Não verificado:** conferência no aparelho do responsável (depende da publicação no piloto, que precisa de autorização própria); leitor de tela real. As imagens precisam ser refeitas se as telas mudarem, e o script de captura não está versionado.
+

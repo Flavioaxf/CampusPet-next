@@ -1,14 +1,28 @@
 import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FIGURES } from '../../src/features/help/figures';
-import { figuresFor } from '../../src/features/help/manual';
+import { shotsFor } from '../../src/features/help/manual';
 
-// Manual de uso (B-43): imagens em public/ajuda, geradas junto com src/features/help/figures.ts.
+// Manual de uso (B-43, B-44): uma imagem por passo em public/ajuda/<dispositivo>, geradas junto com
+// src/features/help/figures.ts.
+const names = (dir: string) =>
+  new Set(
+    readdirSync(dir)
+      .filter((f) => f.endsWith('.webp'))
+      .map((f) => f.replace(/\.webp$/, '')),
+  );
+
 describe('imagens do manual de uso', () => {
-  it('cada imagem citada existe em public/ajuda, e não sobra imagem sem uso', () => {
-    const files = readdirSync('public/ajuda').filter((f) => f.endsWith('.webp'));
-    const used = new Set([...figuresFor('manager'), ...figuresFor('volunteer')]);
-    expect(new Set(files.map((f) => f.replace(/\.webp$/, '')))).toEqual(new Set(Object.keys(FIGURES)));
-    expect(used).toEqual(new Set(Object.keys(FIGURES)));
+  it.each(['celular', 'computador'] as const)(
+    '%s: cada passo tem a sua imagem, e não sobra imagem sem uso',
+    (device) => {
+      const used = new Set([...shotsFor('manager'), ...shotsFor('volunteer')]);
+      expect(names(`public/ajuda/${device}`)).toEqual(new Set(Object.keys(FIGURES[device])));
+      expect(used).toEqual(new Set(Object.keys(FIGURES[device])));
+    },
+  );
+
+  it('não há imagens soltas fora das pastas de dispositivo', () => {
+    expect(names('public/ajuda').size).toBe(0);
   });
 });

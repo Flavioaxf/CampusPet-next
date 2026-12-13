@@ -144,6 +144,8 @@ describe('rotas do service worker', () => {
   });
 
   it('lista de precache: imagens do manual de uso ficam fora (B-43)', () => {
-    expect(precacheList(['index.html', 'ajuda/login.webp', 'ajuda/financeiro.webp'])).toEqual(['/index.html']);
+    expect(precacheList(['index.html', 'ajuda/celular/login-email.webp', 'ajuda/computador/fin-novo.webp'])).toEqual([
+      '/index.html',
+    ]);
   });
 });

@@ -1,6 +1,6 @@
 # 18 — Roteiro do piloto Supabase Cloud com dados sintéticos (E7)
 
-**Situação:** elaborado com autorização do responsável em 11/12/2026 e **executado em 11 e 12/12/2026**, com dados sintéticos, fases 1 a 8. Em 12/12/2026, 8.3 teve uma simulação com zero itens; outra fica para antes do fechamento (docs/16, P15.14). Resultados, desvios e achados: docs/16, Parte 15. Os passos abaixo já incorporam as correções que o piloto mostrou. A criação de recursos, os custos e cada operação remota dependem de aprovação posterior do responsável, dada no chat para a operação e o ambiente específicos (CLAUDE.md; 07 §3; 08 §1 e §3).
+**Situação:** elaborado com autorização do responsável em 11/12/2026 e **executado em 11 e 12/12/2026**, com dados sintéticos, fases 1 a 8. Em 12/12/2026, 8.3 teve duas simulações com zero itens, a segunda depois da semente do T12 (docs/16, P15.14). Resultados, desvios e achados: docs/16, Parte 15. Os passos abaixo já incorporam as correções que o piloto mostrou. A criação de recursos, os custos e cada operação remota dependem de aprovação posterior do responsável, dada no chat para a operação e o ambiente específicos (CLAUDE.md; 07 §3; 08 §1 e §3).
 
 **Base:** guia de instalação (08 §3, §4, §5 e §7), matriz de aceite (docs/17) e código da `develop` no merge `3d99e75`.
 
@@ -155,6 +155,8 @@ Os testes automatizados do repositório não rodam contra o piloto: eles resetam
 
 **T12 — o que já foi medido e o que falta (7.13):**
 
+**Atualização (12/12/2026):** a coluna "pendente" abaixo foi feita: semente executada no piloto e medição no aparelho, por Wi-Fi e dados móveis, com o volume de D2 b (docs/16, P15.16). Nenhuma tela passou de 1 s.
+
 | Medida | Isolado (feito) | Piloto, aparelho e rede reais (pendente) |
 |---|---|---|
 | Listas do Financeiro e da Auditoria em volume | feito pela API, antes e depois da correção (docs/16, P11.3), com o volume de P10.2 | tempo de abertura no aparelho, com o volume, os filtros e as páginas definidos em D2 (b); as contagens entram na evidência. Com só a carga mínima, a medição em volume continua pendente |
@@ -188,7 +190,7 @@ Os testes automatizados do repositório não rodam contra o piloto: eles resetam
 | 8.2.6 **Conferência prática:** entrar como gestor restaurado; abrir uma ficha restaurada; **ver a foto**; **baixar um comprovante** com o perfil autorizado (gestor ou autor); outro voluntário é recusado no mesmo comprovante | R | 8.2.5 | ficha, foto e comprovante iguais aos do piloto; recusa mantida | capturas sem dados pessoais |
 | 8.2.7 Registrar tempo total, perdas (o que não voltou) e passos manuais | C | 8.2.6 | procedimento de recuperação documentado em 08 §7 | relatório |
 
-**8.3 Limpeza de órfãos (opcional, depois do backup):** simulação no piloto (`admin:storage-cleanup ... plan`, sem `--local`, chave de servidor no terminal do responsável) e, se aprovada, execução controlada (08 §5.1). Só com autorização própria. **No piloto (12/12/2026):** simulação com carência de 24 h (a mínima), rodada pelo responsável no próprio terminal: zero itens, nada a remover; a execução não pôde ser exercitada. Nova simulação depois da semente do T12 e antes do fechamento (docs/16, P15.14).
+**8.3 Limpeza de órfãos (opcional, depois do backup):** simulação no piloto (`admin:storage-cleanup ... plan`, sem `--local`, chave de servidor no terminal do responsável) e, se aprovada, execução controlada (08 §5.1). Só com autorização própria. **No piloto (12/12/2026):** simulação com carência de 24 h (a mínima), rodada pelo responsável no próprio terminal: zero itens, nada a remover; a execução não pôde ser exercitada. Segunda simulação depois da semente do T12, no mesmo dia: também zero itens (docs/16, P15.14). 8.3 encerrado no piloto.
 
 ### Fase 9 — Encerramento
 
@@ -206,10 +208,10 @@ Os testes automatizados do repositório não rodam contra o piloto: eles resetam
 | T09 | coberto | 7.5, 7.7 (confirmação no ambiente real) | — |
 | T10 | parcial | 7.6 (confirmação no ambiente real) | anonimização, adiada para este piloto sintético; decisão a retomar antes do uso com dados reais |
 | T11 | parcial | 7.12 (confirmação falada após o envio) | — |
-| T12 | parcial | 7.13 **com o volume definido em D2 (b)** (listas, ficha pesada e relatórios), 8.1, 8.2. **No piloto (12/12/2026):** 8.1 e 8.2 aprovados; 7.13 feito só com a carga mínima (D2 a), o que **não fecha** o T12 | a medição das listas, da ficha pesada e dos relatórios em volume, no aparelho real (pendente, porque o piloto usou só a carga mínima) |
+| T12 | parcial | 7.13 **com o volume definido em D2 (b)** (listas, ficha pesada e relatórios), 8.1, 8.2. **No piloto (12/12/2026):** 8.1 e 8.2 aprovados; 7.13 feito só com a carga mínima (D2 a), o que **não fecha** o T12; depois, 7.13 com o volume de D2 b, feito no mesmo dia (docs/16, P15.16), com desvios de método | a medição das listas, da ficha pesada e dos relatórios em volume, no aparelho real (pendente, porque o piloto usou só a carga mínima) |
 | T13 | parcial | — | confirmação de titularidade e autorização da MIT |
 
-**Resultado do piloto (12/12/2026):** T09 confirmado; T01, T05 e T11 cobertos por verificação manual registrada no piloto (regra acrescentada à matriz por decisão do responsável; docs/16, P15.8); T10, T12 e T13 continuam parciais.
+**Resultado do piloto (12/12/2026):** T09 confirmado; T01, T05 e T11 cobertos por verificação manual registrada no piloto (regra acrescentada à matriz por decisão do responsável; docs/16, P15.8); T10, T12 e T13 continuam parciais. **Atualização (12/12/2026):** depois da medição em volume no aparelho (7.13 com D2 b), o T12 passou a coberto por decisão do responsável (docs/16, P15.16); continuam parciais T10 e T13.
 
 ## 4. Modelo de registro de evidência
 

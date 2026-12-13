@@ -67,7 +67,7 @@ function Actions({ showcase, donations, light }: { showcase: boolean; donations:
             buttonVariants(),
             PILL,
             'px-6',
-            light && 'bg-white text-brand-800 hover:bg-brand-50 focus-visible:outline-white',
+            light && 'bg-surface text-brand-800 hover:bg-brand-50 focus-visible:outline-white',
           )}
         >
           Conheça os animais
@@ -162,7 +162,7 @@ function ClassicHero(props: HeroProps) {
             />
             <Link
               to={shown.to}
-              className="absolute -bottom-4 left-4 flex max-w-[85%] items-center gap-2 rounded-2xl bg-white px-4 py-3 shadow-lg ring-1 ring-slate-200 hover:ring-brand-600 @sm:left-6"
+              className="absolute -bottom-4 left-4 flex max-w-[85%] items-center gap-2 rounded-2xl bg-surface px-4 py-3 shadow-lg ring-1 ring-slate-200 hover:ring-brand-600 @sm:left-6"
             >
               <Heart className="size-5 shrink-0 text-brand-700" aria-hidden="true" />
               <span className="min-w-0">

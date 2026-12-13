@@ -748,7 +748,7 @@ function ColorField({
           <input
             type="color"
             aria-label={`${label} (seletor)`}
-            className="h-11 w-14 shrink-0 cursor-pointer rounded-md border border-slate-500 bg-white"
+            className="h-11 w-14 shrink-0 cursor-pointer rounded-md border border-slate-500 bg-surface"
             value={isValidHexColor(value) ? value : '#000000'}
             onChange={(e) => onChange(e.target.value)}
           />

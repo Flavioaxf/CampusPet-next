@@ -16,6 +16,15 @@
   --color-brand-900: color-mix(in srgb, var(--color-brand-800) 70%, black);
   --color-canvas: #faf8f1;
   --color-wash: #f3e6d8;
+  /* Fundo de cartões, campos e barras (branco no tema claro, escuro no modo escuro do painel, B-47). */
+  --color-surface: #ffffff;
+  /* Fundo sólido da marca sob texto branco (botões e selos). Separado dos tons brand-* porque, no
+     modo escuro, os tons de texto clareiam e o fundo sólido continua na cor da instituição (B-47). */
+  --color-brand-solid: #a54024;
+  --color-brand-solid-strong: #7d2f1a;
+  /* Fundo do botão de ação destrutiva (sob texto branco), fixo nos dois temas (B-47). */
+  --color-danger-solid: oklch(50.5% 0.213 27.518);
+  --color-danger-solid-strong: oklch(44.4% 0.177 26.899);
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-serif: Georgia, 'Times New Roman', serif;
 
@@ -54,12 +63,73 @@
  * valores padrão do @theme num escopo próprio, que tem precedência sobre os do documento.
  */
 .product-brand {
+  --brand-primary: #a54024;
+  --brand-secondary: #7d2f1a;
+  --color-brand-solid: #a54024;
+  --color-brand-solid-strong: #7d2f1a;
   --color-brand-50: #faf1ea;
   --color-brand-100: #f3e6d8;
   --color-brand-600: #a54024;
   --color-brand-700: #a54024;
   --color-brand-800: #7d2f1a;
   --color-brand-900: color-mix(in srgb, #7d2f1a 70%, black);
+}
+
+/*
+ * Modo escuro do painel (B-47). Só vale enquanto o painel está aberto: o AppLayout marca
+ * `data-theme="dark"` no documento e retira a marca ao sair (portal, entrada e manual de instalação
+ * continuam claros). A escala slate é invertida (texto claro sobre fundo escuro), os fundos claros
+ * escurecem e os tons de texto da marca clareiam a partir da cor da instituição, que
+ * `applyBrandTheme` também publica crua em --brand-primary e --brand-secondary. Os fundos sólidos
+ * (brand-solid) continuam na cor da instituição, já validada com texto branco, e o botão destrutivo
+ * usa danger-solid, fixo. Nas cores de estado (vermelho, verde, âmbar, azul), fundos e textos trocam
+ * de lado, como na escala slate.
+ */
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --color-slate-50: #172033;
+  --color-slate-100: #1e293b;
+  --color-slate-200: #334155;
+  --color-slate-300: #475569;
+  --color-slate-400: #7b8aa0;
+  --color-slate-500: #94a3b8;
+  --color-slate-600: #a9b6c8;
+  --color-slate-700: #cbd5e1;
+  --color-slate-800: #e2e8f0;
+  --color-slate-900: #f1f5f9;
+  --color-slate-950: #f8fafc;
+  --color-canvas: #0b1220;
+  --color-surface: #131c2e;
+  /* Cores de estado: fundos claros viram tons escuros e textos escuros viram tons claros. */
+  --color-red-50: #2a1518;
+  --color-red-100: #3b1a1e;
+  --color-red-300: #8a3238;
+  --color-red-700: #fca5a5;
+  --color-red-800: #fecaca;
+  --color-red-900: #fee2e2;
+  --color-emerald-50: #0f2a22;
+  --color-emerald-100: #14382d;
+  --color-emerald-300: #1f6b52;
+  --color-emerald-700: #6ee7b7;
+  --color-emerald-800: #a7f3d0;
+  --color-emerald-900: #d1fae5;
+  --color-amber-100: #3a2c10;
+  --color-amber-800: #fcd34d;
+  --color-amber-900: #fde68a;
+  --color-sky-50: #0f2536;
+  --color-sky-300: #1e5a7a;
+  --color-sky-900: #bae6fd;
+}
+/* No body (e não no html), para vencer as cores que applyBrandTheme grava inline no documento. */
+html[data-theme='dark'] body,
+html[data-theme='dark'] .product-brand {
+  --color-brand-50: color-mix(in srgb, var(--brand-primary, #a54024) 14%, #131c2e);
+  --color-brand-100: color-mix(in srgb, var(--brand-primary, #a54024) 26%, #131c2e);
+  --color-brand-600: color-mix(in srgb, var(--brand-primary, #a54024) 55%, white);
+  --color-brand-700: color-mix(in srgb, var(--brand-primary, #a54024) 45%, white);
+  --color-brand-800: color-mix(in srgb, var(--brand-secondary, #7d2f1a) 38%, white);
+  --color-brand-900: color-mix(in srgb, var(--brand-secondary, #7d2f1a) 28%, white);
+  --color-wash: color-mix(in srgb, var(--brand-primary, #a54024) 26%, #131c2e);
 }
 
 @layer base {

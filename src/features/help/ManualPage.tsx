@@ -107,7 +107,7 @@ export function ManualPage() {
             <h1 className="text-2xl font-semibold text-brand-900 sm:text-3xl">Manual de uso</h1>
           </div>
         </div>
-        <p className="border-t border-brand-100 bg-white/70 px-5 py-3 text-sm text-slate-700 sm:px-6">
+        <p className="border-t border-brand-100 bg-surface/70 px-5 py-3 text-sm text-slate-700 sm:px-6">
           Passo a passo das tarefas do dia a dia, com a tela de cada passo. Você está vendo as partes que o perfil{' '}
           <strong className="font-semibold">{ROLE_NAME[role]}</strong> usa.
         </p>
@@ -220,7 +220,7 @@ export function ManualPage() {
  * e só enquanto ele está fechado: aberto, o título não muda de cor nem se separa do conteúdo.
  */
 const CARD =
-  'group scroll-mt-20 rounded-xl border border-slate-200 bg-white text-slate-900 transition-colors not-open:hover:border-brand-600 not-open:hover:text-brand-800 open:shadow-sm';
+  'group scroll-mt-20 rounded-xl border border-slate-200 bg-surface text-slate-900 transition-colors not-open:hover:border-brand-600 not-open:hover:text-brand-800 open:shadow-sm';
 
 const SUMMARY =
   'flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 font-medium focus-visible:outline-2 focus-visible:outline-brand-600 [&::-webkit-details-marker]:hidden';
@@ -243,13 +243,13 @@ function DeviceSwitch({ device, onChange }: { device: Device; onChange: (d: Devi
   return (
     <fieldset className="space-y-2">
       <legend className="text-sm font-medium text-slate-800">Ver telas de</legend>
-      <div className="inline-flex rounded-lg border border-slate-300 bg-white p-1">
+      <div className="inline-flex rounded-lg border border-slate-300 bg-surface p-1">
         {options.map(({ value, label, Icon }) => (
           <label
             key={value}
             className={cn(
               'flex min-h-10 cursor-pointer items-center gap-2 rounded-md px-3 text-sm font-medium text-slate-700 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-600',
-              device === value && 'bg-brand-700 text-white',
+              device === value && 'bg-brand-solid text-white',
             )}
           >
             <input
@@ -285,12 +285,12 @@ function TocLink({
   return (
     <a
       href={href}
-      className="flex min-h-11 items-start gap-3 rounded-xl border border-slate-200 bg-white p-3 hover:border-brand-600 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-brand-600"
+      className="flex min-h-11 items-start gap-3 rounded-xl border border-slate-200 bg-surface p-3 hover:border-brand-600 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-brand-600"
     >
       <span
         className={cn(
           'flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white',
-          dark ? 'bg-brand-800' : 'bg-brand-700',
+          dark ? 'bg-brand-solid-strong' : 'bg-brand-solid',
         )}
       >
         {badge}
@@ -362,12 +362,12 @@ function Shot({ id, device, alt }: { id: ShotId; device: Device; alt: string }) 
       height={size.height}
       loading="lazy"
       decoding="async"
-      className="block h-auto w-full bg-white"
+      className="block h-auto w-full bg-surface"
     />
   );
   if (device === 'celular') {
     return (
-      <div className="w-full max-w-[17rem] overflow-hidden rounded-[1.5rem] border-[6px] border-slate-800 bg-slate-800 shadow-md">
+      <div className="w-full max-w-[17rem] overflow-hidden rounded-[1.5rem] border-[6px] border-[#1e293b] bg-[#1e293b] shadow-md">
         <div className="overflow-hidden rounded-[1.1rem]">{img}</div>
       </div>
     );

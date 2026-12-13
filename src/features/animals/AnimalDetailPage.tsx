@@ -245,7 +245,7 @@ function StatusSummary({ animal: a }: { animal: AnimalDetail }) {
   const visible = eligible && portalOn;
   return (
     <dl className="grid gap-3 sm:grid-cols-3" aria-label="Situação atual">
-      <div className="rounded-xl border border-slate-200 bg-white p-3">
+      <div className="rounded-xl border border-slate-200 bg-surface p-3">
         <dt className="text-xs font-bold uppercase tracking-wide text-slate-600">Situação</dt>
         <dd className="space-y-1">
           <span className="block font-semibold">
@@ -258,7 +258,7 @@ function StatusSummary({ animal: a }: { animal: AnimalDetail }) {
           {a.publication_suspended && <Badge tone="warning">Exposição suspensa</Badge>}
         </dd>
       </div>
-      <div className="rounded-xl border border-slate-200 bg-white p-3">
+      <div className="rounded-xl border border-slate-200 bg-surface p-3">
         <dt className="text-xs font-bold uppercase tracking-wide text-slate-600">Disponibilidade</dt>
         <dd>
           <Badge tone={a.adoption_available ? 'success' : 'neutral'}>
@@ -266,7 +266,7 @@ function StatusSummary({ animal: a }: { animal: AnimalDetail }) {
           </Badge>
         </dd>
       </div>
-      <div className="rounded-xl border border-slate-200 bg-white p-3">
+      <div className="rounded-xl border border-slate-200 bg-surface p-3">
         <dt className="text-xs font-bold uppercase tracking-wide text-slate-600">Visibilidade no portal</dt>
         <dd className="space-y-1">
           {pub.isPending || (eligible && portal.isPending) ? (

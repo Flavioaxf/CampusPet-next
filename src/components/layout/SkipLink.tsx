@@ -13,7 +13,7 @@ export function SkipLink() {
         main?.focus();
         main?.scrollIntoView({ block: 'start' });
       }}
-      className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-md focus:bg-white focus:px-4 focus:py-3 focus:text-sm focus:font-medium focus:text-brand-800 focus:shadow-lg"
+      className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-md focus:bg-surface focus:px-4 focus:py-3 focus:text-sm focus:font-medium focus:text-brand-800 focus:shadow-lg"
     >
       Pular para o conteúdo
     </a>

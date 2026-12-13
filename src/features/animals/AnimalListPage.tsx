@@ -53,7 +53,7 @@ export function AnimalListPage() {
       <form
         role="search"
         aria-label="Filtrar animais"
-        className="grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5"
+        className="grid gap-3 rounded-lg border border-slate-200 bg-surface p-4 sm:grid-cols-2 lg:grid-cols-5"
         onSubmit={(event) => {
           event.preventDefault();
           // Enter na busca aplica na hora, sem esperar a pausa.
@@ -133,7 +133,7 @@ export function AnimalListPage() {
               <li key={a.id}>
                 <Link
                   to={`/app/animais/${a.id}`}
-                  className="block rounded-lg border border-slate-200 bg-white p-4 shadow-sm hover:border-brand-500 focus-visible:outline-2"
+                  className="block rounded-lg border border-slate-200 bg-surface p-4 shadow-sm hover:border-brand-500 focus-visible:outline-2"
                 >
                   <ItemHeader
                     title={a.name}

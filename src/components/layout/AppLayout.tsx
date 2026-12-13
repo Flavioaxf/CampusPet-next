@@ -23,7 +23,9 @@ import { ROLE_LABEL, useProfile, type Role } from '@/features/auth/profile';
 import { useInstitutionIdentity, useLogoUrl } from '@/features/settings/api';
 import { PRODUCT_NAME, ProductLogo } from '@/lib/product';
 import { cn } from '@/lib/utils';
+import { usePanelTheme } from '@/lib/theme';
 import { SkipLink } from './SkipLink';
+import { ThemeSwitch } from './ThemeSwitch';
 import { isStandalone, promptInstall, usePwaState } from '@/pwa/pwa-state';
 
 type NavItem = { to: string; label: string; icon: typeof Users; roles?: Role[]; end?: boolean };
@@ -96,6 +98,7 @@ export function AppLayout() {
   const identity = useInstitutionIdentity();
   const [menuOpen, setMenuOpen] = useState(false);
   const { installPrompt } = usePwaState();
+  const [themePref, setThemePref] = usePanelTheme();
   // A Visão geral usa a largura disponível (duas colunas); as demais telas mantêm a leitura estreita.
   const wide = useMatch('/app') !== null;
   const items = NAV.filter((item) => !item.roles || (profile && item.roles.includes(profile.role)));
@@ -136,6 +139,7 @@ export function AppLayout() {
           Instalar aplicativo
         </button>
       )}
+      <ThemeSwitch value={themePref} onChange={setThemePref} />
     </nav>
   );
 
@@ -143,14 +147,14 @@ export function AppLayout() {
     <div className="min-h-dvh md:grid md:grid-cols-[16rem_1fr]">
       <SkipLink />
       {/* Menu fixo na altura da tela, para a assinatura do aplicativo ficar sempre visível embaixo. */}
-      <aside className="hidden border-r border-slate-200 bg-white p-4 md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:overflow-y-auto">
+      <aside className="hidden border-r border-slate-200 bg-surface p-4 md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:overflow-y-auto">
         <Brand className="mb-6 px-2" />
         {nav}
         <ProductSignature className="mt-auto" />
       </aside>
 
       <div className="flex min-w-0 flex-col">
-        <header className="flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-2">
+        <header className="flex items-center justify-between gap-3 border-b border-slate-200 bg-surface px-4 py-2">
           {/* Telas estreitas ou fonte ampliada: nome da instituição e perfil encolhem com reticências e o
               botão Sair vira ícone, para a barra nunca alargar a página. */}
           <div className="flex min-w-0 flex-1 items-center gap-2 md:hidden">
@@ -182,7 +186,7 @@ export function AppLayout() {
           </div>
         </header>
         {menuOpen && (
-          <div id="mobile-nav" className="border-b border-slate-200 bg-white p-3 md:hidden">
+          <div id="mobile-nav" className="border-b border-slate-200 bg-surface p-3 md:hidden">
             {nav}
             <ProductSignature className="mt-3 border-t border-slate-200 pt-3" onNavigate={() => setMenuOpen(false)} />
           </div>
@@ -251,7 +255,7 @@ function UserMenu({ name, role, onSignOut }: { name: string; role: string; onSig
         aria-expanded={open}
         aria-controls={open ? 'conta-usuario' : undefined}
         onClick={() => setOpen((v) => !v)}
-        className="flex size-11 items-center justify-center rounded-full border border-slate-400 bg-white text-sm font-semibold text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+        className="flex size-11 items-center justify-center rounded-full border border-slate-400 bg-surface text-sm font-semibold text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
       >
         {/* Nome acessível pelo conteúdo (sem aria-label), para não divergir do texto visível. */}
         <span aria-hidden="true">{initials(name)}</span>
@@ -263,7 +267,7 @@ function UserMenu({ name, role, onSignOut }: { name: string; role: string; onSig
       {open && (
         <div
           id="conta-usuario"
-          className="absolute right-0 z-30 mt-2 w-64 rounded-lg border border-slate-200 bg-white p-4 shadow-lg"
+          className="absolute right-0 z-30 mt-2 w-64 rounded-lg border border-slate-200 bg-surface p-4 shadow-lg"
         >
           <p className="font-medium break-words">{name}</p>
           <p className="text-sm text-slate-600">{role}</p>

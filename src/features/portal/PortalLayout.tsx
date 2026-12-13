@@ -150,7 +150,7 @@ function PortalShell({ config }: { config: EnabledConfig }) {
             {logoUrl ? (
               <img src={logoUrl} alt="" className="size-9 shrink-0 rounded object-contain" />
             ) : (
-              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-700 text-white">
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-solid text-white">
                 <PawPrint className="size-5" aria-hidden="true" />
               </span>
             )}
@@ -276,7 +276,7 @@ function PortalFooter({
           <span>{config.name}</span>
           {/* Menção ao sistema, sempre nas cores do CampusPet, num selo claro que mantém o contraste
               sobre qualquer cor da instituição (B-46). */}
-          <span className="product-brand inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-brand-800">
+          <span className="product-brand inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1 text-xs font-semibold text-brand-800">
             <ProductLogo className="aspect-[1055/927] h-4" />
             Feito com {PRODUCT_NAME}
           </span>

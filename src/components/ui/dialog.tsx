@@ -63,7 +63,7 @@ export function Dialog({ open, title, description, onClose, children }: DialogPr
         event.preventDefault();
         onClose();
       }}
-      className="m-auto w-[min(32rem,calc(100%-2rem))] rounded-lg border border-slate-200 p-0 shadow-xl backdrop:bg-slate-900/50"
+      className="m-auto w-[min(32rem,calc(100%-2rem))] rounded-lg border border-slate-200 bg-surface p-0 text-slate-900 shadow-xl backdrop:bg-[#0f172a]/50"
     >
       <div className="space-y-4 p-6">
         <h2 id={titleId} className="text-lg font-semibold text-slate-900">

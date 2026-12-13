@@ -133,7 +133,7 @@ function ReportCards({ caption, table }: { caption: string; table: Table }) {
     <div className="space-y-3">
       <ul aria-label={caption} className="space-y-2">
         {table.rows.map((row, i) => (
-          <li key={i} className="rounded-md border border-slate-200 bg-white p-3">
+          <li key={i} className="rounded-md border border-slate-200 bg-surface p-3">
             <p className="font-semibold [overflow-wrap:anywhere] text-slate-900">
               <CellContent cell={row[titleIndex]!} />
             </p>
@@ -191,7 +191,7 @@ function ReportTable({ caption, table }: { caption: string; table: Table }) {
   const cellClass = (col: Column | undefined) =>
     cn('px-3 py-2 align-top', col?.numeric ? 'text-right tabular-nums whitespace-nowrap' : 'text-left');
   return (
-    <div className="overflow-x-auto rounded-md border border-slate-200 bg-white">
+    <div className="overflow-x-auto rounded-md border border-slate-200 bg-surface">
       <table className="w-full min-w-max border-collapse text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead className="bg-slate-50 text-slate-700">

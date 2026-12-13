@@ -85,9 +85,17 @@ export function whatsappLink(number: string, animalName: string) {
 export function applyBrandTheme(colors: { primary: string; secondary: string } | null) {
   const root = document.documentElement.style;
   if (!colors || !isValidHexColor(colors.primary) || !isValidHexColor(colors.secondary)) {
-    for (const name of ['50', '100', '600', '700', '800']) root.removeProperty(`--color-brand-${name}`);
+    for (const name of ['50', '100', '600', '700', '800', 'solid', 'solid-strong'])
+      root.removeProperty(`--color-brand-${name}`);
+    root.removeProperty('--brand-primary');
+    root.removeProperty('--brand-secondary');
     return;
   }
+  // Cores cruas, usadas pelo modo escuro do painel para derivar tons claros de texto (B-47).
+  root.setProperty('--brand-primary', colors.primary);
+  root.setProperty('--brand-secondary', colors.secondary);
+  root.setProperty('--color-brand-solid', colors.primary);
+  root.setProperty('--color-brand-solid-strong', colors.secondary);
   root.setProperty('--color-brand-700', colors.primary);
   root.setProperty('--color-brand-600', colors.primary);
   root.setProperty('--color-brand-800', colors.secondary);

@@ -1,5 +1,6 @@
-// Conteúdo do manual de uso (B-43, B-44). Texto para quem nunca usou o sistema: passos curtos, na
-// ordem da tela, com os nomes exatos dos botões. Cada passo com ação aponta para uma imagem da tela
+// Conteúdo do manual de uso (B-43, B-44, B-45). Texto para quem nunca usou o sistema: uma ação por
+// passo (um campo, um filtro ou um botão), na ordem da tela, com os nomes exatos, inclusive o botão de
+// salvar. Campos opcionais da mesma natureza ("preencha o que souber") ficam num passo só. Cada passo com ação aponta para uma imagem da tela
 // com o ponto a tocar ou clicar destacado, em duas versões: celular e computador. As imagens são
 // capturas com dados fictícios da demonstração, em /ajuda/<dispositivo>/ (fora do cache da PWA;
 // ver src/pwa/sw-routing.ts). O texto é escrito para o celular ("toque"); no computador, `adapt`
@@ -45,15 +46,32 @@ export const MANUAL: Section[] = [
         id: 'entrar',
         title: 'Entrar no sistema',
         steps: [
-          s('Abra o endereço do sistema e vá à tela "Entrar". Digite o e-mail da sua conta.', 'login-email'),
-          s('Digite a senha e toque em "Entrar".', 'login-entrar'),
-          s(
-            'Esqueceu a senha? Toque em "Esqueci minha senha", informe o e-mail e siga o link que chegar na caixa de entrada.',
-            'login-esqueci',
-          ),
-          'Recebeu um convite por e-mail? Abra o link do convite e crie a sua senha: no mínimo 10 caracteres, com letras e números.',
+          s('Na tela "Entrar" do sistema, digite o e-mail da sua conta em "E-mail".', 'login-email'),
+          s('Em "Senha", digite a sua senha.', 'login-senha'),
+          s('Toque em "Entrar".', 'login-entrar'),
         ],
         tips: ['A conta é pessoal. Não compartilhe a senha com outras pessoas da equipe.'],
+      },
+      {
+        id: 'esqueci-senha',
+        title: 'Esqueci a senha',
+        steps: [
+          s('Na tela "Entrar", toque em "Esqueci minha senha".', 'login-esqueci'),
+          s('Digite o e-mail da sua conta no campo "E-mail".', 'esqueci-email'),
+          s('Toque em "Enviar instruções".', 'esqueci-enviar'),
+          'Abra o e-mail que chegar e toque no link para criar uma senha nova.',
+        ],
+        tips: ['Não chegou? Olhe a caixa de spam ou peça ao gestor para conferir o seu cadastro.'],
+      },
+      {
+        id: 'convite',
+        title: 'Primeiro acesso por convite',
+        steps: [
+          'Abra o e-mail de convite e toque no link.',
+          'Crie a sua senha: no mínimo 10 caracteres, com letras e números.',
+          'Digite a mesma senha em "Confirmar senha".',
+          'Toque em "Salvar senha". Depois disso, você já entra direto no painel.',
+        ],
       },
       {
         id: 'navegar',
@@ -89,12 +107,12 @@ export const MANUAL: Section[] = [
         steps: [
           {
             celular:
-              'Android (Chrome): abra o menu do sistema e toque em "Instalar aplicativo" (ou no aviso do navegador) e confirme.',
+              'Android (Chrome): abra o menu do navegador (três pontinhos) e toque em "Instalar aplicativo" ou "Adicionar à tela inicial". Confirme.',
             computador:
-              'Chrome ou Edge: clique em "Instalar aplicativo", no menu do sistema, ou no ícone de instalar, na barra de endereço, e confirme.',
+              'Chrome ou Edge: clique no ícone de instalar, no fim da barra de endereço, ou em "Instalar aplicativo", no menu do navegador. Confirme.',
           },
           {
-            celular: 'iPhone (Safari): toque em Compartilhar e depois em "Adicionar à Tela de Início".',
+            celular: 'iPhone (Safari): toque em Compartilhar e depois em "Adicionar à Tela de Início". Confirme.',
             computador:
               'O sistema passa a abrir numa janela própria, com ícone na área de trabalho ou no menu Iniciar.',
           },
@@ -127,15 +145,19 @@ export const MANUAL: Section[] = [
         title: 'Ler o painel',
         steps: [
           s(
-            '"Precisa de atenção" lista o que espera alguém: animais em condição grave, propostas aguardando decisão e pedidos de interesse novos, em análise ou aprovados sem adoção. O botão de cada item leva direto ao que precisa ser feito.',
+            '"Precisa de atenção" lista o que espera alguém: animais em condição grave, propostas aguardando decisão e pedidos de interesse novos, em análise ou aprovados sem adoção.',
             'painel-atencao',
+          ),
+          s(
+            'Toque no botão ao lado de um item ("Revisar", "Decidir", "Analisar"…) para ir direto ao que precisa ser feito.',
+            'painel-item',
           ),
           s(
             {
               celular:
-                '"Resumo do mês" mostra entradas, despesas e saldo do mês. Para ver outro mês, escolha na lista ao lado do título.',
+                '"Resumo do mês" mostra entradas, despesas e saldo. Para ver outro mês, escolha na lista ao lado do título.',
               computador:
-                '"Resumo do mês" mostra entradas, despesas e saldo do mês. Para ver outro mês, use as setas ao lado do título.',
+                '"Resumo do mês" mostra entradas, despesas e saldo. Para ver outro mês, use as setas ao lado do título.',
             },
             'painel-resumo',
           ),
@@ -161,21 +183,17 @@ export const MANUAL: Section[] = [
         title: 'Encontrar um animal',
         steps: [
           s(
-            {
-              celular: 'Abra o menu e toque em "Animais".',
-              computador: 'Clique em "Animais", no menu à esquerda.',
-            },
+            { celular: 'Abra o menu e toque em "Animais".', computador: 'Clique em "Animais", no menu à esquerda.' },
             'animais-menu',
           ),
           s(
             'Digite parte do nome em "Nome ou identificação". A lista atualiza quando você para de digitar (ou ao apertar Enter).',
             'animais-busca',
           ),
-          s('Use os filtros Espécie e Situação: eles valem assim que você escolhe.', 'animais-filtros'),
-          s(
-            'Em Registros, escolha Ativos (padrão), Arquivados ou Todos. "Limpar filtros" volta à lista inicial.',
-            'animais-registros',
-          ),
+          s('Para filtrar por espécie, escolha em "Espécie". O filtro vale assim que você escolhe.', 'animais-especie'),
+          s('Para filtrar pela situação do animal, escolha em "Situação".', 'animais-situacao'),
+          s('Em "Registros", escolha Ativos (padrão), Arquivados ou Todos.', 'animais-registros'),
+          s('Para voltar à lista inicial, toque em "Limpar filtros".', 'animais-limpar'),
           s('Toque no nome do animal para abrir a ficha.', 'animais-abrir'),
         ],
       },
@@ -185,19 +203,25 @@ export const MANUAL: Section[] = [
         steps: [
           s('Em "Animais", toque em "Cadastrar animal", no canto superior direito.', 'animais-cadastrar'),
           s(
-            'Preencha "Nome ou identificação provisória" (por exemplo, "Gato do bloco B") e a espécie. Os campos com asterisco são os únicos obrigatórios.',
+            'Digite em "Nome ou identificação provisória" como a equipe conhece o animal (por exemplo, "Gato do bloco B").',
             'animal-nome',
           ),
           s(
-            'Complete o que souber: sexo, data de nascimento (exata ou aproximada), pelagem, data de entrada, modalidade de acolhimento, condição de saúde, localização descritiva e observações internas.',
-            'animal-acolhimento',
+            'Em "Espécie", escolha cão, gato ou outra. Esses dois campos, com asterisco, são os únicos obrigatórios.',
+            'animal-especie',
           ),
           s(
-            'No fim do formulário, toque em "Cadastrar". Para já enviar fotos, use "Cadastrar e adicionar fotos".',
-            'animal-salvar',
+            'Preencha o que souber: sexo, pelagem, data de nascimento (exata ou aproximada) e data de entrada.',
+            'animal-dados',
           ),
+          s('Em "Modalidade de acolhimento", escolha como o animal é acolhido.', 'animal-modalidade'),
+          s('Em "Condição de saúde", escolha como o animal está.', 'animal-condicao'),
+          s('Se quiser, descreva onde o animal costuma ficar em "Localização descritiva".', 'animal-localizacao'),
+          s('Se quiser, anote o que a equipe precisa saber em "Observações internas".', 'animal-observacoes'),
+          s('No fim do formulário, toque em "Cadastrar".', 'animal-salvar'),
         ],
         tips: [
+          'Para já enviar fotos, toque em "Cadastrar e adicionar fotos": a ficha abre direto na aba Fotos.',
           'Cadastrar não publica o animal no portal. A divulgação é feita depois, na aba Publicação.',
           'Localização descritiva e observações internas nunca são publicadas. Mesmo assim, evite endereços completos.',
         ],
@@ -226,13 +250,15 @@ export const MANUAL: Section[] = [
         title: 'Editar os dados',
         steps: [
           s('Na ficha, toque em "Editar dados", no canto superior direito.', 'ficha-editar'),
+          s('Altere os campos que precisar.', 'ficha-form'),
           s(
-            'Altere o que precisar. Se mudar a modalidade de acolhimento ou a condição de saúde, informe o motivo: ele fica no histórico.',
-            'ficha-form',
+            'Mudou a modalidade de acolhimento ou a condição de saúde? Explique o motivo em "Motivo da alteração de situação": ele fica no histórico.',
+            'ficha-motivo',
           ),
-          s('No fim do formulário, toque em "Salvar alterações". Para desistir, toque em "Cancelar".', 'ficha-salvar'),
+          s('No fim do formulário, toque em "Salvar alterações".', 'ficha-salvar'),
         ],
         tips: [
+          'Para desistir sem salvar, toque em "Cancelar", ao lado de "Salvar alterações".',
           'Se outra pessoa salvou a ficha enquanto você editava, o sistema avisa e não sobrescreve. Recarregue e refaça a alteração.',
         ],
       },
@@ -243,8 +269,16 @@ export const MANUAL: Section[] = [
         intro: 'Arquivar tira o animal das listas do dia a dia e do portal, sem apagar nada.',
         steps: [
           s('Na aba Dados, vá até o fim e toque em "Arquivar registro".', 'ficha-arquivar'),
-          s('Informe o motivo e toque em "Confirmar arquivamento".', 'arquivar-dialogo'),
-          'Para trazer de volta, encontre o animal em Animais (Registros: Arquivados), abra a ficha e toque em "Restaurar do arquivo", no topo.',
+          s('Explique por que o registro está sendo arquivado no campo "Motivo".', 'arquivar-motivo'),
+          s('Toque em "Confirmar arquivamento".', 'arquivar-confirmar'),
+          s(
+            'Para trazer um animal de volta, na tela "Animais", escolha "Arquivados" em "Registros".',
+            'restaurar-registros',
+          ),
+          s('Toque no nome do animal para abrir a ficha.', 'restaurar-abrir'),
+          s('No topo da ficha, toque em "Restaurar do arquivo".', 'restaurar-botao'),
+          s('Na janela, explique em "Motivo" por que o registro volta.', 'restaurar-motivo'),
+          s('Toque em "Confirmar restauração".', 'restaurar-confirmar'),
         ],
       },
     ],
@@ -260,11 +294,13 @@ export const MANUAL: Section[] = [
         steps: [
           s('Na ficha, toque na aba "Saúde".', 'saude-aba'),
           s('Toque em "Registrar evento".', 'saude-botao'),
-          s('Em Tipo, escolha vacinação, vermifugação, pesagem, castração, consulta ou tratamento.', 'saude-tipo'),
+          s('Em "Tipo", escolha vacinação, vermifugação, pesagem, castração, consulta ou tratamento.', 'saude-tipo'),
+          s('Em "Data", informe quando o cuidado foi feito (não pode ser futura).', 'saude-data'),
           s(
-            'Informe a data e os campos do tipo escolhido (por exemplo, o nome da vacina e a data da próxima dose) e toque em "Registrar".',
-            'saude-registrar',
+            'Preencha os campos do tipo escolhido. Na vacinação, por exemplo, o nome da vacina e a data da próxima dose.',
+            'saude-campos',
           ),
+          s('Toque em "Registrar".', 'saude-registrar'),
         ],
         tips: ['O sistema não diagnostica nem prescreve, e o prontuário nunca é publicado.'],
       },
@@ -273,7 +309,9 @@ export const MANUAL: Section[] = [
         title: 'Corrigir um registro',
         steps: [
           s('No cuidado errado, toque em "Corrigir".', 'saude-corrigir'),
-          s('Ajuste os campos, informe o motivo da correção e toque em "Salvar correção".', 'saude-correcao'),
+          s('Ajuste os campos que estavam errados.', 'saude-correcao-campos'),
+          s('Em "Motivo da correção", explique o que estava errado.', 'saude-correcao-motivo'),
+          s('Toque em "Salvar correção".', 'saude-correcao-salvar'),
           'O registro original continua guardado: o cartão ganha o selo "Corrigido", e "Ver versões anteriores" mostra o que mudou.',
         ],
       },
@@ -312,8 +350,12 @@ export const MANUAL: Section[] = [
         steps: [
           s('Na foto, toque em "Retirar foto".', 'fotos-retirar'),
           s(
-            'Informe só o motivo (por exemplo, "foto enviada por engano") e toque em "Retirar foto definitivamente". A foto sai da ficha e do portal e não pode ser recuperada.',
-            'retirar-dialogo',
+            'Em "Motivo", escreva só o motivo (por exemplo, "foto enviada por engano"), sem descrever a foto.',
+            'retirar-motivo',
+          ),
+          s(
+            'Toque em "Retirar foto definitivamente". A foto sai da ficha e do portal e não pode ser recuperada.',
+            'retirar-confirmar',
           ),
         ],
       },
@@ -329,13 +371,17 @@ export const MANUAL: Section[] = [
         title: 'Publicar ou propor publicação',
         steps: [
           s(
-            'Na ficha, toque na aba "Publicação". Ela mostra se o animal está publicado e pode ser exposto.',
+            'Na ficha, toque na aba "Publicação". Ela mostra se o animal está publicado e se pode ser exposto.',
             'pub-aba',
           ),
           s('Gestor: toque em "Editar publicação". Voluntário: toque em "Propor publicação".', 'pub-editar'),
+          s('Em "Exposição", marque "Disponível para adoção".', 'pub-disponivel'),
+          s('Marque também "Publicar no portal".', 'pub-publicar'),
+          s('Em "Nome público", escreva o nome que os visitantes vão ver.', 'pub-nome'),
+          s('Confira espécie, sexo, faixa etária e pelagem: é o que aparece no perfil público.', 'pub-dados'),
           s(
-            'Preencha "Nome público" e "Descrição pública". Não inclua localização, detalhes de saúde nem dados pessoais.',
-            'pub-campos',
+            'Em "Descrição pública", conte como o animal é. Não inclua localização, detalhes de saúde nem dados pessoais.',
+            'pub-descricao',
           ),
           s('Em "Fotos públicas", marque as fotos que vão para a vitrine.', 'pub-fotos'),
           s(
@@ -361,11 +407,11 @@ export const MANUAL: Section[] = [
         steps: [
           s('Na ficha, toque na aba "Situação e adoção".', 'sit-aba'),
           s('Gestor: toque em "Registrar adoção". Voluntário: toque em "Propor adoção".', 'sit-adocao'),
-          s('Em Origem, escolha um pedido de interesse aprovado ou "Adoção externa ao portal".', 'adocao-origem'),
-          s(
-            'Informe o nome e o contato do adotante e a data de efetivação. Gestor: toque em "Confirmar adoção". Voluntário: toque em "Enviar para aprovação".',
-            'adocao-confirmar',
-          ),
+          s('Em "Origem", escolha um pedido de interesse aprovado ou "Adoção externa ao portal".', 'adocao-origem'),
+          s('Em "Nome do adotante", digite o nome de quem adotou.', 'adocao-nome'),
+          s('Em "Contato do adotante", digite o telefone ou o e-mail.', 'adocao-contato'),
+          s('Em "Data de efetivação", informe o dia da adoção.', 'adocao-data'),
+          s('Gestor: toque em "Confirmar adoção". Voluntário: toque em "Enviar para aprovação".', 'adocao-confirmar'),
         ],
         tips: [
           'Também dá para começar pelo pedido, em Adoções: o botão do pedido aprovado abre este formulário já com a origem escolhida.',
@@ -380,10 +426,9 @@ export const MANUAL: Section[] = [
             'Na aba "Situação e adoção", o gestor toca em "Registrar óbito"; o voluntário, em "Comunicar óbito".',
             'sit-obito',
           ),
-          s(
-            'Informe a data do óbito (não pode ser futura) e, se souber, a causa. Gestor: toque em "Confirmar óbito". Voluntário: toque em "Enviar para aprovação".',
-            'obito-form',
-          ),
+          s('Em "Data do óbito", informe o dia (não pode ser futura).', 'obito-data'),
+          s('Se souber, escreva a causa em "Causa (se conhecida)".', 'obito-causa'),
+          s('Gestor: toque em "Confirmar óbito". Voluntário: toque em "Enviar para aprovação".', 'obito-confirmar'),
           'Quando o voluntário comunica, o animal sai do portal na hora, por precaução, até o gestor decidir.',
         ],
       },
@@ -393,7 +438,8 @@ export const MANUAL: Section[] = [
         roles: ['manager'],
         steps: [
           'Se um óbito comunicado for rejeitado, o animal continua fora do portal até o gestor revisar.',
-          'Na aba "Situação e adoção", toque em "Remover suspensão preventiva", confirme que o animal segue elegível e toque em "Confirmar remoção".',
+          'Na aba "Situação e adoção", toque em "Remover suspensão preventiva".',
+          'Confirme que o animal segue elegível e toque em "Confirmar remoção".',
           'Remover a suspensão não republica o animal: volte à aba Publicação se quiser divulgá-lo de novo.',
         ],
       },
@@ -401,9 +447,10 @@ export const MANUAL: Section[] = [
         id: 'historico',
         title: 'Consultar o histórico',
         steps: [
+          s('Na ficha, toque na aba "Histórico".', 'hist-aba'),
           s(
-            'A aba "Histórico" lista cada mudança de situação, modalidade ou saúde, com o motivo, quem fez e quando.',
-            'hist-aba',
+            'A lista mostra cada mudança de situação, modalidade ou saúde, com o motivo, quem fez e quando.',
+            'hist-lista',
           ),
           'Nada é apagado: correções aparecem como novos registros.',
         ],
@@ -419,16 +466,19 @@ export const MANUAL: Section[] = [
         id: 'pedidos',
         title: 'Tratar um pedido de interesse',
         steps: [
-          s(
-            'Abra "Adoções" no menu. A aba "Solicitações de interesse" lista os pedidos enviados pelo formulário do portal; o filtro escolhe a situação.',
-            'adoc-lista',
-          ),
-          s(
-            'No cartão do pedido, use o botão principal para avançar: "Iniciar análise" e, depois, "Aprovar pedido".',
-            'adoc-avancar',
-          ),
-          s('"Rejeitar pedido" fica ao lado e pede o motivo.', 'adoc-rejeitar'),
-          s('Outras ações, como "Encerrar sem adoção", ficam em "Mais".', 'adoc-mais'),
+          s('Na tela "Adoções", escolha em "Situação da solicitação" quais pedidos ver.', 'adoc-filtro'),
+          s('Cada cartão mostra o animal, o interessado, o contato e quando o pedido chegou.', 'adoc-lista'),
+          s('Para começar a avaliar um pedido recebido, toque em "Iniciar análise".', 'adoc-avancar'),
+          s('Uma janela explica o que muda. Toque em "Confirmar".', 'adoc-avancar-confirmar'),
+          s('Com o pedido em análise, quando decidir pela pessoa, toque em "Aprovar pedido".', 'adoc-aprovar'),
+          s('Na janela, toque em "Confirmar".', 'adoc-aprovar-confirmar'),
+          s('Para recusar um pedido, toque em "Rejeitar pedido".', 'adoc-rejeitar'),
+          s('Na janela, escreva em "Motivo" por que o pedido foi recusado.', 'adoc-rejeitar-motivo'),
+          s('Toque em "Confirmar".', 'adoc-rejeitar-confirmar'),
+          s('Para encerrar um pedido sem adoção (por exemplo, a pessoa desistiu), toque em "Mais".', 'adoc-mais'),
+          s('No menu, escolha "Encerrar sem adoção".', 'adoc-encerrar'),
+          s('Na janela, escreva o motivo em "Motivo".', 'adoc-encerrar-motivo'),
+          s('Toque em "Confirmar".', 'adoc-encerrar-confirmar'),
           'Com o pedido aprovado, o gestor toca em "Registrar adoção com esta pessoa" (o voluntário, em "Enviar adoção para aprovação"), e a ficha abre com o formulário de adoção.',
         ],
         tips: [
@@ -439,9 +489,10 @@ export const MANUAL: Section[] = [
         id: 'efetivadas',
         title: 'Adoções efetivadas',
         steps: [
+          s('Toque na aba "Adoções efetivadas".', 'adoc-efetivadas'),
           s(
-            'A aba "Adoções efetivadas" lista as adoções registradas, com data, quem registrou e quem confirmou. O gestor vê também o nome e o contato do adotante.',
-            'adoc-efetivadas',
+            'A lista mostra as adoções registradas, com data, quem registrou e quem confirmou. O gestor vê também o nome e o contato do adotante.',
+            'adoc-efetivadas-lista',
           ),
         ],
       },
@@ -456,21 +507,24 @@ export const MANUAL: Section[] = [
         id: 'novo-lancamento',
         title: 'Registrar um lançamento',
         steps: [
-          s('Abra "Financeiro" e toque em "Novo lançamento", no canto superior direito.', 'fin-novo'),
-          s('Em Tipo, escolha doação em dinheiro, despesa ou doação material.', 'fin-tipo'),
-          s('Escolha a categoria e a data (não pode ser futura) e descreva o lançamento.', 'fin-categoria'),
+          s('Na tela "Financeiro", toque em "Novo lançamento", no canto superior direito.', 'fin-novo'),
+          s('Em "Tipo", escolha doação em dinheiro, despesa ou doação material.', 'fin-tipo'),
+          s('Em "Categoria", escolha a categoria do lançamento.', 'fin-categoria'),
+          s('Em "Data", informe o dia do lançamento (não pode ser futura).', 'fin-data'),
+          s('Em "Descrição", diga do que se trata (por exemplo, "Ração do mês").', 'fin-descricao'),
           s(
-            'Digite o valor só com números: a vírgula fica fixa e os centavos entram pela direita. Para R$ 150,00, digite 1, 5, 0, 0, 0.',
+            'Em "Valor (R$)", digite só números: a vírgula fica fixa e os centavos entram pela direita. Para R$ 150,00, digite 1, 5, 0, 0, 0.',
             'fin-valor',
           ),
+          s('Em "Forma de pagamento", escolha como o dinheiro entrou ou saiu.', 'fin-pagamento'),
           s(
-            'Despesa de um animal específico: marque "Vincular a um animal" e escolha-o na lista. Sem marcar, ela é uma despesa geral.',
+            'Despesa de um animal específico? Marque "Vincular a um animal". Sem marcar, ela é uma despesa geral.',
             'fin-vincular',
           ),
-          s(
-            'Anexe comprovantes, se tiver (JPEG, PNG ou PDF). Gestor: toque em "Confirmar lançamento". Voluntário: toque em "Enviar para aprovação".',
-            'fin-confirmar',
-          ),
+          s('Em "Animal", digite parte do nome do animal.', 'fin-animal'),
+          s('Na lista que aparece, toque no animal.', 'fin-animal-escolher'),
+          s('Tem nota ou recibo? Em "Comprovantes", escolha o arquivo (JPEG, PNG ou PDF).', 'fin-comprovantes'),
+          s('Gestor: toque em "Confirmar lançamento". Voluntário: toque em "Enviar para aprovação".', 'fin-confirmar'),
         ],
         tips: [
           'Gestor: o lançamento entra nos totais na hora. Voluntário: ele vai para Pendências e só entra nos totais depois da aprovação.',
@@ -482,13 +536,12 @@ export const MANUAL: Section[] = [
         title: 'Totais e lista do período',
         roles: ['manager'],
         steps: [
-          s(
-            'Escolha o período em "Início do período" e "Fim do período", ou toque em "Mês atual" ou "Todo o histórico".',
-            'fin-periodo',
-          ),
+          s('Em "Início do período", escolha a primeira data.', 'fin-inicio'),
+          s('Em "Fim do período", escolha a última data.', 'fin-fim'),
+          s('Ou toque em "Mês atual" ou "Todo o histórico".', 'fin-atalhos'),
           s('Os totais mostram entradas, despesas e saldo do período inteiro.', 'fin-totais'),
           s(
-            'A lista "Lançamentos do período" vem logo abaixo; o filtro Tipo muda só a lista, não os totais.',
+            'A lista "Lançamentos do período" vem logo abaixo. O filtro "Tipo" muda só a lista, não os totais.',
             'fin-lista',
           ),
           s('Em "Como funciona?", abaixo do título, está a regra completa de cálculo.', 'fin-como'),
@@ -501,7 +554,9 @@ export const MANUAL: Section[] = [
         intro: 'Lançamentos confirmados não são editados nem apagados: o lançamento errado é estornado.',
         steps: [
           s('No lançamento, toque em "Estornar".', 'fin-estornar'),
-          s('Informe a data e o motivo do estorno e toque em "Confirmar estorno".', 'estorno-dialogo'),
+          s('Em "Data do estorno", informe o dia (não pode ser anterior ao lançamento nem futura).', 'estorno-data'),
+          s('Em "Motivo do estorno", explique o erro.', 'estorno-motivo'),
+          s('Toque em "Confirmar estorno".', 'estorno-confirmar'),
           'O lançamento original continua na lista com o selo "Estornado", e o estorno entra nos totais pela data do estorno. Se for o caso, registre o lançamento certo em seguida.',
         ],
       },
@@ -511,21 +566,24 @@ export const MANUAL: Section[] = [
         roles: ['manager'],
         steps: [
           s('Toque na aba "Categorias".', 'cat-aba'),
-          s('Escolha o tipo, digite o nome em "Nova categoria" e toque em "Adicionar".', 'cat-nova'),
-          s(
-            'Para renomear ou desativar, toque em "Editar" na categoria e depois em "Salvar". Categoria inativa não aceita novos lançamentos, mas os antigos continuam com ela.',
-            'cat-editar',
-          ),
+          s('Para criar uma, escolha o tipo em "Tipo da categoria".', 'cat-tipo'),
+          s('Digite o nome em "Nova categoria".', 'cat-nome'),
+          s('Toque em "Adicionar".', 'cat-adicionar'),
+          s('Para renomear ou desativar uma categoria, toque em "Editar" ao lado dela.', 'cat-editar'),
+          s('Altere o nome ou desmarque "Categoria ativa".', 'cat-editar-campos'),
+          s('Toque em "Salvar".', 'cat-salvar'),
         ],
+        tips: ['Categoria inativa não aceita novos lançamentos, mas os antigos continuam com ela.'],
       },
       {
         id: 'resumo',
         title: 'Resumo do período',
         roles: ['manager'],
         steps: [
+          s('Toque na aba "Resumo".', 'resumo-aba'),
           s(
-            'A aba "Resumo" mostra entradas, saídas, resultado e saldo acumulado do período, além do que ficou fora do saldo (doações materiais e pendências).',
-            'resumo-aba',
+            'Ela mostra entradas, saídas, resultado e saldo acumulado do período, além do que ficou fora do saldo (doações materiais e pendências).',
+            'resumo-dados',
           ),
           'Para ver os valores por categoria ou levar para uma planilha, use Relatórios.',
         ],
@@ -553,10 +611,18 @@ export const MANUAL: Section[] = [
         title: 'Decidir uma pendência',
         roles: ['manager'],
         steps: [
-          s('Abra "Pendências". Cada cartão mostra o que foi proposto, por quem e quando.', 'pend-lista'),
-          s('Toque em "Ver detalhes" para conferir tudo o que será efetivado.', 'pend-detalhes'),
-          s('Toque em "Aprovar" para efetivar.', 'pend-aprovar'),
-          s('Para recusar, toque em "Rejeitar", informe o motivo e toque em "Confirmar rejeição".', 'pend-rejeitar'),
+          s(
+            'Na tela "Pendências", escolha em "Situação" quais pendências ver (pendentes, aprovadas…).',
+            'pend-situacao',
+          ),
+          s('Para ver só um tipo de proposta, escolha em "Tipo de operação".', 'pend-tipo'),
+          s('Cada cartão mostra o que foi proposto, por quem e quando.', 'pend-lista'),
+          s('Toque em "Ver detalhes".', 'pend-detalhes'),
+          s('Confira tudo o que será efetivado: a proposta, os comprovantes e a situação atual.', 'pend-conferir'),
+          s('Para efetivar, toque em "Aprovar".', 'pend-aprovar'),
+          s('Para recusar, toque em "Rejeitar".', 'pend-rejeitar'),
+          s('Em "Motivo da rejeição", explique a decisão.', 'pend-rejeitar-motivo'),
+          s('Toque em "Confirmar rejeição".', 'pend-rejeitar-confirmar'),
           'A decisão fica registrada com o seu nome, e quem propôs vê o resultado.',
         ],
         tips: [
@@ -570,12 +636,15 @@ export const MANUAL: Section[] = [
         roles: ['volunteer'],
         steps: [
           s(
-            'Abra "Pendências" para ver as propostas que você enviou. O filtro Situação mostra pendentes, aprovadas, rejeitadas ou canceladas.',
+            'Na tela "Pendências", escolha em "Situação": pendentes, aprovadas, rejeitadas ou canceladas.',
             'vol-pend-lista',
           ),
+          s('Toque em "Ver detalhes" para ver o que foi enviado e, se rejeitada, o motivo.', 'vol-pend-detalhes'),
+          s('Enviou algo errado? Enquanto estiver pendente, toque em "Cancelar pendência".', 'vol-pend-cancelar'),
+          s('Em "Motivo do cancelamento", escreva por que está cancelando.', 'vol-pend-cancelar-motivo'),
           s(
-            'Em "Ver detalhes", veja o que foi enviado e, se rejeitada, o motivo. Enviou algo errado? Enquanto estiver pendente, toque em "Cancelar pendência" e envie de novo.',
-            'vol-pend-cancelar',
+            'Toque em "Confirmar cancelamento". Se quiser, faça depois um novo envio, já corrigido.',
+            'vol-pend-cancelar-confirmar',
           ),
         ],
       },
@@ -592,10 +661,13 @@ export const MANUAL: Section[] = [
         title: 'Gerar e exportar um relatório',
         steps: [
           s(
-            'Abra "Relatórios" e escolha o tipo: receitas e despesas por categoria, despesas por animal, adoções, animais por situação e espécie ou doações materiais.',
+            'Na tela "Relatórios", escolha em "Relatório": receitas e despesas por categoria, despesas por animal, adoções, animais por situação e espécie ou doações materiais.',
             'rel-tipo',
           ),
-          s('Ajuste o período e os filtros. O resultado aparece abaixo.', 'rel-filtros'),
+          s('Em "Início do período", escolha a primeira data.', 'rel-inicio'),
+          s('Em "Fim do período", escolha a última data.', 'rel-fim'),
+          s('Use os outros filtros do relatório, como "Tipo".', 'rel-filtros'),
+          s('O resultado aparece logo abaixo, com os totais.', 'rel-resultado'),
           s(
             'Toque em "Exportar CSV" para baixar a planilha com os mesmos filtros. Ela abre no Excel, no LibreOffice ou no Google Planilhas.',
             'rel-exportar',
@@ -614,22 +686,41 @@ export const MANUAL: Section[] = [
         id: 'convidar',
         title: 'Convidar uma pessoa',
         steps: [
-          s('Abra "Equipe" e toque em "Convidar integrante".', 'eq-convidar'),
-          s('Informe o nome, o e-mail e o perfil (gestor ou voluntário) e toque em "Enviar convite".', 'eq-convite'),
+          s('Na tela "Equipe", toque em "Convidar integrante".', 'eq-convidar'),
+          s('Em "Nome", digite o nome da pessoa.', 'eq-nome'),
+          s('Em "E-mail", digite o e-mail que ela usa.', 'eq-email'),
+          s('Em "Perfil", escolha gestor ou voluntário.', 'eq-perfil'),
+          s('Toque em "Enviar convite".', 'eq-enviar'),
           'A pessoa recebe um e-mail com o link para criar a senha. Enquanto não criar, o cartão mostra o convite como "Pendente".',
         ],
       },
       {
-        id: 'perfil-desativar',
-        title: 'Mudar perfil ou desativar',
+        id: 'perfil-pessoa',
+        title: 'Mudar nome ou perfil',
         steps: [
-          s('Toque em "Editar" para mudar o nome ou o perfil e depois em "Salvar".', 'eq-editar'),
+          s('No cartão da pessoa, toque em "Editar".', 'eq-editar'),
+          s('Altere o nome ou o perfil.', 'eq-editar-campos'),
+          s('Toque em "Salvar".', 'eq-salvar'),
+        ],
+        tips: ['O sistema não deixa rebaixar o último gestor ativo.'],
+      },
+      {
+        id: 'desativar',
+        title: 'Desativar ou reativar o acesso',
+        steps: [
+          s('No cartão de quem saiu da equipe, toque em "Desativar".', 'eq-desativar'),
+          s('Se quiser, escreva o motivo em "Motivo (opcional)". Não inclua dados pessoais.', 'eq-desativar-motivo'),
           s(
-            'Toque em "Desativar" para cortar o acesso de quem saiu da equipe e confirme. O histórico da pessoa é preservado, e "Reativar" devolve o acesso.',
-            'eq-desativar',
+            'Toque em "Confirmar desativação". O acesso é cortado na hora e o histórico da pessoa é preservado.',
+            'eq-desativar-confirmar',
+          ),
+          s('Para devolver o acesso, toque em "Reativar" no cartão da pessoa.', 'eq-reativar'),
+          s(
+            'Na janela, toque em "Confirmar reativação". O motivo é opcional, como na desativação. A pessoa volta a entrar com o mesmo perfil.',
+            'eq-reativar-confirmar',
           ),
         ],
-        tips: ['O sistema não deixa desativar nem rebaixar o último gestor ativo.'],
+        tips: ['O sistema não deixa desativar o último gestor ativo.'],
       },
     ],
   },
@@ -643,14 +734,12 @@ export const MANUAL: Section[] = [
         id: 'consultar-auditoria',
         title: 'Consultar a auditoria',
         steps: [
-          s(
-            'Abra "Auditoria" e filtre por período (De e Até), autor e tipo de registro; os filtros valem assim que você escolhe.',
-            'aud-filtros',
-          ),
-          s(
-            'Cada cartão mostra a operação, o autor, a data e o que mudou. Quando a operação é de um animal, "Abrir ficha" leva direto a ele.',
-            'aud-cartao',
-          ),
+          s('Na tela "Auditoria", escolha a primeira data em "De".', 'aud-de'),
+          s('Em "Até", escolha a última data.', 'aud-ate'),
+          s('Para ver o que uma pessoa fez, escolha em "Autor". Os filtros valem assim que você escolhe.', 'aud-autor'),
+          s('Para ver um tipo de operação, escolha em "Tipo de registro".', 'aud-tipo'),
+          s('Cada cartão mostra a operação, o autor, a data e o que mudou.', 'aud-cartao'),
+          s('Quando a operação é de um animal, "Abrir ficha" leva direto a ele.', 'aud-abrir'),
         ],
         tips: ['Nenhum registro da auditoria pode ser alterado ou apagado.'],
       },
@@ -660,35 +749,127 @@ export const MANUAL: Section[] = [
     id: 'configuracoes',
     title: 'Configurações',
     roles: ['manager'],
-    summary: 'Dados da instituição, portal público e aparência.',
+    summary: 'Dados da instituição, contatos, portal público e aparência.',
     topics: [
       {
-        id: 'gerais',
-        title: 'Configurações gerais',
+        id: 'cfg-como',
+        title: 'Como a tela funciona',
         steps: [
           s(
-            'Abra "Configurações". Na aba "Configurações gerais", preencha nome, descrição, contatos, logotipo e cores da instituição.',
-            'cfg-identidade',
+            'Abra "Configurações". A tela tem duas abas: "Configurações gerais" (dados, contatos e portal) e "Modelo e capa" (aparência do portal).',
+            'cfg-abas',
           ),
           s(
-            'Em "Portal público", ligue ou desligue o portal e cada seção: sobre, como ajudar, vitrine, formulário de interesse, WhatsApp, transparência e indicadores.',
-            'cfg-portal',
+            'O que você altera só vale depois de salvar. Enquanto houver alterações, a barra no fim da tela mostra "Descartar" e o botão de salvar da aba.',
+            'cfg-barra',
           ),
-          'Toque em "Salvar configurações gerais". O botão aparece na barra de salvar enquanto houver alterações não salvas.',
         ],
-        tips: ['Desligar o portal tira do ar todas as páginas públicas, mas a equipe continua usando o painel.'],
+        tips: ['Cada aba salva só o que é dela. Se você mudar as duas, salve cada uma.'],
       },
       {
-        id: 'capa',
+        id: 'cfg-identidade',
+        title: 'Nome, descrição e cores',
+        steps: [
+          s('Na aba "Configurações gerais", digite o nome da instituição em "Nome da instituição".', 'cfg-nome'),
+          s(
+            'Em "Descrição", conte o que a instituição faz. O texto aparece na seção Sobre do portal.',
+            'cfg-descricao',
+          ),
+          s(
+            'Em "Cor principal", toque no quadrado colorido para escolher a cor (ou digite o código). O botão "Exemplo" mostra como fica, e o contraste com branco aparece abaixo.',
+            'cfg-cor-principal',
+          ),
+          s('Faça o mesmo em "Cor secundária".', 'cfg-cor-secundaria'),
+          s('Toque em "Salvar configurações gerais", no fim da tela.', 'cfg-salvar'),
+        ],
+      },
+      {
+        id: 'cfg-logo',
+        title: 'Logotipo',
+        intro: 'O logotipo é salvo na hora, sem o botão de salvar da barra.',
+        steps: [
+          s('Em "Enviar novo logotipo", escolha uma imagem JPEG ou PNG de até 5 MB.', 'cfg-logo-enviar'),
+          s('Para tirar o logotipo, toque em "Remover logotipo".', 'cfg-logo-remover'),
+        ],
+        tips: ['Visitantes só veem o logotipo com o portal ligado; a equipe o vê no painel.'],
+      },
+      {
+        id: 'cfg-contatos',
+        title: 'Contatos e doações',
+        steps: [
+          s('Em "Contatos e doações", digite o e-mail da instituição em "E-mail geral".', 'cfg-email'),
+          s('Em "Telefone geral", digite o telefone da instituição.', 'cfg-telefone'),
+          s(
+            'Em "Endereço ou região de atuação", diga onde a instituição atua. Evite a localização dos animais.',
+            'cfg-endereco',
+          ),
+          s('Em "WhatsApp de adoção", digite o número que atende os interessados em adotar.', 'cfg-whatsapp'),
+          s(
+            'Em "Informações para doações", diga como ajudar (por exemplo, a chave Pix). O texto aparece na seção Como ajudar.',
+            'cfg-doacoes',
+          ),
+          s('Toque em "Salvar configurações gerais", no fim da tela.', 'cfg-salvar'),
+        ],
+      },
+      {
+        id: 'cfg-redes',
+        title: 'Redes sociais',
+        steps: [
+          s(
+            'Em "Redes sociais", digite o nome da rede (por exemplo, Instagram) e o endereço, começando com https://.',
+            'cfg-redes',
+          ),
+          s('Para mais uma rede, toque em "Adicionar rede" (até 6).', 'cfg-redes-adicionar'),
+          s('Toque em "Salvar configurações gerais", no fim da tela.', 'cfg-salvar'),
+        ],
+      },
+      {
+        id: 'cfg-portal',
+        title: 'Ligar o portal público',
+        intro: 'O portal é o site aberto aos visitantes. Ele começa desligado, e cada seção é ligada à parte.',
+        steps: [
+          s('Em "Preferências e seções públicas", marque "Portal público" para ligar o site.', 'cfg-portal-ligar'),
+          s(
+            'Em "Seções do portal", marque as partes que os visitantes vão ver: sobre, como ajudar, vitrine de adoção, formulário de interesse, WhatsApp, transparência e indicadores.',
+            'cfg-secoes',
+          ),
+          s('Toque em "Salvar configurações gerais". A mudança vale para os visitantes na hora.', 'cfg-salvar'),
+        ],
+        tips: [
+          'Algumas seções dependem de outras: o formulário e o WhatsApp só funcionam com a vitrine ligada, e Como ajudar e WhatsApp pedem o texto e o número preenchidos em Contatos e doações.',
+          'Desligar o portal tira do ar todas as páginas públicas (o sistema pede confirmação), mas a equipe continua usando o painel.',
+        ],
+      },
+      {
+        id: 'cfg-fuso',
+        title: 'Fuso horário',
+        steps: [
+          s(
+            'Em "Fuso horário institucional", escolha o fuso da cidade da instituição. Ele define a data de hoje para conferir datas e períodos.',
+            'cfg-fuso',
+          ),
+          s('Toque em "Salvar configurações gerais", no fim da tela.', 'cfg-salvar'),
+        ],
+      },
+      {
+        id: 'cfg-capa',
         title: 'Modelo e capa do portal',
         steps: [
           s('Toque na aba "Modelo e capa".', 'cfg-capa-aba'),
+          s('Em "Modelo", escolha a página inicial do portal: Clássico, Foto em destaque ou Compacto.', 'cfg-modelo'),
           s(
-            'Escolha o modelo da página inicial do portal (Clássico ou Compacto), a frase de abertura e a capa: foto em destaque, capa padrão ou uma foto já pública da vitrine.',
-            'cfg-capa',
+            'Em "Frase de abertura", escreva a frase que recebe os visitantes (opcional, até 60 caracteres).',
+            'cfg-frase',
           ),
-          'Toque em "Salvar modelo e capa" e abra o portal para conferir.',
+          s('Em "Capa", escolha a capa padrão, sem foto ou uma foto já pública da vitrine.', 'cfg-capa'),
+          s(
+            'Em "Enquadramento vertical", escolha qual parte da foto aparece quando ela é cortada.',
+            'cfg-enquadramento',
+          ),
+          s('Confira na "Prévia da capa" como fica no celular e no computador.', 'cfg-previa'),
+          s('Toque em "Salvar modelo e capa", no fim da tela.', 'cfg-capa-salvar'),
         ],
+        tips: ['Salvar o modelo e a capa não liga o portal: ele continua como está em Configurações gerais.'],
       },
     ],
   },

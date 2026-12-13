@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { manualFor, MANUAL } from './manual';
+import { manualFor, MANUAL, stepShot, stepText } from './manual';
 import { ManualPage } from './ManualPage';
 
 const state = vi.hoisted(() => ({ role: 'manager' as 'manager' | 'volunteer' }));
@@ -26,7 +26,7 @@ const renderPage = () =>
     </MemoryRouter>,
   );
 
-describe('Manual de uso (B-43, B-44)', () => {
+describe('Manual de uso (B-43 a B-45)', () => {
   const original = window.matchMedia;
   beforeEach(() => {
     state.role = 'manager';
@@ -78,8 +78,9 @@ describe('Manual de uso (B-43, B-44)', () => {
     expect(img).toHaveAttribute('src', '/ajuda/celular/fin-valor.webp');
     expect(img).toHaveAttribute('loading', 'lazy');
     expect(within(topic).getByText(/toque em "Novo lançamento"/)).toBeInTheDocument();
-    // Um passo, uma tela: todos os passos com ação deste tópico têm imagem.
-    expect(within(topic).getAllByRole('img')).toHaveLength(6);
+    // Uma ação por passo, cada uma com a sua tela (B-45): tipo, categoria, data, descrição, valor,
+    // pagamento, vínculo, busca e escolha do animal, comprovantes e confirmação, além do botão de abrir.
+    expect(within(topic).getAllByRole('img')).toHaveLength(12);
     expect(within(topic).getAllByText('Dica:').length).toBeGreaterThan(0);
   });
 
@@ -119,5 +120,35 @@ describe('Manual de uso (B-43, B-44)', () => {
     const ids = MANUAL.flatMap((s) => [s.id, ...s.topics.map((t) => t.id)]);
     expect(new Set(ids).size).toBe(ids.length);
     expect(manualFor('volunteer').every((s) => s.topics.length > 0)).toBe(true);
+  });
+
+  it('Configurações em partes, cada uma terminando no botão de salvar da sua aba (B-45)', () => {
+    const cfg = MANUAL.find((sec) => sec.id === 'configuracoes')!;
+    expect(cfg.topics.map((t) => t.title)).toEqual(
+      expect.arrayContaining(['Nome, descrição e cores', 'Logotipo', 'Contatos e doações', 'Ligar o portal público']),
+    );
+    // O logotipo é salvo na hora, e "Como a tela funciona" só apresenta a tela.
+    for (const t of cfg.topics.filter((topic) => !['cfg-como', 'cfg-logo'].includes(topic.id))) {
+      const last = t.steps!.at(-1)!;
+      expect(String(stepText(last)), t.id).toMatch(/^Toque em "Salvar (configurações gerais|modelo e capa)"/);
+      expect(stepShot(last), t.id).toMatch(/salvar$/);
+    }
+  });
+
+  it('todo passo com ação tem a sua imagem, salvo as exceções justificadas (B-45)', () => {
+    // Passos sem imagem aceitos: acontecem fora do painel (e-mail e tela aberta pelo link do convite, que
+    // só aparece com um convite real) ou dependem de um estado que a demonstração não tem (suspensão
+    // preventiva a revisar). Qualquer outro passo de ação sem imagem falha aqui.
+    const EXCECOES = new Set(['esqueci-senha', 'convite', 'suspensao']);
+    const semImagem: string[] = [];
+    for (const sec of MANUAL)
+      for (const topic of sec.topics)
+        for (const step of topic.steps ?? []) {
+          const text = String(stepText(step));
+          if (stepShot(step) || EXCECOES.has(topic.id)) continue;
+          if (/\b(toque|clique|escolha|digite|marque|confirme|preencha|escreva|crie|abra)\b/i.test(text))
+            semImagem.push(`${topic.id}: ${text}`);
+        }
+    expect(semImagem).toEqual([]);
   });
 });

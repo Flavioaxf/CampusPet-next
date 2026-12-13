@@ -50,7 +50,6 @@ describe('maskMoneyTyping (B-35)', () => {
     expect(maskMoneyTyping('R$ 12')).toBe('R$ 12');
     expect(maskMoneyTyping('R$ 1.2345')).toBe('R$ 12.345');
     expect(maskMoneyTyping('R$ 12.345,')).toBe('R$ 12.345,');
-    expect(maskMoneyTyping('R$ 12.345,678')).toBe('R$ 12.345,67');
   });
 
   it('apagar um dígito refaz o agrupamento sem virar decimal', () => {
@@ -62,6 +61,16 @@ describe('maskMoneyTyping (B-35)', () => {
   it('ponto digitado no fim vira vírgula decimal', () => {
     expect(maskMoneyTyping('R$ 12.')).toBe('R$ 12,');
     expect(maskMoneyTyping('R$ 1.234.')).toBe('R$ 1.234,');
+  });
+
+  it('não descarta casas nem dígitos além do limite: o valor fica inválido para a validação recusar', () => {
+    expect(maskMoneyTyping('R$ 12.345,678')).toBe('R$ 12.345,678');
+    expect(parseMoneyInput(maskMoneyTyping('R$ 12.345,678'))).toBeNull();
+    expect(maskMoneyTyping('12,345')).toBe('R$ 12,345');
+    expect(parseMoneyInput(maskMoneyTyping('12,345'))).toBeNull();
+    const big = maskMoneyTyping('R$ 1.234.567.890.1234');
+    expect(big).toBe('R$ 12.345.678.901.234');
+    expect(parseMoneyInput(big)).toBeNull();
   });
 
   it('valor colado de uma vez é lido inteiro', () => {

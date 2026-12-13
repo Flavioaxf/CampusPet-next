@@ -3,8 +3,8 @@ import { Button } from './button';
 
 /**
  * Botão "Mais" que mostra ações secundárias (B-42). É um botão de mostrar e esconder (padrão
- * disclosure): a lista aberta tem botões comuns, na ordem da tabulação. Fecha com Esc, com um toque
- * fora ou ao escolher uma ação.
+ * disclosure): a lista, que só existe aberta, tem botões comuns, na ordem da tabulação. Fecha com
+ * Esc, com um toque fora ou ao escolher uma ação.
  */
 export function MoreActions({
   label = 'Mais',
@@ -48,32 +48,33 @@ export function MoreActions({
         size="sm"
         variant="outline"
         aria-expanded={open}
-        aria-controls={id}
+        aria-controls={open ? id : undefined}
         aria-label={accessibleLabel}
         onClick={() => setOpen((v) => !v)}
       >
         {label}
         <span aria-hidden="true">▾</span>
       </Button>
-      <div
-        id={id}
-        hidden={!open}
-        className="absolute right-0 z-20 mt-1 min-w-48 rounded-md border border-slate-200 bg-white p-1 shadow-lg"
-      >
-        {actions.map((a) => (
-          <button
-            key={a.key}
-            type="button"
-            className="block min-h-11 w-full rounded px-3 text-left text-sm hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-brand-600"
-            onClick={() => {
-              setOpen(false);
-              a.onSelect();
-            }}
-          >
-            {a.label}
-          </button>
-        ))}
-      </div>
+      {open && (
+        <div
+          id={id}
+          className="absolute right-0 z-20 mt-1 min-w-48 rounded-md border border-slate-200 bg-white p-1 shadow-lg"
+        >
+          {actions.map((a) => (
+            <button
+              key={a.key}
+              type="button"
+              className="block min-h-11 w-full rounded px-3 text-left text-sm hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-brand-600"
+              onClick={() => {
+                setOpen(false);
+                a.onSelect();
+              }}
+            >
+              {a.label}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

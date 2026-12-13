@@ -76,10 +76,9 @@ test('voluntário propõe despesa com comprovante; valor validado no cliente', a
   const dialog = page.getByRole('dialog', { name: 'Novo lançamento' });
   await dialog.getByLabel('Categoria').selectOption({ label: categories.expense });
   await dialog.getByLabel('Descrição').fill('Consulta veterinária (fictícia)');
-  // B-35: a máscara de moeda não deixa digitar a terceira casa decimal; valor zero continua recusado.
+  // B-35: a máscara de moeda não descarta a terceira casa decimal; o valor fica inválido e é recusado.
   await dialog.getByLabel('Valor (R$)').fill('12,345');
-  await expect(dialog.getByLabel('Valor (R$)')).toHaveValue('R$ 12,34');
-  await dialog.getByLabel('Valor (R$)').fill('0,00');
+  await expect(dialog.getByLabel('Valor (R$)')).toHaveValue('R$ 12,345');
   await dialog.getByLabel('Forma de pagamento').selectOption('pix');
   await dialog.getByRole('button', { name: 'Enviar para aprovação' }).click();
   await expect(
@@ -324,7 +323,7 @@ test('gestor confere comprovante, aprova, estorna e vê totais sem materiais', a
   await reverse.getByLabel('Motivo do estorno').fill('Valor lançado em duplicidade');
   await reverse.getByRole('button', { name: 'Confirmar estorno' }).click();
   await expect(page.getByText('Estorno registrado.', { exact: false })).toBeVisible();
-  await expect(entry.getByText('Estornado')).toBeVisible();
+  await expect(entry.getByText('Estornado', { exact: true })).toBeVisible();
   await expect(entry.getByRole('button', { name: 'Estornar' })).toHaveCount(0);
 
   // Totais acima da lista: mesmo período e mesmos valores do Resumo, inclusive com o estorno.
@@ -556,7 +555,7 @@ test('gestor: mês anterior e estorno no mês seguinte conferem nas abas Lançam
     .getByRole('list', { name: 'Lançamentos' })
     .getByRole('listitem')
     .filter({ hasText: `Despesa estornada no mês seguinte ${suffix}` });
-  await expect(reversedCard.getByText('Estornado')).toBeVisible();
+  await expect(reversedCard.getByText('Estornado', { exact: true })).toBeVisible();
 
   // Todo o histórico: resultado e saldo coincidem.
   await page.getByRole('button', { name: 'Todo o histórico' }).click();

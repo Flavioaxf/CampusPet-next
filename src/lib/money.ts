@@ -68,6 +68,8 @@ export function parseQuantityInput(raw: string): string | null {
  *   como valor completo.
  * - Um ponto digitado no fim, sem vírgula antes, vira a vírgula decimal (teclados só com ponto).
  * - Os demais pontos são os do agrupamento e são refeitos a cada digitação.
+ * - Nada é descartado: casas decimais ou dígitos além do limite continuam no campo, e a validação
+ *   do formulário recusa o valor com mensagem, em vez de gravar um número diferente do digitado.
  */
 export function maskMoneyTyping(raw: string): string {
   const masked = /^\s*R\$/i.test(raw);
@@ -79,14 +81,8 @@ export function maskMoneyTyping(raw: string): string {
   if (!s.includes(',') && s.endsWith('.')) s = `${s.slice(0, -1)},`;
   const comma = s.indexOf(',');
   const intDigits = (comma >= 0 ? s.slice(0, comma) : s).replace(/\D/g, '').replace(/^0+(?=\d)/, '');
-  const fracDigits =
-    comma >= 0
-      ? s
-          .slice(comma + 1)
-          .replace(/\D/g, '')
-          .slice(0, 2)
-      : '';
-  const integer = intDigits.slice(0, MAX_INTEGER_DIGITS);
+  const fracDigits = comma >= 0 ? s.slice(comma + 1).replace(/\D/g, '') : '';
+  const integer = intDigits;
   if (!integer && comma < 0) return '';
   const grouped = (integer || '0').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   return `R$ ${grouped}${comma >= 0 ? `,${fracDigits}` : ''}`;

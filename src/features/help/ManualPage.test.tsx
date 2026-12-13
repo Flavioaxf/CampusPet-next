@@ -134,4 +134,21 @@ describe('Manual de uso (B-43 a B-45)', () => {
       expect(stepShot(last), t.id).toMatch(/salvar$/);
     }
   });
+
+  it('todo passo com ação tem a sua imagem, salvo as exceções justificadas (B-45)', () => {
+    // Passos sem imagem aceitos: acontecem fora do painel (e-mail e tela aberta pelo link do convite, que
+    // só aparece com um convite real) ou dependem de um estado que a demonstração não tem (suspensão
+    // preventiva a revisar). Qualquer outro passo de ação sem imagem falha aqui.
+    const EXCECOES = new Set(['esqueci-senha', 'convite', 'suspensao']);
+    const semImagem: string[] = [];
+    for (const sec of MANUAL)
+      for (const topic of sec.topics)
+        for (const step of topic.steps ?? []) {
+          const text = String(stepText(step));
+          if (stepShot(step) || EXCECOES.has(topic.id)) continue;
+          if (/\b(toque|clique|escolha|digite|marque|confirme|preencha|escreva|crie|abra)\b/i.test(text))
+            semImagem.push(`${topic.id}: ${text}`);
+        }
+    expect(semImagem).toEqual([]);
+  });
 });

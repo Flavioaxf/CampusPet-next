@@ -65,7 +65,10 @@ function Brand({ className, truncate = false }: { className?: string; truncate?:
   );
 }
 
-/** Assinatura do aplicativo no rodapé do menu, para todos os perfis (06 §6). */
+/**
+ * Assinatura do aplicativo no rodapé do menu, para todos os perfis (06 §6). Sempre nas cores do
+ * CampusPet, e não nas da instituição (B-46).
+ */
 function ProductSignature({ className, onNavigate }: { className?: string; onNavigate?: () => void }) {
   return (
     <NavLink
@@ -73,7 +76,7 @@ function ProductSignature({ className, onNavigate }: { className?: string; onNav
       onClick={onNavigate}
       className={({ isActive }) =>
         cn(
-          'flex min-h-11 items-center gap-2 rounded-md px-3 text-sm text-slate-600 hover:bg-slate-100',
+          'product-brand flex min-h-11 items-center gap-2 rounded-md px-3 text-sm text-slate-600 hover:bg-slate-100',
           isActive && 'bg-brand-100 text-brand-800',
           className,
         )

@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
@@ -77,5 +77,18 @@ describe('PortalLayout: menu do celular', () => {
     await user.keyboard('{Escape}');
     expect(document.getElementById('portal-mobile-nav')).toBeNull();
     expect(menuButton()).toHaveFocus();
+  });
+});
+
+describe('PortalLayout: marca do sistema (B-46)', () => {
+  it('o rodapé menciona o CampusPet nas cores fixas do produto, e não nas da instituição', async () => {
+    const router = createMemoryRouter([
+      { element: <PortalLayout />, children: [{ path: '/', element: <p>Início</p> }] },
+    ]);
+    render(<RouterProvider router={router} />);
+    const footer = await screen.findByRole('contentinfo');
+    const signature = within(footer).getByText('Feito com CampusPet');
+    expect(signature).toHaveClass('product-brand');
+    expect(within(footer).getByRole('link', { name: 'Acesso da equipe' })).toBeInTheDocument();
   });
 });

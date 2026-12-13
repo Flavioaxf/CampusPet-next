@@ -1,10 +1,13 @@
 import { Card } from '@/components/ui/feedback';
 import { PRODUCT_NAME, PRODUCT_VERSION, ProductLogo } from '@/lib/product';
 
-/** Sobre o aplicativo (06 §6): identidade do produto, sem dados da instituição nem pessoais. */
+/**
+ * Sobre o aplicativo (06 §6): identidade do produto, sem dados da instituição nem pessoais, nas cores
+ * do CampusPet (B-46).
+ */
 export function AboutAppPage() {
   return (
-    <div className="space-y-6">
+    <div className="product-brand space-y-6">
       <h1 className="text-2xl font-semibold">Sobre o aplicativo</h1>
       <Card className="flex flex-col items-center gap-3 py-8 text-center">
         <ProductLogo className="aspect-[1055/927] h-24 text-brand-800" />

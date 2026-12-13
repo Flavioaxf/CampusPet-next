@@ -138,6 +138,7 @@ SMARTPHONE — DETALHE DO ANIMAL
 
 - **Painel:** o topo continua com a logo e o nome da instituição. O rodapé do menu, para todos os perfis, mostra a logo e o nome do aplicativo e leva a `/app/sobre`. Sem logo institucional, o topo usa a logo do aplicativo.
 - **Sobre o aplicativo (`/app/sobre`):** nome, logo, versão, origem no projeto de extensão da UERN e situação da licença (MIT pretendida, não efetivada). Não mostra dados da instituição nem dados pessoais.
+- **Marca do produto (B-46):** o nome e o logotipo do CampusPet usam sempre as cores fixas do produto, e não as da instituição: na assinatura do menu, em "Sobre o aplicativo", no manual, na entrada da equipe e na entrada neutra do portal. O rodapé do portal público traz o selo "Feito com CampusPet", num fundo claro que mantém o contraste sobre qualquer cor da instituição.
 - **Entrada da equipe:** logo e nome do aplicativo (marca neutra, 06 §3).
 - Nome e logo ficam em um único ponto do código (`src/lib/product.tsx`). O nome segue provisório, e trocá-lo não exige mudar as telas.
 

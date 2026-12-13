@@ -1526,3 +1526,25 @@ Pedido do responsável ao conferir a B-44 no piloto. Registrado como B-45 no reg
 | 1 | [médio] Ainda havia passos com duas ações: dois filtros, duas datas, duas cores, dois campos ou dois botões em um passo só. | Corrigido. Treze passos foram divididos: filtros de animais, pendências e auditoria; datas do financeiro, relatórios e auditoria; modalidade e condição; localização e observações; disponível e publicar; nome e contato do adotante; iniciar análise e aprovar pedido; cor principal e secundária; e-mail e telefone. As telas novas foram capturadas e conferidas (188 passos com imagem). Depois da correção: unitários 460 aprovados; E2E de `ajuda` e `acessibilidade` com 8 aprovados; tipos, lint e build aprovados. |
 | 2 | [médio] "Rejeitar pedido" juntava o botão e o motivo, que fica na janela aberta pelo botão. | Corrigido, e o mesmo padrão foi procurado no manual inteiro. Em adoções, cada mudança de pedido ganhou o passo do "Confirmar" da janela; rejeitar e encerrar sem adoção ganharam os passos do motivo e da confirmação. No lançamento, o vínculo a um animal ganhou os passos da busca e da escolha. O cancelamento de pendência pelo voluntário ganhou os passos do motivo e de "Confirmar cancelamento". Os passos "Abra X e toque em Y" passaram a "Na tela X, toque em Y". Agora são 187 passos com imagem. |
 | 3 | [médio] A reativação de integrante ainda é um passo só de texto, sem imagem, que junta tocar em "Reativar" e confirmar. Sugere também um teste que exija imagem em todo passo com ação. | Corrigido por decisão do responsável (14/12/2026), **sem revisão do Codex**, porque o limite de três ciclos já tinha sido atingido. A reativação virou dois passos com imagem; nas capturas, a Voluntária B foi desativada e reativada só na demonstração local. Um teste novo exige imagem em todo passo com ação, salvo exceções justificadas: e-mail e tela do link de convite, fora do painel ou dependentes de um convite real, e revisão de suspensão preventiva, estado que a demonstração não tem. O teste achou mais um passo sem imagem, "Restaurar do arquivo", que virou cinco passos com imagem (o restaurar foi cancelado nas capturas). Agora são 194 passos com imagem. Depois da correção: unitários 461 aprovados; E2E de `ajuda` e `acessibilidade` aprovados; tipos, lint e build aprovados. |
+
+## P15.21 Marca do CampusPet com cor fixa e menção no portal, B-46 (13/12/2026)
+
+Pedido do responsável ao conferir a B-45. Registrado como B-46 no registro de continuidade, em PR separado.
+
+**O que foi feito:**
+- A classe `product-brand`, criada na B-43 para o manual, repõe os tons `brand-*` do produto num escopo próprio. Agora ela também vale para a assinatura "CampusPet · Sobre" do menu do painel, a página "Sobre o aplicativo", o logotipo da entrada da equipe e a entrada neutra do portal desligado (que passou a usar o logotipo do produto).
+- No rodapé do portal público, entre o nome da instituição e "Acesso da equipe", entrou o selo "Feito com CampusPet": logotipo e texto na cor do produto, sobre fundo branco, para manter o contraste com qualquer cor escolhida pela instituição. Ele não leva a nenhuma página, porque "Sobre o aplicativo" fica dentro do painel.
+- Sem mudança no banco, nas permissões, nos dados exibidos ou nas cores da instituição no restante do portal e do painel.
+
+**Testes executados no isolado:**
+- Unitários: 57 arquivos, 462 aprovados. Novos: o rodapé do portal tem o selo nas cores do produto, e a página Sobre usa as cores do produto.
+- E2E completo (57 testes): 55 aprovados, 1 falha e 1 não executado, ambos no arquivo `portal`. A falha foi em "portal continua navegável quando a vitrine e o logotipo recebem 429 (B-19)", com o título da instituição ausente, a mesma que já tinha aparecido na bateria completa da B-45. Rodado sozinho, o arquivo `portal` passou duas vezes seguidas (8 de 8); a falha parece depender do estado deixado pelos testes anteriores na bateria completa, e não do rodapé. Fica registrada como instabilidade a investigar.
+- Tipos, lint e build aprovados.
+- Conferência visual com a instituição em azul: menu do painel, página Sobre e rodapé do portal no computador e no celular.
+
+**Revisão do Codex (adversarial, base `develop`):** ciclo 1 aprovado, sem apontamentos.
+
+**Não verificado:** conferência no aparelho do responsável e publicação no piloto (autorização à parte).
+
+**Ambiente:** ao religar o Docker, as funções do servidor do Supabase isolado não voltaram sozinhas, e a semente da demonstração falhou no envio do logotipo (503). Foram religadas, e a semente rodou até o fim.
+

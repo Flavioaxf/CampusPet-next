@@ -401,7 +401,7 @@ export function EntryDialog({
         <Field
           label="Comprovantes"
           error={errors.files}
-          hint={`JPEG, PNG ou PDF, até 10 MB cada, no máximo ${MAX_ATTACHMENTS}. Cada escolha acrescenta arquivos à lista. Imagens são enviadas como cópia sem localização, dados do aparelho, comentários e miniaturas; o que aparece na própria imagem continua visível. PDFs seguem sem alteração.`}
+          hint={`JPEG, PNG ou PDF, até 10 MB cada, no máximo ${MAX_ATTACHMENTS}. Imagens vão sem localização e dados do aparelho, mas o que aparece nelas continua visível. PDFs vão sem alteração.`}
         >
           {(p) => (
             <Input

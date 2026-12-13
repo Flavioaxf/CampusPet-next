@@ -328,7 +328,10 @@ test('gestor confere comprovante, aprova, estorna e vê totais sem materiais', a
 
   // Totais acima da lista: mesmo período e mesmos valores do Resumo, inclusive com o estorno.
   const totals = page.getByRole('region', { name: /^Totais de/ });
-  await expect(totals.getByText('Pendências e doações materiais não entram.', { exact: false })).toBeVisible();
+  await expect(totals).toBeVisible();
+  // A regra dos totais fica recolhida em "Como funciona?" (B-42).
+  await page.getByRole('button', { name: 'Como funciona?' }).click();
+  await expect(page.getByText(/doações materiais não entram no saldo/)).toBeVisible();
   const today = await page.getByLabel('Fim do período').inputValue();
   const [y, m, d] = today.split('-');
   const balanceLabel = `Saldo das movimentações até ${d}/${m}/${y}`;
@@ -698,7 +701,7 @@ test('voluntário: JPEG com orientação e GPS e PNG com textos são enviados co
   await dialog.getByLabel('Descrição').fill('Compra com nota fotografada (fictícia)');
   await dialog.getByLabel('Valor (R$)').fill('45,90');
   await dialog.getByLabel('Forma de pagamento').selectOption('pix');
-  await expect(dialog.getByText('o que aparece na própria imagem continua visível', { exact: false })).toBeVisible();
+  await expect(dialog.getByText('o que aparece nelas continua visível', { exact: false })).toBeVisible();
   await dialog.getByLabel('Comprovantes', { exact: true }).setInputFiles([
     { name: 'nota.jpg', mimeType: 'image/jpeg', buffer: jpeg },
     { name: 'print.png', mimeType: 'image/png', buffer: png },

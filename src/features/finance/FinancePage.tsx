@@ -54,12 +54,27 @@ export function FinancePage() {
     <div className="space-y-6">
       <PageHeader
         title="Financeiro"
-        description={
-          isManager
-            ? 'Doações e despesas confirmadas. Pendências e doações materiais não entram no saldo.'
-            : 'Lançamentos que você registrou e foram confirmados. Propostas aguardando decisão ficam em Pendências.'
-        }
         actions={<Button onClick={() => setCreating(true)}>Novo lançamento</Button>}
+        help={
+          isManager ? (
+            <>
+              <p>Aqui ficam as doações e despesas já confirmadas.</p>
+              <p>
+                Os totais valem para o período inteiro, não só para a página da lista. Um estorno conta na data do
+                estorno.
+              </p>
+              <p>
+                Lançamentos aguardando aprovação (em Pendências) e doações materiais não entram no saldo. O saldo começa
+                no primeiro registro do sistema, sem valor anterior.
+              </p>
+            </>
+          ) : (
+            <p>
+              Aqui ficam os lançamentos que você registrou e que já foram confirmados. Propostas aguardando decisão
+              ficam em Pendências.
+            </p>
+          )
+        }
       />
 
       {feedback && <Alert tone={feedback.tone}>{feedback.text}</Alert>}
@@ -176,11 +191,11 @@ function EntriesSection({ isManager, onFeedback }: { isManager: boolean; onFeedb
 
       {isManager && !periodError && <PeriodTotals from={from} to={to} />}
 
-      <div className="max-w-xs">
-        <Field
-          label="Tipo"
-          hint={isManager ? 'Filtra só a lista abaixo; os totais incluem todos os tipos.' : undefined}
-        >
+      {/* B-42: o filtro Tipo fica no cabeçalho da lista, então a posição já mostra que ele só muda a
+          lista; os totais acima continuam com todos os tipos. */}
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(9rem,12rem)] items-end gap-3">
+        <h2 className="pb-2.5 font-semibold">{isManager ? 'Lançamentos do período' : 'Seus lançamentos'}</h2>
+        <Field label="Tipo">
           {(p) => (
             <Select
               {...p}
@@ -450,9 +465,6 @@ function PeriodTotals({ from, to }: { from: string; to: string }) {
           ? `Totais de ${formatDate(from)} a ${formatDate(to)}`
           : `Totais de todo o histórico até ${formatDate(to)}`}
       </h2>
-      <p className="text-sm text-slate-600">
-        Calculados para todo o período, com estornos pela data do estorno. Pendências e doações materiais não entram.
-      </p>
       {summary.isPending ? (
         <Spinner label="Calculando totais…" />
       ) : summary.isError ? (
@@ -460,18 +472,10 @@ function PeriodTotals({ from, to }: { from: string; to: string }) {
       ) : (
         s && (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Metric
-              label="Entradas"
-              value={formatBRL(s.income)}
-              hint="Doações em dinheiro, já descontados os estornos."
-            />
-            <Metric label="Despesas líquidas" value={formatBRL(s.expenses)} hint="Já descontados os estornos." />
+            <Metric label="Entradas" value={formatBRL(s.income)} />
+            <Metric label="Despesas líquidas" value={formatBRL(s.expenses)} />
             <Metric label="Resultado do período" value={formatBRL(s.result)} />
-            <Metric
-              label={`Saldo das movimentações até ${formatDate(to)}`}
-              value={formatBRL(s.balance_until_to)}
-              hint="Acumulado desde o primeiro registro. Não inclui saldo anterior ao sistema."
-            />
+            <Metric label={`Saldo das movimentações até ${formatDate(to)}`} value={formatBRL(s.balance_until_to)} />
           </div>
         )
       )}
@@ -513,7 +517,7 @@ function SummarySection() {
               <Metric
                 label="Saldo das movimentações registradas"
                 value={formatBRL(s.balance_until_to)}
-                hint={`Acumulado até ${formatDate(to)}. Não inclui saldo anterior ao sistema.`}
+                hint={`Acumulado até ${formatDate(to)}.`}
               />
             </div>
             <Card className="space-y-1 text-sm">

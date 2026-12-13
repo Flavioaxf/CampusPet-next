@@ -1430,3 +1430,13 @@ Proposta mostrada ao responsável com capturas de 42 telas da gestora no isolado
 | 3 | Nenhum | Aprovado, sem apontamentos materiais |
 
 Nenhum apontamento descartado nem pendente.
+
+**Ajustes pedidos pelo responsável na conferência pelo celular (13/12/2026), depois dos 3 ciclos do Codex:**
+- Título e ação principal centrados na mesma linha, com respiro antes da descrição (o botão encostava na descrição).
+- "Voltar para animais" virou botão com seta e alvo de toque de 44 px, na ficha e no cadastro.
+- Máscara de valor no estilo de caixa eletrônico: a vírgula fica fixa em duas casas e cada dígito entra pela direita ("1500" → "R$ 15,00"). Valor colado de uma vez continua lido em reais; colado inválido fica como veio. O valor gravado continua decimal exato.
+- Textos enxutos em todas as telas internas: explicações de regra saíram da tela e foram para "Como funciona?", recolhido (Financeiro, Pendências, Adoções, Auditoria, Relatórios, cadastro de animal e Saúde). No Financeiro, o parágrafo e as dicas repetidas dos totais saíram, e o filtro Tipo foi para o cabeçalho da lista ("Lançamentos do período"), cuja posição já mostra que ele não muda os totais. Dicas de formulário reduzidas ao que evita erro; "Opcional." saiu, porque os obrigatórios já têm asterisco. Nenhuma regra mudou.
+
+Testes desses ajustes: unidade 55 arquivos, 447 aprovados; tipos e lint aprovados; E2E completo no isolado, 56 aprovados (dois textos conferidos pelo E2E foram atualizados); build aprovado.
+
+**Sem revisão do Codex:** esses ajustes vieram depois do terceiro ciclo, o limite da etapa. Entram por decisão explícita do responsável, que conferiu os três primeiros no celular e pediu o envio.

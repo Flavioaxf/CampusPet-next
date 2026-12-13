@@ -60,34 +60,27 @@ export function parseQuantityInput(raw: string): string | null {
 }
 
 /**
- * Máscara de moeda durante a digitação (B-35): mantém só dígitos e uma vírgula decimal (até duas
- * casas), agrupa o milhar com ponto e prefixa "R$ ". Só muda a exibição: o valor gravado continua
- * vindo de `parseMoneyInput`, em texto decimal exato.
+ * Máscara de moeda durante a digitação (B-35), no estilo de caixa eletrônico: a vírgula fica fixa
+ * antes dos dois últimos dígitos e cada dígito novo entra pela direita, empurrando os anteriores
+ * ("1" → "R$ 0,01", "15" → "R$ 0,15", "1500" → "R$ 15,00"); apagar tira o último dígito. Só muda a
+ * exibição: o valor gravado continua vindo de `parseMoneyInput`, em texto decimal exato.
  *
- * - Texto colado ou preenchido de uma vez, sem o "R$" da máscara ("1234.5", "150,00"), é lido
- *   como valor completo; se não for um valor válido, fica como veio.
- * - Um ponto digitado no fim, sem vírgula antes, vira a vírgula decimal (teclados só com ponto).
- * - Os demais pontos são os do agrupamento e são refeitos a cada digitação.
- * - Nada é descartado: casas decimais ou dígitos além do limite continuam no campo, e a validação
- *   do formulário recusa o valor com mensagem, em vez de gravar um número diferente do digitado.
+ * - Texto preenchido de uma vez, sem o "R$" da máscara (colado ou preenchido automaticamente), é
+ *   lido como valor em reais ("150" → "R$ 150,00", "1.234,56"); se não for um valor válido, fica
+ *   como veio, para a validação recusar, em vez de virar outro número.
+ * - Nada é descartado: dígitos além do limite continuam no campo e a validação recusa o valor.
  */
 export function maskMoneyTyping(raw: string): string {
   const masked = /^\s*R\$/i.test(raw);
   if (!masked && raw.trim().length > 1) {
-    // Valor inválido fica exatamente como veio, para a validação recusar: tirar a pontuação
-    // poderia transformá-lo em outro número válido ("12.3456" viraria 123.456).
     const canonical = parseMoneyInput(raw);
     return canonical ? formatBRL(canonical) : raw;
   }
-  let s = raw.replace(/^\s*R\$\s*/i, '').replace(/\s/g, '');
-  if (!s.includes(',') && s.endsWith('.')) s = `${s.slice(0, -1)},`;
-  const comma = s.indexOf(',');
-  const intDigits = (comma >= 0 ? s.slice(0, comma) : s).replace(/\D/g, '').replace(/^0+(?=\d)/, '');
-  const fracDigits = comma >= 0 ? s.slice(comma + 1).replace(/\D/g, '') : '';
-  const integer = intDigits;
-  if (!integer && comma < 0) return '';
-  const grouped = (integer || '0').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  return `R$ ${grouped}${comma >= 0 ? `,${fracDigits}` : ''}`;
+  const digits = raw.replace(/\D/g, '').replace(/^0+/, '');
+  if (!digits) return '';
+  const padded = digits.padStart(3, '0');
+  const integer = padded.slice(0, -2).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return `R$ ${integer},${padded.slice(-2)}`;
 }
 
 /** Ao sair do campo, completa os centavos ("R$ 1.234,5" → "R$ 1.234,50"); valor inválido fica como está. */

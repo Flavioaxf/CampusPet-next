@@ -265,9 +265,8 @@ export function SettingsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold">Configurações</h1>
-        <p className="text-slate-700">
-          Identidade, seções públicas e aparência do portal. Última alteração das configurações gerais:{' '}
-          {new Date(row.updated_at).toLocaleString('pt-BR')}
+        <p className="text-sm text-slate-600">
+          Última alteração: {new Date(row.updated_at).toLocaleString('pt-BR')}
           {row.updated_by_name ? ` por ${row.updated_by_name}` : ''}.
         </p>
       </div>

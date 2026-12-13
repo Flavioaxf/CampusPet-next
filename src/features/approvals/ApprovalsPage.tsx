@@ -57,10 +57,12 @@ export function ApprovalsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Pendências"
-        description={
-          isManager
-            ? 'Propostas da equipe aguardando decisão. Nada é efetivado antes da aprovação.'
-            : 'Suas propostas enviadas para decisão do gestor.'
+        help={
+          <p>
+            {isManager
+              ? 'Aqui ficam as propostas da equipe aguardando a sua decisão. Nada é efetivado antes da aprovação.'
+              : 'Aqui ficam as propostas que você enviou para decisão do gestor. Nada é efetivado antes da aprovação.'}
+          </p>
         }
       />
 

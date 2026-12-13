@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router';
+import { useLocation, useParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Alert, Badge, Card, Spinner } from '@/components/ui/feedback';
 import { Field, Input } from '@/components/ui/form';
-import { ActionRow, PageHeader } from '@/components/ui/layout';
+import { ActionRow, BackLink, PageHeader } from '@/components/ui/layout';
 import { ScrollTabs } from '@/components/ui/tabs';
 import { useProfile } from '@/features/auth/profile';
 import { usePublication } from '@/features/approvals/api';
@@ -94,9 +94,7 @@ export function AnimalDetailPage() {
     return (
       <div className="space-y-4">
         <Alert tone="error">{toAppError(animal.error).message}</Alert>
-        <Link to="/app/animais" className="text-sm text-brand-700 underline underline-offset-4">
-          Voltar para animais
-        </Link>
+        <BackLink to="/app/animais">Voltar para animais</BackLink>
       </div>
     );
   }
@@ -108,9 +106,7 @@ export function AnimalDetailPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <Link to="/app/animais" className="text-sm text-brand-700 underline underline-offset-4">
-          Voltar para animais
-        </Link>
+        <BackLink to="/app/animais">Voltar para animais</BackLink>
         {/* B-42: a ação principal do registro fica no canto superior direito. Com o registro ativo, é
             editar os dados; arquivado, o gestor vê ali a restauração. Arquivar fica no fim da aba Dados. */}
         <PageHeader

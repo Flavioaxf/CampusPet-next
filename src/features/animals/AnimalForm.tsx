@@ -90,13 +90,13 @@ export function AnimalForm({ defaultValues, submitLabel, showReason, secondaryLa
             </Select>
           )}
         </Field>
-        <Field label="Pelagem" error={errors.coat?.message} hint="Opcional.">
+        <Field label="Pelagem" error={errors.coat?.message}>
           {(p) => <Input {...p} {...form.register('coat')} />}
         </Field>
         <Field
           label="Data de nascimento"
           error={errors.estimatedBirthDate?.message}
-          hint="Deixe em branco se desconhecida; não é preciso inventar."
+          hint="Deixe em branco se não souber."
         >
           {(p) => <Input {...p} type="date" {...form.register('estimatedBirthDate')} />}
         </Field>
@@ -112,7 +112,7 @@ export function AnimalForm({ defaultValues, submitLabel, showReason, secondaryLa
             </Select>
           )}
         </Field>
-        <Field label="Data de entrada" error={errors.intakeDate?.message} hint="Opcional.">
+        <Field label="Data de entrada" error={errors.intakeDate?.message}>
           {(p) => <Input {...p} type="date" {...form.register('intakeDate')} />}
         </Field>
       </fieldset>
@@ -133,7 +133,7 @@ export function AnimalForm({ defaultValues, submitLabel, showReason, secondaryLa
         <Field
           label="Condição de saúde"
           error={errors.healthCondition?.message}
-          hint="Registro operacional da equipe, não diagnóstico. Condição grave impedirá a divulgação."
+          hint="Condição grave impede a divulgação."
         >
           {(p) => (
             <Select {...p} {...form.register('healthCondition')}>
@@ -149,7 +149,7 @@ export function AnimalForm({ defaultValues, submitLabel, showReason, secondaryLa
           <Field
             label="Localização descritiva"
             error={errors.locationNotes?.message}
-            hint="Uso interno. Evite endereços completos; nunca é publicada."
+            hint="Nunca é publicada. Evite endereços completos."
           >
             {(p) => <Textarea {...p} rows={2} {...form.register('locationNotes')} />}
           </Field>
@@ -164,7 +164,7 @@ export function AnimalForm({ defaultValues, submitLabel, showReason, secondaryLa
             <Field
               label="Motivo da alteração de situação"
               error={errors.reason?.message}
-              hint="Opcional; registrado no histórico quando a modalidade ou a condição de saúde mudam."
+              hint="Fica registrado no histórico."
             >
               {(p) => <Input {...p} {...form.register('reason')} />}
             </Field>

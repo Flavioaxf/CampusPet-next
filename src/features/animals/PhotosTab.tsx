@@ -39,7 +39,7 @@ export function PhotosTab({
         <Card className="space-y-3">
           <Field
             label="Adicionar fotografia interna"
-            hint="JPEG ou PNG. A imagem é reduzida e os metadados (como localização) são removidos antes do envio. Fotos internas não são publicadas."
+            hint="JPEG ou PNG. A localização e outros metadados são removidos antes do envio."
           >
             {(p) => (
               <Input

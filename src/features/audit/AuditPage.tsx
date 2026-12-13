@@ -24,7 +24,12 @@ export function AuditPage() {
     <div className="space-y-6">
       <PageHeader
         title="Auditoria"
-        description="Registro imutável das operações relevantes. Consulta restrita ao gestor."
+        help={
+          <p>
+            Registro permanente das operações relevantes: nenhum item pode ser alterado ou apagado. Só o gestor
+            consulta.
+          </p>
+        }
       />
 
       <Card>

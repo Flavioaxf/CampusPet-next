@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import { Alert, Card } from '@/components/ui/feedback';
+import { BackLink, HelpToggle } from '@/components/ui/layout';
 import { toAppError } from '@/lib/errors';
 import { AnimalForm, EMPTY_ANIMAL } from './AnimalForm';
 import { useCreateAnimal } from './api';
@@ -13,13 +14,14 @@ export function AnimalNewPage() {
   return (
     <div className="space-y-6">
       <div>
-        <Link to="/app/animais" className="text-sm text-brand-700 underline underline-offset-4">
-          Voltar para animais
-        </Link>
-        <h1 className="mt-2 text-2xl font-semibold">Cadastrar animal</h1>
-        <p className="text-sm text-slate-600">
-          Apenas nome (ou identificação provisória) e espécie são obrigatórios. O cadastro interno não publica o animal.
-        </p>
+        <BackLink to="/app/animais">Voltar para animais</BackLink>
+        <h1 className="mt-1 text-2xl font-semibold">Cadastrar animal</h1>
+        <HelpToggle>
+          <p>
+            Só o nome (ou uma identificação provisória) e a espécie são obrigatórios. Cadastrar não publica o animal: a
+            divulgação é feita depois, na aba Publicação da ficha.
+          </p>
+        </HelpToggle>
       </div>
       {error && <Alert tone="error">{error}</Alert>}
       <Card>

@@ -4,7 +4,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Alert, Badge, Card, Spinner } from '@/components/ui/feedback';
-import { DetailList, ItemHeader, type Detail } from '@/components/ui/layout';
+import { DetailList, HelpToggle, ItemHeader, type Detail } from '@/components/ui/layout';
 import { Field, Input, Select, Textarea } from '@/components/ui/form';
 import { toAppError } from '@/lib/errors';
 import { useCreateHealthEvent, useHealthEvents, useReviseHealthEvent, type HealthEventRow } from './api';
@@ -112,10 +112,13 @@ export function HealthTab({ animalId, archived }: { animalId: string; archived: 
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
-        <p className="text-sm text-slate-600">
-          Registros de cuidados realizados. O sistema não diagnostica nem prescreve; o prontuário não é publicado.
-        </p>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+        <HelpToggle>
+          <p>
+            Aqui ficam os cuidados feitos pela equipe. O sistema não diagnostica nem prescreve, e o prontuário nunca é
+            publicado.
+          </p>
+        </HelpToggle>
         {!archived && (
           <div className="flex justify-end">
             <Button onClick={() => setCreating(true)}>Registrar evento</Button>
@@ -292,7 +295,7 @@ function HealthEventDialog({
           label={type === 'treatment' ? 'Data de início' : 'Data'}
           required={type !== 'neutering'}
           error={errors.occurredOn?.message}
-          hint={type === 'neutering' ? 'Opcional, se desconhecida.' : undefined}
+          hint={type === 'neutering' ? 'Deixe em branco se não souber.' : undefined}
         >
           {(p) => <Input {...p} type="date" {...form.register('occurredOn')} />}
         </Field>
@@ -308,11 +311,7 @@ function HealthEventDialog({
           </Field>
         )}
         {(type === 'vaccination' || type === 'deworming') && (
-          <Field
-            label={type === 'vaccination' ? 'Próxima dose' : 'Próxima aplicação'}
-            error={errors.nextOn?.message}
-            hint="Opcional."
-          >
+          <Field label={type === 'vaccination' ? 'Próxima dose' : 'Próxima aplicação'} error={errors.nextOn?.message}>
             {(p) => <Input {...p} type="date" {...form.register('nextOn')} />}
           </Field>
         )}
@@ -341,13 +340,13 @@ function HealthEventDialog({
             <Field label="Motivo ou registro do atendimento" required error={errors.consultationReason?.message}>
               {(p) => <Input {...p} {...form.register('consultationReason')} />}
             </Field>
-            <Field label="Profissional" error={errors.professional?.message} hint="Opcional.">
+            <Field label="Profissional" error={errors.professional?.message}>
               {(p) => <Input {...p} {...form.register('professional')} />}
             </Field>
           </>
         )}
         {type === 'treatment' && (
-          <Field label="Término" error={errors.endOn?.message} hint="Opcional; não anterior ao início.">
+          <Field label="Término" error={errors.endOn?.message} hint="Não pode ser anterior ao início.">
             {(p) => <Input {...p} type="date" {...form.register('endOn')} />}
           </Field>
         )}

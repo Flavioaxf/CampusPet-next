@@ -94,7 +94,10 @@ describe('Financeiro: totais acima dos lançamentos da gestora', () => {
     expect(metric('Resultado do período')).toHaveTextContent('R$ 70,00');
     const [y, m, d] = today.split('-');
     expect(metric(`Saldo das movimentações até ${d}/${m}/${y}`)).toHaveTextContent('-R$ 12,50');
-    expect(within(totals()).getByText(/Pendências e doações materiais não entram/)).toBeInTheDocument();
+    // B-42: a regra dos totais fica recolhida em "Como funciona?".
+    expect(screen.queryByText(/doações materiais não entram no saldo/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Como funciona?' }));
+    expect(screen.getByText(/doações materiais não entram no saldo/)).toBeInTheDocument();
 
     // Os totais vêm antes da lista de lançamentos.
     const list = screen.getByRole('list', { name: 'Lançamentos' });
@@ -103,7 +106,9 @@ describe('Financeiro: totais acima dos lançamentos da gestora', () => {
 
   it('o filtro Tipo muda só a lista; os totais continuam do período inteiro', () => {
     renderPage();
-    expect(screen.getByText('Filtra só a lista abaixo; os totais incluem todos os tipos.')).toBeInTheDocument();
+    // B-42: o filtro fica no cabeçalho da lista, depois dos totais.
+    const heading = screen.getByRole('heading', { name: 'Lançamentos do período' });
+    expect(heading.parentElement).toContainElement(screen.getByLabelText(/^Tipo/));
     const before = summaryCalls.at(-1);
     fireEvent.change(screen.getByLabelText(/^Tipo/), { target: { value: 'expense' } });
     expect(entryCalls.at(-1)!.filters.kind).toBe('expense');

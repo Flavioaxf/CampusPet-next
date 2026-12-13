@@ -34,7 +34,12 @@ export function AdoptionsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Adoções"
-        description="Acompanhe as solicitações de interesse e as adoções efetivadas. A efetivação é feita na página do animal."
+        help={
+          <p>
+            Aqui você acompanha os pedidos de interesse recebidos pelo portal e as adoções já efetivadas. A adoção em si
+            é efetivada na ficha do animal.
+          </p>
+        }
       />
       <ScrollTabs
         label="Seções de adoção"

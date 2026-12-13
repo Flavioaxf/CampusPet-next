@@ -65,7 +65,7 @@ export function parseQuantityInput(raw: string): string | null {
  * vindo de `parseMoneyInput`, em texto decimal exato.
  *
  * - Texto colado ou preenchido de uma vez, sem o "R$" da máscara ("1234.5", "150,00"), é lido
- *   como valor completo.
+ *   como valor completo; se não for um valor válido, fica como veio.
  * - Um ponto digitado no fim, sem vírgula antes, vira a vírgula decimal (teclados só com ponto).
  * - Os demais pontos são os do agrupamento e são refeitos a cada digitação.
  * - Nada é descartado: casas decimais ou dígitos além do limite continuam no campo, e a validação
@@ -74,8 +74,10 @@ export function parseQuantityInput(raw: string): string | null {
 export function maskMoneyTyping(raw: string): string {
   const masked = /^\s*R\$/i.test(raw);
   if (!masked && raw.trim().length > 1) {
+    // Valor inválido fica exatamente como veio, para a validação recusar: tirar a pontuação
+    // poderia transformá-lo em outro número válido ("12.3456" viraria 123.456).
     const canonical = parseMoneyInput(raw);
-    if (canonical) return formatBRL(canonical);
+    return canonical ? formatBRL(canonical) : raw;
   }
   let s = raw.replace(/^\s*R\$\s*/i, '').replace(/\s/g, '');
   if (!s.includes(',') && s.endsWith('.')) s = `${s.slice(0, -1)},`;

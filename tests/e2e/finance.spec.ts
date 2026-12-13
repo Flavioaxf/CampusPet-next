@@ -76,9 +76,9 @@ test('voluntário propõe despesa com comprovante; valor validado no cliente', a
   const dialog = page.getByRole('dialog', { name: 'Novo lançamento' });
   await dialog.getByLabel('Categoria').selectOption({ label: categories.expense });
   await dialog.getByLabel('Descrição').fill('Consulta veterinária (fictícia)');
-  // B-35: a máscara de moeda não descarta a terceira casa decimal; o valor fica inválido e é recusado.
+  // B-35: valor inválido preenchido de uma vez fica como veio (a máscara não o transforma) e é recusado.
   await dialog.getByLabel('Valor (R$)').fill('12,345');
-  await expect(dialog.getByLabel('Valor (R$)')).toHaveValue('R$ 12,345');
+  await expect(dialog.getByLabel('Valor (R$)')).toHaveValue('12,345');
   await dialog.getByLabel('Forma de pagamento').selectOption('pix');
   await dialog.getByRole('button', { name: 'Enviar para aprovação' }).click();
   await expect(

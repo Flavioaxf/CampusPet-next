@@ -66,8 +66,13 @@ describe('maskMoneyTyping (B-35)', () => {
   it('não descarta casas nem dígitos além do limite: o valor fica inválido para a validação recusar', () => {
     expect(maskMoneyTyping('R$ 12.345,678')).toBe('R$ 12.345,678');
     expect(parseMoneyInput(maskMoneyTyping('R$ 12.345,678'))).toBeNull();
-    expect(maskMoneyTyping('12,345')).toBe('R$ 12,345');
+    expect(maskMoneyTyping('12,345')).toBe('12,345');
     expect(parseMoneyInput(maskMoneyTyping('12,345'))).toBeNull();
+    // Colado com ponto e casas a mais: não vira outro número válido.
+    expect(maskMoneyTyping('12.3456')).toBe('12.3456');
+    expect(parseMoneyInput(maskMoneyTyping('12.3456'))).toBeNull();
+    expect(maskMoneyTyping('1.2.3')).toBe('1.2.3');
+    expect(parseMoneyInput(maskMoneyTyping('1.2.3'))).toBeNull();
     const big = maskMoneyTyping('R$ 1.234.567.890.1234');
     expect(big).toBe('R$ 12.345.678.901.234');
     expect(parseMoneyInput(big)).toBeNull();

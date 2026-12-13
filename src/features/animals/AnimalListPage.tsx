@@ -139,8 +139,10 @@ export function AnimalListPage() {
                     title={a.name}
                     aside={<span className="text-sm text-slate-600">{SPECIES_LABEL[a.species as Species]}</span>}
                   />
-                  {/* B-42: selos curtos numa linha; o que não couber é cortado, nunca empurra o cartão. */}
-                  <div className="mt-2 flex gap-2 overflow-hidden">
+                  {/* B-42: selos curtos e sempre na mesma ordem (arquivado, situação, modo, saúde), para
+                      caberem numa linha no celular; numa tela mais estreita passam para a linha de
+                      baixo em vez de ficarem escondidos. */}
+                  <div className="mt-2 flex flex-wrap gap-2">
                     {a.archived && <Badge tone="warning">Arquivado</Badge>}
                     <Badge>{CARE_STATUS_LABEL[a.care_status as CareStatus]}</Badge>
                     <Badge>{CARE_MODE_LABEL[a.care_mode as CareMode]}</Badge>

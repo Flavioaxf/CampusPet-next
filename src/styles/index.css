@@ -85,6 +85,13 @@
  * usa danger-solid, fixo. Nas cores de estado (vermelho, verde, âmbar, azul), fundos e textos trocam
  * de lado, como na escala slate.
  */
+/* Durante a troca de tema (B-47), sem transições de cor: cada elemento animaria no seu tempo. */
+html.troca-de-tema *,
+html.troca-de-tema *::before,
+html.troca-de-tema *::after {
+  transition: none !important;
+}
+
 html[data-theme='dark'] {
   color-scheme: dark;
   --color-slate-50: #172033;

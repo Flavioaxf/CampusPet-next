@@ -23,6 +23,12 @@ function Panel() {
   return <ThemeSwitch value={pref} onChange={setPref} />;
 }
 
+const user = () => userEvent.setup();
+async function choose(u: ReturnType<typeof userEvent.setup>, label: string) {
+  await u.click(screen.getByRole('button', { name: /^Tema do painel/ }));
+  await u.click(screen.getByRole('radio', { name: label }));
+}
+
 afterEach(() => {
   localStorage.clear();
   vi.unstubAllGlobals();
@@ -47,21 +53,26 @@ describe('Modo escuro do painel (B-47)', () => {
 
   it('a escolha marca o documento, fica salva e some ao sair do painel', async () => {
     setSystemDark(false);
-    const user = userEvent.setup();
+    const u = user();
     const { unmount } = render(<Panel />);
-    expect(screen.getByRole('radio', { name: 'Automático' })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Tema do painel: Automático' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
     expect(document.documentElement.dataset.theme).toBeUndefined();
 
-    await user.click(screen.getByRole('radio', { name: 'Escuro' }));
-    expect(screen.getByRole('radio', { name: 'Escuro' })).toBeChecked();
+    await choose(u, 'Escuro');
+    // Escolher fecha o menu, e o botão passa a mostrar o tema escolhido.
+    expect(screen.queryByRole('radio', { name: 'Escuro' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tema do painel: Escuro' })).toHaveFocus();
     expect(document.documentElement.dataset.theme).toBe('dark');
     expect(localStorage.getItem(KEY)).toBe('dark');
 
-    await user.click(screen.getByRole('radio', { name: 'Automático' }));
+    await choose(u, 'Automático');
     expect(document.documentElement.dataset.theme).toBeUndefined();
     expect(localStorage.getItem(KEY)).toBeNull();
 
-    await user.click(screen.getByRole('radio', { name: 'Escuro' }));
+    await choose(u, 'Escuro');
     unmount();
     // Portal, entrada e manual de instalação continuam claros.
     expect(document.documentElement.dataset.theme).toBeUndefined();
@@ -73,9 +84,14 @@ describe('Modo escuro do painel (B-47)', () => {
     expect(document.documentElement.dataset.theme).toBe('dark');
   });
 
-  it('o grupo de opções é acessível pelo nome', () => {
+  it('o menu abre um grupo de opções acessível e fecha com Esc', async () => {
+    const u = user();
     render(<ThemeSwitch value="light" onChange={() => undefined} />);
+    await u.click(screen.getByRole('button', { name: 'Tema do painel: Claro' }));
     expect(screen.getByRole('group', { name: 'Tema do painel' })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Claro' })).toBeChecked();
+    await u.keyboard('{Escape}');
+    expect(screen.queryByRole('group', { name: 'Tema do painel' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tema do painel: Claro' })).toHaveFocus();
   });
 });

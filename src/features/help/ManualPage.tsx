@@ -99,7 +99,7 @@ export function ManualPage() {
 
   return (
     <div className="product-brand space-y-8">
-      <header className="overflow-hidden rounded-2xl border border-brand-100 bg-gradient-to-br from-brand-50 via-white to-brand-50">
+      <header className="overflow-hidden rounded-2xl border border-brand-100 bg-gradient-to-br from-brand-50 via-surface to-brand-50">
         <div className="flex items-center gap-4 p-5 sm:p-6">
           <ProductLogo className="aspect-[1055/927] h-14 shrink-0 text-brand-800 sm:h-16" />
           <div className="min-w-0">

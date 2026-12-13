@@ -139,7 +139,6 @@ export function AppLayout() {
           Instalar aplicativo
         </button>
       )}
-      <ThemeSwitch value={themePref} onChange={setThemePref} />
     </nav>
   );
 
@@ -171,8 +170,13 @@ export function AppLayout() {
           </div>
           {/* B-42: no celular, o usuário vira um botão com as iniciais (nome, papel e Sair ficam no
               painel que ele abre), e o nome da instituição ganha o espaço da barra. */}
+          {/* B-47: o tema fica num botão pequeno na barra de cima, ao lado de quem está conectado. */}
+          <div className="md:hidden">
+            <ThemeSwitch value={themePref} onChange={setThemePref} />
+          </div>
           {profile && <UserMenu name={profile.displayName} role={ROLE_LABEL[profile.role]} onSignOut={signOut} />}
           <div className="ml-auto hidden min-w-0 shrink-0 items-center gap-3 md:flex">
+            <ThemeSwitch value={themePref} onChange={setThemePref} />
             {profile && (
               <p className="min-w-0 text-right text-sm leading-tight">
                 <span className="block truncate font-medium">{profile.displayName}</span>

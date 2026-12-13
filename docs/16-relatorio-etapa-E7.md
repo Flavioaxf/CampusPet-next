@@ -1587,3 +1587,7 @@ Pedido do responsável depois da B-46 e aprovado **só no painel**: 01 e 06 segu
 
 **Prova sob a CSP do piloto:** dois builds contra o banco isolado, servidos com a mesma CSP do `_headers`, e três trocas de tema no painel como gestora, pelo navegador Edge. Com a `develop` (antes), houve 6 avisos de CSP nas trocas e a duração da transição do botão "Sair" não mudava durante a troca (0,15 s). Com a correção, não houve nenhum aviso e a transição ficou em 0 s durante a troca, voltando a 0,15 s depois.
 
+**Demais testes:** unitários, 469 aprovados; E2E completo no isolado, 57 de 57 aprovados.
+
+**Revisão do Codex (adversarial, base `develop`), ciclo 1:** um apontamento médio, **descartado com prova**. Segundo o Codex, a mesma CSP bloquearia as propriedades `style` do React no enquadramento da capa do portal (`hero.tsx`), na prévia do portal (`AppearanceCard.tsx`) e na amostra de cor (`SettingsPage.tsx`). A CSP sem `unsafe-inline` bloqueia elementos `<style>` e atributos `style` vindos do HTML, mas não estilos aplicados por script via CSSOM, que é como o React aplica `style` no navegador; o app não tem renderização no servidor. Prova com o build servido sob a mesma CSP: nas Configurações, a amostra de cor ficou com o fundo calculado igual ao valor dado (por exemplo `rgb(29, 78, 216)`), a prévia do portal com `scale(0.789333)` e a altura calculada aplicadas, e no portal as imagens da capa com `object-position` aplicado. Nenhum aviso de CSP nessas telas nem nas trocas de tema.
+

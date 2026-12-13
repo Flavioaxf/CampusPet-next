@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { manualFor, MANUAL } from './manual';
 import { ManualPage } from './ManualPage';
 
@@ -9,6 +9,16 @@ vi.mock('@/features/auth/profile', () => ({
   useProfile: () => ({ data: { role: state.role }, isPending: false }),
 }));
 
+/** Simula a largura do layout: computador a partir de 768 px, como o menu lateral do painel. */
+function setLayout(desktop: boolean) {
+  window.matchMedia = ((query: string) => ({
+    matches: desktop && query === '(min-width: 768px)',
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  })) as unknown as typeof window.matchMedia;
+}
+
 const renderPage = () =>
   render(
     <MemoryRouter>
@@ -16,9 +26,14 @@ const renderPage = () =>
     </MemoryRouter>,
   );
 
-describe('Manual de uso (B-43)', () => {
+describe('Manual de uso (B-43, B-44)', () => {
+  const original = window.matchMedia;
   beforeEach(() => {
     state.role = 'manager';
+    setLayout(false);
+  });
+  afterEach(() => {
+    window.matchMedia = original;
   });
 
   it('gestor vê as seções de gestão; voluntário não', () => {
@@ -54,15 +69,45 @@ describe('Manual de uso (B-43)', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Nada encontrado. Tente outra palavra.');
   });
 
-  it('tópico aberto mostra passos numerados, imagem com texto alternativo e dica', () => {
+  it('layout de celular: passo com a tela do celular, texto com "toque" e imagem com texto alternativo', () => {
     renderPage();
+    expect(screen.getByRole('radio', { name: 'Celular' })).toBeChecked();
     const topic = screen.getByText('Registrar um lançamento').closest('details')!;
     fireEvent.click(within(topic).getByText('Registrar um lançamento'));
     const img = within(topic).getByRole('img', { name: /R\$ 150,00/ });
-    expect(img).toHaveAttribute('src', '/ajuda/financeiro-novo.webp');
+    expect(img).toHaveAttribute('src', '/ajuda/celular/fin-valor.webp');
     expect(img).toHaveAttribute('loading', 'lazy');
-    expect(within(topic).getAllByRole('listitem').length).toBeGreaterThan(3);
+    expect(within(topic).getByText(/toque em "Novo lançamento"/)).toBeInTheDocument();
+    // Um passo, uma tela: todos os passos com ação deste tópico têm imagem.
+    expect(within(topic).getAllByRole('img')).toHaveLength(6);
     expect(within(topic).getAllByText('Dica:').length).toBeGreaterThan(0);
+  });
+
+  it('layout de computador: telas e texto do computador, com versão própria onde a tela muda', () => {
+    setLayout(true);
+    renderPage();
+    expect(screen.getByRole('radio', { name: 'Computador' })).toBeChecked();
+    const topic = screen.getByText('Registrar um lançamento').closest('details')!;
+    expect(within(topic).getByRole('img', { name: /R\$ 150,00/, hidden: true })).toHaveAttribute(
+      'src',
+      '/ajuda/computador/fin-valor.webp',
+    );
+    expect(within(topic).getByText(/clique em "Novo lançamento"/)).toBeInTheDocument();
+    const menu = screen.getByText('Menu e conta').closest('details')!;
+    expect(within(menu).getByText('O menu fica sempre visível, à esquerda da tela.')).toBeInTheDocument();
+    expect(within(menu).queryByText(/três linhas/)).toBeNull();
+  });
+
+  it('a chave "Ver telas de" troca as telas sem depender do layout', () => {
+    renderPage();
+    const menu = screen.getByText('Menu e conta').closest('details')!;
+    expect(within(menu).getByText(/botão de três linhas/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'Computador' }));
+    expect(within(menu).getByText('O menu fica sempre visível, à esquerda da tela.')).toBeInTheDocument();
+    expect(within(menu).getAllByRole('img', { hidden: true })[0]).toHaveAttribute(
+      'src',
+      '/ajuda/computador/menu-abrir.webp',
+    );
   });
 
   it('usa as cores fixas do produto, e não as da instituição', () => {

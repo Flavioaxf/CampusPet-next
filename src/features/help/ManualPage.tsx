@@ -1,14 +1,43 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useLocation } from 'react-router';
-import { ChevronDown, Lightbulb, Search } from 'lucide-react';
+import { ChevronDown, Lightbulb, Monitor, Search, Smartphone } from 'lucide-react';
 import { Spinner } from '@/components/ui/feedback';
 import { Input } from '@/components/ui/form';
 import { useProfile, type Role } from '@/features/auth/profile';
 import { PRODUCT_NAME, ProductLogo } from '@/lib/product';
 import { cn } from '@/lib/utils';
-import { faqFor, figureSize, manualFor, type ManualFigure, type Section, type Topic } from './manual';
+import type { ShotId } from './figures';
+import {
+  adapt,
+  faqFor,
+  manualFor,
+  shotSize,
+  stepShot,
+  stepText,
+  type Device,
+  type Section,
+  type Topic,
+} from './manual';
 
 const ROLE_NAME: Record<Role, string> = { manager: 'gestor', volunteer: 'voluntário' };
+
+/** Mesmo ponto em que o painel troca o menu de três linhas pelo menu lateral (`md`, 768 px). */
+const DESKTOP_QUERY = '(min-width: 768px)';
+
+const desktopQuery = () => (typeof window.matchMedia === 'function' ? window.matchMedia(DESKTOP_QUERY) : null);
+
+function useLayoutDevice(): Device {
+  const desktop = useSyncExternalStore(
+    (onChange) => {
+      const mq = desktopQuery();
+      mq?.addEventListener('change', onChange);
+      return () => mq?.removeEventListener('change', onChange);
+    },
+    () => desktopQuery()?.matches ?? false,
+    () => false,
+  );
+  return desktop ? 'computador' : 'celular';
+}
 
 /** Texto pesquisável sem acentos nem maiúsculas ("estorno" acha "Estornar"). */
 const fold = (text: string) =>
@@ -17,16 +46,28 @@ const fold = (text: string) =>
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase();
 
-const topicText = (t: Topic) => fold([t.title, t.intro, ...(t.steps ?? []), ...(t.tips ?? [])].join(' '));
+const topicText = (t: Topic, device: Device) =>
+  fold(
+    [
+      t.title,
+      t.intro && adapt(t.intro, device),
+      ...(t.steps ?? []).map((st) => adapt(stepText(st), device)),
+      ...(t.tips ?? []).map((tip) => adapt(tip, device)),
+    ].join(' '),
+  );
 
 /**
- * Manual de uso (B-43): tarefas do dia a dia com imagens e perguntas frequentes. Cada perfil vê só o
- * que usa. As cores e a logo são as do produto, fixas (classe `product-brand`), e não as da instituição.
+ * Manual de uso (B-43, B-44): tarefas do dia a dia, passo a passo, com uma imagem da tela por passo
+ * e perguntas frequentes. As telas e o texto seguem o layout em uso (celular ou computador), com uma
+ * chave para ver a outra versão. Cada perfil vê só o que usa. Cores e logo do produto, fixas.
  */
 export function ManualPage() {
   const { data: profile, isPending } = useProfile();
   const { hash } = useLocation();
   const [query, setQuery] = useState('');
+  const layoutDevice = useLayoutDevice();
+  const [chosen, setChosen] = useState<Device | null>(null);
+  const device = chosen ?? layoutDevice;
 
   const role: Role = profile?.role ?? 'volunteer';
   const sections = useMemo(() => manualFor(role), [role]);
@@ -37,13 +78,13 @@ export function ManualPage() {
     () =>
       q
         ? sections
-            .map((s) => ({ ...s, topics: s.topics.filter((t) => topicText(t).includes(q)) }))
-            .filter((s) => s.topics.length > 0)
+            .map((sec) => ({ ...sec, topics: sec.topics.filter((t) => topicText(t, device).includes(q)) }))
+            .filter((sec) => sec.topics.length > 0)
         : sections,
-    [q, sections],
+    [q, sections, device],
   );
-  const filteredFaq = q ? faq.filter((f) => fold(`${f.q} ${f.a}`).includes(q)) : faq;
-  const results = filtered.reduce((n, s) => n + s.topics.length, 0) + filteredFaq.length;
+  const filteredFaq = q ? faq.filter((f) => fold(`${f.q} ${adapt(f.a, device)}`).includes(q)) : faq;
+  const results = filtered.reduce((n, sec) => n + sec.topics.length, 0) + filteredFaq.length;
 
   // Link direto para um tópico (/app/ajuda#estornar): abre e mostra o tópico.
   useEffect(() => {
@@ -67,37 +108,40 @@ export function ManualPage() {
           </div>
         </div>
         <p className="border-t border-brand-100 bg-white/70 px-5 py-3 text-sm text-slate-700 sm:px-6">
-          Passo a passo das tarefas do dia a dia, com imagens da tela. Você está vendo as partes que o perfil{' '}
+          Passo a passo das tarefas do dia a dia, com a tela de cada passo. Você está vendo as partes que o perfil{' '}
           <strong className="font-semibold">{ROLE_NAME[role]}</strong> usa.
         </p>
       </header>
 
-      <div role="search" className="space-y-2">
-        <label htmlFor="busca-manual" className="text-sm font-medium text-slate-800">
-          Buscar no manual
-        </label>
-        <div className="relative">
-          <Search
-            className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-slate-500"
-            aria-hidden="true"
-          />
-          <Input
-            id="busca-manual"
-            type="search"
-            className="pl-10"
-            placeholder="Ex.: estorno, foto, convite"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
+      <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+        <div role="search" className="space-y-2">
+          <label htmlFor="busca-manual" className="text-sm font-medium text-slate-800">
+            Buscar no manual
+          </label>
+          <div className="relative">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-slate-500"
+              aria-hidden="true"
+            />
+            <Input
+              id="busca-manual"
+              type="search"
+              className="pl-10"
+              placeholder="Ex.: estorno, foto, convite"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
         </div>
-        {q && (
-          <p role="status" className="text-sm text-slate-600">
-            {results === 0
-              ? 'Nada encontrado. Tente outra palavra.'
-              : `${results} ${results === 1 ? 'resultado' : 'resultados'}.`}
-          </p>
-        )}
+        <DeviceSwitch device={device} onChange={setChosen} />
       </div>
+      {q && (
+        <p role="status" className="-mt-4 text-sm text-slate-600">
+          {results === 0
+            ? 'Nada encontrado. Tente outra palavra.'
+            : `${results} ${results === 1 ? 'resultado' : 'resultados'}.`}
+        </p>
+      )}
 
       {!q && (
         <nav aria-labelledby="sumario-titulo" className="space-y-3">
@@ -105,51 +149,35 @@ export function ManualPage() {
             Nesta página
           </h2>
           <ol className="grid gap-2 sm:grid-cols-2">
-            {sections.map((s, i) => (
-              <li key={s.id}>
-                <a
-                  href={`#${s.id}`}
-                  className="flex min-h-11 items-start gap-3 rounded-xl border border-slate-200 bg-white p-3 hover:border-brand-600 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-brand-600"
-                >
-                  <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-700 text-sm font-semibold text-white">
-                    {i + 1}
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block font-medium text-slate-900">{s.title}</span>
-                    <span className="block text-sm text-slate-600">{s.summary}</span>
-                  </span>
-                </a>
+            {sections.map((sec, i) => (
+              <li key={sec.id}>
+                <TocLink href={`#${sec.id}`} badge={String(i + 1)} title={sec.title} summary={sec.summary} />
               </li>
             ))}
             <li>
-              <a
+              <TocLink
                 href="#perguntas-frequentes"
-                className="flex min-h-11 items-start gap-3 rounded-xl border border-slate-200 bg-white p-3 hover:border-brand-600 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-brand-600"
-              >
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-800 text-sm font-semibold text-white">
-                  ?
-                </span>
-                <span className="min-w-0">
-                  <span className="block font-medium text-slate-900">Perguntas frequentes</span>
-                  <span className="block text-sm text-slate-600">Dúvidas comuns e o que fazer.</span>
-                </span>
-              </a>
+                badge="?"
+                title="Perguntas frequentes"
+                summary="Dúvidas comuns e o que fazer."
+                dark
+              />
             </li>
           </ol>
         </nav>
       )}
 
-      {filtered.map((s) => (
-        <section key={s.id} id={s.id} aria-labelledby={`${s.id}-titulo`} className="scroll-mt-20 space-y-3">
+      {filtered.map((sec) => (
+        <section key={sec.id} id={sec.id} aria-labelledby={`${sec.id}-titulo`} className="scroll-mt-20 space-y-3">
           <div className="border-l-4 border-brand-700 pl-3">
-            <h2 id={`${s.id}-titulo`} className="text-xl font-semibold text-brand-900">
-              {s.title}
+            <h2 id={`${sec.id}-titulo`} className="text-xl font-semibold text-brand-900">
+              {sec.title}
             </h2>
-            <p className="text-sm text-slate-600">{s.summary}</p>
+            <p className="text-sm text-slate-600">{sec.summary}</p>
           </div>
           <div className="space-y-2">
-            {s.topics.map((t) => (
-              <TopicCard key={t.id} topic={t} forceOpen={q.length > 0} />
+            {sec.topics.map((t) => (
+              <TopicCard key={t.id} topic={t} device={device} forceOpen={q.length > 0} />
             ))}
           </div>
         </section>
@@ -167,14 +195,11 @@ export function ManualPage() {
           <div className="space-y-2">
             {filteredFaq.map((f) => (
               <details key={f.q} open={q.length > 0 || undefined} className="group rounded-xl bg-white">
-                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 font-medium text-slate-900 focus-visible:outline-2 focus-visible:outline-brand-600 [&::-webkit-details-marker]:hidden">
+                <summary className={SUMMARY}>
                   {f.q}
-                  <ChevronDown
-                    className="size-5 shrink-0 text-brand-700 transition-transform group-open:rotate-180"
-                    aria-hidden="true"
-                  />
+                  <Chevron />
                 </summary>
-                <p className="px-4 pb-4 text-slate-700">{f.a}</p>
+                <p className="px-4 pb-4 text-slate-700">{adapt(f.a, device)}</p>
               </details>
             ))}
           </div>
@@ -190,50 +215,128 @@ export function ManualPage() {
   );
 }
 
-function TopicCard({ topic, forceOpen }: { topic: Topic; forceOpen: boolean }) {
+const SUMMARY =
+  'flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 font-medium text-slate-900 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-brand-600 [&::-webkit-details-marker]:hidden';
+
+function Chevron() {
+  return (
+    <ChevronDown
+      className="size-5 shrink-0 text-brand-700 transition-transform group-open:rotate-180"
+      aria-hidden="true"
+    />
+  );
+}
+
+/** Escolha das telas mostradas; começa pelo layout em uso. */
+function DeviceSwitch({ device, onChange }: { device: Device; onChange: (d: Device) => void }) {
+  const options: Array<{ value: Device; label: string; Icon: typeof Monitor }> = [
+    { value: 'celular', label: 'Celular', Icon: Smartphone },
+    { value: 'computador', label: 'Computador', Icon: Monitor },
+  ];
+  return (
+    <fieldset className="space-y-2">
+      <legend className="text-sm font-medium text-slate-800">Ver telas de</legend>
+      <div className="inline-flex rounded-lg border border-slate-300 bg-white p-1">
+        {options.map(({ value, label, Icon }) => (
+          <label
+            key={value}
+            className={cn(
+              'flex min-h-10 cursor-pointer items-center gap-2 rounded-md px-3 text-sm font-medium text-slate-700 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-600',
+              device === value && 'bg-brand-700 text-white',
+            )}
+          >
+            <input
+              type="radio"
+              name="dispositivo-manual"
+              value={value}
+              checked={device === value}
+              onChange={() => onChange(value)}
+              className="sr-only"
+            />
+            <Icon className="size-4" aria-hidden="true" />
+            {label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+function TocLink({
+  href,
+  badge,
+  title,
+  summary,
+  dark,
+}: {
+  href: string;
+  badge: string;
+  title: string;
+  summary: string;
+  dark?: boolean;
+}) {
+  return (
+    <a
+      href={href}
+      className="flex min-h-11 items-start gap-3 rounded-xl border border-slate-200 bg-white p-3 hover:border-brand-600 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-brand-600"
+    >
+      <span
+        className={cn(
+          'flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white',
+          dark ? 'bg-brand-800' : 'bg-brand-700',
+        )}
+      >
+        {badge}
+      </span>
+      <span className="min-w-0">
+        <span className="block font-medium text-slate-900">{title}</span>
+        <span className="block text-sm text-slate-600">{summary}</span>
+      </span>
+    </a>
+  );
+}
+
+function TopicCard({ topic, device, forceOpen }: { topic: Topic; device: Device; forceOpen: boolean }) {
   return (
     <details
       id={topic.id}
       open={forceOpen || undefined}
       className="group scroll-mt-20 rounded-xl border border-slate-200 bg-white open:shadow-sm"
     >
-      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 font-medium text-slate-900 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-brand-600 [&::-webkit-details-marker]:hidden">
+      <summary className={SUMMARY}>
         {topic.title}
-        <ChevronDown
-          className="size-5 shrink-0 text-brand-700 transition-transform group-open:rotate-180"
-          aria-hidden="true"
-        />
+        <Chevron />
       </summary>
       <div className="space-y-4 border-t border-slate-100 px-4 pt-3 pb-4">
-        {topic.intro && <p className="text-slate-700">{topic.intro}</p>}
+        {topic.intro && <p className="text-slate-700">{adapt(topic.intro, device)}</p>}
         {topic.steps && (
-          <ol className="space-y-3">
-            {topic.steps.map((step, i) => (
-              <li key={step} className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-3">
-                <span
-                  className="flex size-7 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-800"
-                  aria-hidden="true"
-                >
-                  {i + 1}
-                </span>
-                <span className="pt-0.5 text-slate-800">{step}</span>
-              </li>
-            ))}
+          <ol className="space-y-5">
+            {topic.steps.map((step, i) => {
+              const text = adapt(stepText(step), device);
+              const shot = stepShot(step);
+              return (
+                <li key={text} className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-3">
+                  <span
+                    className="flex size-7 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-800"
+                    aria-hidden="true"
+                  >
+                    {i + 1}
+                  </span>
+                  <div className="min-w-0 space-y-3 pt-0.5">
+                    <p className="text-slate-800">{text}</p>
+                    {shot && <Shot id={shot} device={device} alt={`Tela do passo ${i + 1}: ${text}`} />}
+                  </div>
+                </li>
+              );
+            })}
           </ol>
         )}
-        {topic.figures && (
-          <div className={cn('grid gap-4', topic.figures.length > 1 && 'sm:grid-cols-2')}>
-            {topic.figures.map((f) => (
-              <Figure key={f.id} figure={f} />
-            ))}
-          </div>
-        )}
         {topic.tips?.map((tip) => (
-          <p key={tip} className="flex gap-2 rounded-lg bg-brand-50 p-3 text-sm text-slate-800">
+          <p key={adapt(tip, 'celular')} className="flex gap-2 rounded-lg bg-brand-50 p-3 text-sm text-slate-800">
             <Lightbulb className="mt-0.5 size-4 shrink-0 text-brand-700" aria-hidden="true" />
             <span>
               <span className="font-semibold text-brand-800">Dica: </span>
-              {tip}
+              {adapt(tip, device)}
             </span>
           </p>
         ))}
@@ -242,23 +345,38 @@ function TopicCard({ topic, forceOpen }: { topic: Topic; forceOpen: boolean }) {
   );
 }
 
-/** Captura da tela num quadro de celular; carrega só quando o tópico é aberto (loading lazy). */
-function Figure({ figure }: { figure: ManualFigure }) {
-  const size = figureSize(figure.id);
-  return (
-    <figure className="mx-auto w-full max-w-xs">
-      <div className="overflow-hidden rounded-[1.25rem] border-4 border-slate-800 bg-slate-800 shadow-md">
-        <img
-          src={`/ajuda/${figure.id}.webp`}
-          alt={figure.alt}
-          width={size.width}
-          height={size.height}
-          loading="lazy"
-          decoding="async"
-          className="block h-auto w-full rounded-[0.9rem] bg-white"
-        />
+/**
+ * Tela do passo, com o ponto a tocar ou clicar destacado. No celular, num quadro de aparelho; no
+ * computador, numa janela. Carrega só quando o tópico é aberto (loading lazy).
+ */
+function Shot({ id, device, alt }: { id: ShotId; device: Device; alt: string }) {
+  const size = shotSize(device, id);
+  const img = (
+    <img
+      src={`/ajuda/${device}/${id}.webp`}
+      alt={alt}
+      width={size.width}
+      height={size.height}
+      loading="lazy"
+      decoding="async"
+      className="block h-auto w-full bg-white"
+    />
+  );
+  if (device === 'celular') {
+    return (
+      <div className="w-full max-w-[17rem] overflow-hidden rounded-[1.5rem] border-[6px] border-slate-800 bg-slate-800 shadow-md">
+        <div className="overflow-hidden rounded-[1.1rem]">{img}</div>
       </div>
-      {figure.caption && <figcaption className="mt-2 text-center text-sm text-slate-600">{figure.caption}</figcaption>}
-    </figure>
+    );
+  }
+  return (
+    <div className="overflow-hidden rounded-lg border border-slate-300 bg-slate-100 shadow-md">
+      <div className="flex items-center gap-1.5 border-b border-slate-300 px-3 py-2" aria-hidden="true">
+        <span className="size-2.5 rounded-full bg-slate-300" />
+        <span className="size-2.5 rounded-full bg-slate-300" />
+        <span className="size-2.5 rounded-full bg-slate-300" />
+      </div>
+      {img}
+    </div>
   );
 }

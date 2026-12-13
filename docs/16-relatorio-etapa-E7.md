@@ -1338,3 +1338,40 @@ O responsável decidiu fazer também a medição em volume no aparelho (D2 revis
 | 1 | (alto) A semente reaproveitava animais só pelo nome e podia acrescentar eventos e 500 alterações a um animal real com esse nome, inclusive arquivado | Pertinente. Etiqueta aleatória por execução e marca de origem nas observações internas, conferida antes de qualquer criação ou alteração; testes de colisão na unidade e na integração |
 | 2 | Colisão resolvida. (médio) Duas retomadas simultâneas com a mesma etiqueta podiam contar os mesmos eventos e duplicá-los | Pertinente. Trava local por etiqueta; o histórico da ficha pesada já era protegido pela versão do animal. Trava entre máquinas não implementada (mudaria as RPCs, fora do escopo); o guia pede rodar de um só computador |
 | 3 | Marca e trava confirmadas. (alto) A retomada completava eventos pela contagem: com quedas no meio, podia repetir um evento e deixar outro faltando (o total ficava certo) | Pertinente. Cada evento leva o próprio número na descrição, e a retomada cria só os ausentes; teste de unidade do caso apontado. **Correção não revisada pelo Codex** (limite de 3 ciclos atingido); aceita pelo responsável em 12/12/2026, sem quarta revisão |
+
+## P15.16 Semente no piloto e medição em volume no aparelho, T12 (12/12/2026)
+
+**Semente no piloto (autorizada pelo responsável):** `npm run admin:pilot-seed` executado pelo responsável no próprio terminal, com a conta de gestor do piloto e a chave publicável, senha digitada sem eco. Concluído em 3,5 min, sem erro e sem retomada: 300 animais e a ficha pesada (600 eventos de saúde, 500 registros de histórico), 5.000 lançamentos e 50 estornos. Nenhum dado publicado no portal. Os registros não podem ser apagados; somem com a exclusão do projeto no fechamento.
+
+**Medição (7.13 com o volume de D2 b):** Samsung A54, app instalado (PWA), conta de gestor, em 12/12/2026 à noite. Duas rodadas gravadas na tela pelo responsável: Wi-Fi (7 min 06 s) e dados móveis (3 min 25 s). Tempos lidos por Claude Code quadro a quadro, a 10 quadros por segundo, do primeiro quadro em que a tela reage ao toque até o conteúdo aparecer; margem de cerca de 0,1 s, porque o vídeo não mostra o toque.
+
+| Tela | Wi-Fi | Dados móveis |
+|---|---|---|
+| Animais, abrir a lista (306 animais) | 0,3 s | 0,3 s |
+| Animais, "Próxima" | 0,1 a 0,2 s por página (até a 16ª) | 0,2 a 0,3 s |
+| Busca "ficha pesada" | 0,2 s | 0,2 s |
+| Abrir a ficha pesada | 0,3 s | 0,3 a 0,4 s |
+| Aba Saúde (600 eventos) | até 0,2 s | até 0,2 s |
+| Aba Histórico (500 registros) | 0,5 s | 0,5 s |
+| Financeiro, "Todo o histórico" (totais de 5 anos) | 0,3 s | 0,2 a 0,3 s |
+| Financeiro, "Próxima" | 0,1 a 0,2 s por página | 0,3 s |
+| Financeiro, filtro por tipo (Despesa) | 0,2 s | 0,4 s |
+| Auditoria, abrir | 0,3 s | 0,9 s |
+| Auditoria, "Próxima" | 0,1 a 0,2 s por página | 0,1 a 0,2 s |
+| Relatório Animais por situação e espécie | gerado em 0,1 s; CSV baixado em cerca de 1 s | gerado em 0,9 s; CSV em cerca de 1 s |
+| Relatório Receitas e despesas por categoria | só no mês atual (0,3 s): o período de 5 anos não foi usado nesta rodada | 5 anos (12/12/2021 a 12/12/2026): gerado em 0,7 s; CSV de 0,55 KB em cerca de 1 s |
+| Relatório Despesas por animal, 1 ano | gerado em 0,2 s; CSV de 2,86 KB em cerca de 1 s | gerado em 0,2 s; CSV de 2,86 KB em cerca de 1 s |
+
+**Última página:** no Wi-Fi, o responsável foi até o fim das três listas, porque a paginação só tem Anterior e Próxima: Financeiro, 250 páginas (1 a 251) em 2 min, cerca de 0,5 s por página contando o toque; Auditoria, 149 páginas (1 a 150) em 49 s; Animais, 16 páginas. A última página carregou como a primeira. Nos dados móveis, cerca de 10 páginas por lista.
+
+**Resultado:** nenhuma tela passou de 1 s, nenhum erro, tela em branco ou travamento. A mais lenta foi a abertura da Auditoria nos dados móveis (0,9 s). Sem meta numérica (RNF-07). No isolado, a aba Saúde da ficha pesada levou 2,6 s no celular emulado (P11.6); no aparelho real, menos de 0,2 s.
+
+**Desvios do método definido em D2 b:**
+- cada tela foi medida uma vez por rede, não três com mediana; nas páginas há dezenas de amostras;
+- "última página" medida só no Wi-Fi;
+- o relatório por categoria em 5 anos só foi medido nos dados móveis;
+- o número de linhas dos CSV não foi contado no aparelho; registrou-se o tamanho do arquivo.
+
+**Achados de interface:**
+- sem como pular para a última página ou para uma página escolhida em listas longas (251 páginas no Financeiro); registrado como proposta dentro da B-42;
+- cartões que mudam de forma conforme o texto (Financeiro e Auditoria); registrado como B-42, de prioridade alta, para depois da medição.

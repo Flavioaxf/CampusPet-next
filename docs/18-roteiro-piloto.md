@@ -155,6 +155,8 @@ Os testes automatizados do repositório não rodam contra o piloto: eles resetam
 
 **T12 — o que já foi medido e o que falta (7.13):**
 
+**Atualização (12/12/2026):** a coluna "pendente" abaixo foi feita: semente executada no piloto e medição no aparelho, por Wi-Fi e dados móveis, com o volume de D2 b (docs/16, P15.16). Nenhuma tela passou de 1 s.
+
 | Medida | Isolado (feito) | Piloto, aparelho e rede reais (pendente) |
 |---|---|---|
 | Listas do Financeiro e da Auditoria em volume | feito pela API, antes e depois da correção (docs/16, P11.3), com o volume de P10.2 | tempo de abertura no aparelho, com o volume, os filtros e as páginas definidos em D2 (b); as contagens entram na evidência. Com só a carga mínima, a medição em volume continua pendente |
@@ -206,7 +208,7 @@ Os testes automatizados do repositório não rodam contra o piloto: eles resetam
 | T09 | coberto | 7.5, 7.7 (confirmação no ambiente real) | — |
 | T10 | parcial | 7.6 (confirmação no ambiente real) | anonimização, adiada para este piloto sintético; decisão a retomar antes do uso com dados reais |
 | T11 | parcial | 7.12 (confirmação falada após o envio) | — |
-| T12 | parcial | 7.13 **com o volume definido em D2 (b)** (listas, ficha pesada e relatórios), 8.1, 8.2. **No piloto (12/12/2026):** 8.1 e 8.2 aprovados; 7.13 feito só com a carga mínima (D2 a), o que **não fecha** o T12 | a medição das listas, da ficha pesada e dos relatórios em volume, no aparelho real (pendente, porque o piloto usou só a carga mínima) |
+| T12 | parcial | 7.13 **com o volume definido em D2 (b)** (listas, ficha pesada e relatórios), 8.1, 8.2. **No piloto (12/12/2026):** 8.1 e 8.2 aprovados; 7.13 feito só com a carga mínima (D2 a), o que **não fecha** o T12; depois, 7.13 com o volume de D2 b, feito no mesmo dia (docs/16, P15.16), com desvios de método | a medição das listas, da ficha pesada e dos relatórios em volume, no aparelho real (pendente, porque o piloto usou só a carga mínima) |
 | T13 | parcial | — | confirmação de titularidade e autorização da MIT |
 
 **Resultado do piloto (12/12/2026):** T09 confirmado; T01, T05 e T11 cobertos por verificação manual registrada no piloto (regra acrescentada à matriz por decisão do responsável; docs/16, P15.8); T10, T12 e T13 continuam parciais.

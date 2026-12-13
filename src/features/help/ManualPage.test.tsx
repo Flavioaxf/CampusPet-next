@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { manualFor, MANUAL } from './manual';
+import { manualFor, MANUAL, stepShot, stepText } from './manual';
 import { ManualPage } from './ManualPage';
 
 const state = vi.hoisted(() => ({ role: 'manager' as 'manager' | 'volunteer' }));
@@ -26,7 +26,7 @@ const renderPage = () =>
     </MemoryRouter>,
   );
 
-describe('Manual de uso (B-43, B-44)', () => {
+describe('Manual de uso (B-43 a B-45)', () => {
   const original = window.matchMedia;
   beforeEach(() => {
     state.role = 'manager';
@@ -78,8 +78,9 @@ describe('Manual de uso (B-43, B-44)', () => {
     expect(img).toHaveAttribute('src', '/ajuda/celular/fin-valor.webp');
     expect(img).toHaveAttribute('loading', 'lazy');
     expect(within(topic).getByText(/toque em "Novo lançamento"/)).toBeInTheDocument();
-    // Um passo, uma tela: todos os passos com ação deste tópico têm imagem.
-    expect(within(topic).getAllByRole('img')).toHaveLength(6);
+    // Uma ação por passo, cada uma com a sua tela (B-45): tipo, categoria, data, descrição, valor,
+    // pagamento, vínculo, comprovantes e confirmação, além do botão de abrir.
+    expect(within(topic).getAllByRole('img')).toHaveLength(10);
     expect(within(topic).getAllByText('Dica:').length).toBeGreaterThan(0);
   });
 
@@ -119,5 +120,18 @@ describe('Manual de uso (B-43, B-44)', () => {
     const ids = MANUAL.flatMap((s) => [s.id, ...s.topics.map((t) => t.id)]);
     expect(new Set(ids).size).toBe(ids.length);
     expect(manualFor('volunteer').every((s) => s.topics.length > 0)).toBe(true);
+  });
+
+  it('Configurações em partes, cada uma terminando no botão de salvar da sua aba (B-45)', () => {
+    const cfg = MANUAL.find((sec) => sec.id === 'configuracoes')!;
+    expect(cfg.topics.map((t) => t.title)).toEqual(
+      expect.arrayContaining(['Nome, descrição e cores', 'Logotipo', 'Contatos e doações', 'Ligar o portal público']),
+    );
+    // O logotipo é salvo na hora, e "Como a tela funciona" só apresenta a tela.
+    for (const t of cfg.topics.filter((topic) => !['cfg-como', 'cfg-logo'].includes(topic.id))) {
+      const last = t.steps!.at(-1)!;
+      expect(String(stepText(last)), t.id).toMatch(/^Toque em "Salvar (configurações gerais|modelo e capa)"/);
+      expect(stepShot(last), t.id).toMatch(/salvar$/);
+    }
   });
 });

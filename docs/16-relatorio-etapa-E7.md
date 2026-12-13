@@ -1499,3 +1499,23 @@ Nenhum apontamento pendente ou descartado.
 
 **Publicação no piloto (13/12/2026):** depois da integração na `develop` (PR #26, `c5aaf21`) e com autorização do responsável no chat. Build com a URL do piloto e a mesma chave publicável da publicação anterior: uma só chave, idêntica à anterior, e só a origem do piloto. As menções a `localhost` no pacote são constantes internas das bibliotecas, iguais às da publicação anterior; nenhum endereço da rede local. A chave responde 200 em `/auth/v1/settings` (401 sem ela) e em `rpc/portal_config`. Conferido por `curl`: a página inicial serve o JavaScript novo; `/app/ajuda` e `/app/animais` respondem 200 com `no-cache`; as imagens de `/ajuda/celular/` e `/ajuda/computador/` respondem 200 como `image/webp`; `sw.js` e manifesto seguem com `no-cache, must-revalidate`, assets com `immutable`, asset inexistente devolve a página do app com `no-cache`, e a CSP está presente; o `sw.js` não cita `/ajuda/`. As imagens antigas da B-43, fora desta publicação, já não são servidas (a cópia em cache na rede da Cloudflare expira sozinha, e nenhuma página as cita).
 
+## P15.20 Manual mais detalhado e cartões estáveis, B-45 (13/12/2026)
+
+Pedido do responsável ao conferir a B-44 no piloto. Registrado como B-45 no registro de continuidade.
+
+**O que foi feito:**
+- Uma ação por passo, cada uma com a sua tela, inclusive os botões de salvar, confirmar e enviar. "Ajuste os campos, informe o motivo e toque em Salvar correção", por exemplo, virou três passos, cada um com a sua imagem. São 163 passos com imagem (eram 90), capturados no celular e no computador: 326 imagens WebP, cerca de 9,8 MB, carregadas só ao abrir o tópico e fora do precache da PWA.
+- O destaque da imagem passou a incluir o rótulo do campo, e os campos aparecem preenchidos com exemplos fictícios (por exemplo, "Peso anotado errado (fictício)" no motivo da correção). Nenhum formulário foi enviado: os diálogos foram abertos e cancelados, e as alterações das Configurações foram descartadas.
+- Configurações dividida em oito partes: como a tela funciona (abas e barra de salvar), nome, descrição e cores, logotipo (salvo na hora), contatos e doações, redes sociais, portal público, fuso horário, e modelo e capa. Cada parte que depende da barra termina no passo do botão de salvar da sua aba.
+- Também ganharam passos próprios: senha esquecida, primeiro acesso por convite, categoria (tipo, nome, adicionar, editar e salvar), equipe (nome, e-mail, perfil, enviar, editar, desativar e confirmar), pendências (filtros, conferência, rejeição com motivo) e relatórios (período, filtros, resultado).
+- Cartões recolhíveis (tópicos e perguntas frequentes): o destaque ao passar o mouse vale para o cartão inteiro (borda e cor do título) e só com o cartão fechado. Antes, o fundo do título mudava para a mesma cor do fundo das perguntas frequentes e, com o cartão aberto, coloria só a faixa de cima, separada do conteúdo.
+- Capturas com movimento reduzido, porque a rolagem suave da página deixava algumas fotos no meio da rolagem.
+
+**Testes executados no isolado:**
+- Unidade: 57 arquivos, 460 aprovados. Novo: cada parte das Configurações que depende da barra termina no passo de salvar da aba. Atualizado: o tópico de lançamento tem 10 passos com imagem. Nos dois dispositivos, cada imagem citada existe e nenhuma sobra.
+- E2E completo: 49 aprovados, 3 falhas e 5 não executados na primeira rodada. As falhas foram em `portal-appearance`, `portal` (com "fetch failed" da API local) e `settings-tabs`, sem relação com o manual. Na reexecução de `portal-appearance`, `portal`, `settings-tabs`, `finance`, `ajuda` e `acessibilidade`, os 30 passaram.
+- Tipos, lint, Prettier e build aprovados: o `dist` traz 163 imagens por dispositivo, e o `sw.js` não cita `/ajuda/`.
+- Conferência visual: as 326 capturas, uma a uma, em folhas de contato; o efeito do mouse, fotografado com o cartão fechado e aberto.
+
+**Não verificado:** conferência no aparelho do responsável (depende da publicação no piloto, que precisa de autorização própria); leitor de tela real. As imagens precisam ser refeitas se as telas mudarem, e o script de captura não está versionado.
+

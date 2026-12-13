@@ -194,12 +194,12 @@ export function ManualPage() {
           </h2>
           <div className="space-y-2">
             {filteredFaq.map((f) => (
-              <details key={f.q} open={q.length > 0 || undefined} className="group rounded-xl bg-white">
+              <details key={f.q} open={q.length > 0 || undefined} className={cn(CARD, 'border-brand-100')}>
                 <summary className={SUMMARY}>
                   {f.q}
                   <Chevron />
                 </summary>
-                <p className="px-4 pb-4 text-slate-700">{adapt(f.a, device)}</p>
+                <p className="border-t border-slate-100 px-4 pt-3 pb-4 text-slate-700">{adapt(f.a, device)}</p>
               </details>
             ))}
           </div>
@@ -215,8 +215,15 @@ export function ManualPage() {
   );
 }
 
+/**
+ * Cartão recolhível. O destaque ao passar o mouse vale para o cartão inteiro (borda e cor do título)
+ * e só enquanto ele está fechado: aberto, o título não muda de cor nem se separa do conteúdo.
+ */
+const CARD =
+  'group scroll-mt-20 rounded-xl border border-slate-200 bg-white text-slate-900 transition-colors not-open:hover:border-brand-600 not-open:hover:text-brand-800 open:shadow-sm';
+
 const SUMMARY =
-  'flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 font-medium text-slate-900 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-brand-600 [&::-webkit-details-marker]:hidden';
+  'flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 font-medium focus-visible:outline-2 focus-visible:outline-brand-600 [&::-webkit-details-marker]:hidden';
 
 function Chevron() {
   return (
@@ -298,11 +305,7 @@ function TocLink({
 
 function TopicCard({ topic, device, forceOpen }: { topic: Topic; device: Device; forceOpen: boolean }) {
   return (
-    <details
-      id={topic.id}
-      open={forceOpen || undefined}
-      className="group scroll-mt-20 rounded-xl border border-slate-200 bg-white open:shadow-sm"
-    >
+    <details id={topic.id} open={forceOpen || undefined} className={CARD}>
       <summary className={SUMMARY}>
         {topic.title}
         <Chevron />

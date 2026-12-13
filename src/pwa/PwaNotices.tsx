@@ -14,7 +14,7 @@ export function PwaNotices() {
     <div className="sticky top-0 z-50">
       <div role="status" aria-live="polite">
         {!online && (
-          <p className="flex items-start gap-2 bg-slate-900 px-4 py-2 text-sm text-white">
+          <p className="flex items-start gap-2 bg-[#0f172a] px-4 py-2 text-sm text-white">
             <WifiOff className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             <span>
               <strong className="font-semibold">Sem conexão.</strong> Você pode ler o que já está na tela, mas nada é

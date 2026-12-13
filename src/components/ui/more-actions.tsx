@@ -58,7 +58,7 @@ export function MoreActions({
       {open && (
         <div
           id={id}
-          className="absolute right-0 z-20 mt-1 min-w-48 rounded-md border border-slate-200 bg-white p-1 shadow-lg"
+          className="absolute right-0 z-20 mt-1 min-w-48 rounded-md border border-slate-200 bg-surface p-1 shadow-lg"
         >
           {actions.map((a) => (
             <button

@@ -45,7 +45,7 @@ export function SaveBar({
       className={cn(
         'bottom-0 z-20 pb-[env(safe-area-inset-bottom)]',
         active &&
-          'sticky -mx-4 border-t border-slate-200 bg-white/95 px-4 shadow-[0_-4px_12px_-6px_rgb(15_23_42/0.25)] backdrop-blur md:mx-0 md:rounded-lg md:border md:px-5',
+          'sticky -mx-4 border-t border-slate-200 bg-surface/95 px-4 shadow-[0_-4px_12px_-6px_rgb(15_23_42/0.25)] backdrop-blur md:mx-0 md:rounded-lg md:border md:px-5',
       )}
     >
       {/* B-42: mensagem numa coluna própria e botões sempre no canto direito, na mesma linha no

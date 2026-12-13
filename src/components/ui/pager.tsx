@@ -47,7 +47,7 @@ export function Pager({
         <label htmlFor={id}>Página</label>
         <select
           id={id}
-          className="min-h-11 rounded-md border border-slate-500 bg-white px-2 text-base tabular-nums"
+          className="min-h-11 rounded-md border border-slate-500 bg-surface px-2 text-base tabular-nums"
           value={Math.min(page, last)}
           onChange={(e) => onChange(Number(e.target.value))}
         >

@@ -189,7 +189,7 @@ export function PortalHome() {
           title="Transparência"
           tone="wash"
           action={
-            <Link to="/transparencia" className={cn(buttonVariants({ variant: 'outline' }), PILL, 'bg-white')}>
+            <Link to="/transparencia" className={cn(buttonVariants({ variant: 'outline' }), PILL, 'bg-surface')}>
               Ver detalhes e escolher o período
             </Link>
           }
@@ -233,9 +233,9 @@ function Kicker({ children, light }: { children: ReactNode; light?: boolean }) {
 
 const SECTION_TONE = {
   canvas: 'bg-canvas',
-  white: 'bg-white',
+  white: 'bg-surface',
   wash: 'bg-wash',
-  brand: 'bg-brand-800 text-white',
+  brand: 'bg-brand-solid-strong text-white',
 } as const;
 
 /** Faixa de seção da página inicial, com animação discreta ao entrar na tela (ver `useReveal`). */
@@ -322,11 +322,11 @@ function HowItWorks({ form, whatsapp, contacts }: { form: boolean; whatsapp: boo
   return (
     <ol className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
       {steps.map((step, i) => (
-        <li key={step.title} className="relative rounded-3xl border border-slate-200 bg-white p-6">
+        <li key={step.title} className="relative rounded-3xl border border-slate-200 bg-surface p-6">
           <span aria-hidden="true" className="absolute right-5 top-3 font-serif text-5xl text-wash">
             {i + 1}
           </span>
-          <span className="grid size-12 place-items-center rounded-2xl bg-brand-700 text-white">
+          <span className="grid size-12 place-items-center rounded-2xl bg-brand-solid text-white">
             <step.icon className="size-6" aria-hidden="true" />
           </span>
           <h3 className="mt-4 text-lg font-semibold text-slate-900">
@@ -368,7 +368,7 @@ function HelpCards({ config }: { config: EnabledConfig }) {
     }
     await copy(url, 'Link do portal copiado.');
   };
-  const card = 'flex flex-col gap-3 rounded-3xl bg-white p-6 text-slate-900 shadow-sm';
+  const card = 'flex flex-col gap-3 rounded-3xl bg-surface p-6 text-slate-900 shadow-sm';
   return (
     <div className="space-y-4">
       <ul className="grid gap-5 md:grid-cols-3">
@@ -425,7 +425,7 @@ function HelpCards({ config }: { config: EnabledConfig }) {
 
 function IconBadge({ icon: Icon }: { icon: typeof Gift }) {
   return (
-    <span className="grid size-12 place-items-center rounded-2xl bg-brand-700 text-white">
+    <span className="grid size-12 place-items-center rounded-2xl bg-brand-solid text-white">
       <Icon className="size-6" aria-hidden="true" />
     </span>
   );
@@ -453,7 +453,7 @@ function TransparencySummary() {
   const result = data.financial ? Number(data.financial.result) : 0;
   return (
     <div className="space-y-5">
-      <p className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm text-slate-800 ring-1 ring-slate-200">
+      <p className="inline-flex items-center gap-2 rounded-full bg-surface px-4 py-2 text-sm text-slate-800 ring-1 ring-slate-200">
         <CalendarDays className="size-4 text-brand-700" aria-hidden="true" />
         {formatDate(data.from)} a {formatDate(data.to)} · movimentações confirmadas, com estornos
       </p>
@@ -541,7 +541,7 @@ function BigMetric({
 }) {
   return (
     // Dentro de <dl>, o <div> só pode conter <dt>/<dd>: o ícone fica dentro do <dt>, posicionado à esquerda.
-    <div className="relative min-w-0 rounded-3xl border border-slate-200 bg-white p-5 pl-20">
+    <div className="relative min-w-0 rounded-3xl border border-slate-200 bg-surface p-5 pl-20">
       <dt className="text-sm text-slate-600">
         <span
           className={cn('absolute top-5 left-5 grid size-11 place-items-center rounded-xl', METRIC_TONE[tone])}
@@ -722,7 +722,7 @@ export function TransparencyPage() {
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+    <div className="rounded-lg border border-slate-200 bg-surface p-4 shadow-sm">
       <dt className="text-sm text-slate-600">{label}</dt>
       <dd className="text-xl font-semibold text-slate-900">{value}</dd>
     </div>

@@ -180,7 +180,7 @@ function AnimalCombobox({
           />
           <div
             hidden={!expanded}
-            className="absolute z-10 mt-1 w-full rounded-md border border-slate-300 bg-white shadow-lg"
+            className="absolute z-10 mt-1 w-full rounded-md border border-slate-300 bg-surface shadow-lg"
           >
             <ul id={listId} role="listbox" aria-label="Animais encontrados" className="max-h-64 overflow-y-auto py-1">
               {loading ? (

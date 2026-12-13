@@ -87,15 +87,15 @@ export function AnimalCard({
   return (
     <Link
       to={`/adocao/${row.publication_id}`}
-      className="group flex h-full flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm hover:border-brand-600 hover:shadow-lg motion-safe:transition motion-safe:duration-300 motion-safe:hover:-translate-y-1"
+      className="group flex h-full flex-col overflow-hidden rounded-3xl border border-slate-200 bg-surface shadow-sm hover:border-brand-600 hover:shadow-lg motion-safe:transition motion-safe:duration-300 motion-safe:hover:-translate-y-1"
     >
       <span className="relative block">
         <PublicPhoto url={photo?.url} alt={`Foto de ${row.public_name}`} className="aspect-[4/3] w-full" />
         <span className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-          <span className="rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-slate-800">
+          <span className="rounded-full bg-surface/95 px-2.5 py-1 text-xs font-bold text-slate-800">
             {speciesLabel(row.species)}
           </span>
-          <span className="rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-slate-800">
+          <span className="rounded-full bg-surface/95 px-2.5 py-1 text-xs font-bold text-slate-800">
             {sexLabel(row.sex)}
           </span>
         </span>
@@ -122,7 +122,7 @@ export function CardSkeletons({ count = 3, label = 'Carregando animais…' }: { 
     <div role="status" aria-label={label}>
       <ul aria-hidden="true" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: count }, (_, i) => (
-          <li key={i} className="overflow-hidden rounded-3xl border border-slate-200 bg-white">
+          <li key={i} className="overflow-hidden rounded-3xl border border-slate-200 bg-surface">
             <div className="aspect-[4/3] bg-wash motion-safe:animate-pulse" />
             <div className="space-y-3 p-5">
               <div className="h-6 w-1/2 rounded bg-slate-200 motion-safe:animate-pulse" />

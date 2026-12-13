@@ -537,7 +537,7 @@ function Choice({
     <label
       className={cn(
         'flex min-h-11 cursor-pointer gap-3 rounded-lg border p-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-600',
-        checked ? 'border-brand-700 bg-brand-50' : 'border-slate-300 bg-white',
+        checked ? 'border-brand-700 bg-brand-50' : 'border-slate-300 bg-surface',
         disabled && 'cursor-not-allowed opacity-60',
       )}
     >

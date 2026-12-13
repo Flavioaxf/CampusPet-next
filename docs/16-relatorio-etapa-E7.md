@@ -1548,3 +1548,32 @@ Pedido do responsável ao conferir a B-45. Registrado como B-46 no registro de c
 
 **Ambiente:** ao religar o Docker, as funções do servidor do Supabase isolado não voltaram sozinhas, e a semente da demonstração falhou no envio do logotipo (503). Foram religadas, e a semente rodou até o fim.
 
+## P15.22 Modo escuro do painel, B-47 (13/12/2026)
+
+Pedido do responsável depois da B-46 e aprovado **só no painel**: 01 e 06 seguem excluindo o tema escuro do portal público. Registrado como B-47 no registro de continuidade, com a correção do 06 nesta branch.
+
+**O que foi feito:**
+- Na barra de cima, ao lado de quem está conectado (versão final: no mesmo bloco do "Sair", no computador, e no painel da conta, no celular; ver os ajustes abaixo), um botão pequeno mostra o ícone do tema atual e abre as opções Automático (segue o tema do aparelho), Claro e Escuro, como rádios acessíveis; fecha com Esc, com um toque fora ou ao escolher. A primeira versão ficava no menu lateral, como um grupo de três botões; o responsável achou que ocupava espaço demais, e ele foi trocado por esse botão. A escolha fica só no aparelho (`localStorage`), sem dado pessoal nem ida ao servidor.
+- O `AppLayout` marca `data-theme="dark"` no documento enquanto o painel está aberto e retira a marca ao sair. Portal, entrada da equipe e páginas sem login continuam claros. A cor da barra do navegador acompanha o tema e volta ao normal na saída.
+- Tokens novos: `surface` (fundo de cartões, campos e barras, no lugar de `bg-white`), `brand-solid` e `brand-solid-strong` (fundo da marca sob texto branco, no lugar de `bg-brand-700/800`) e `danger-solid` (botão destrutivo). No claro, os valores são os mesmos de antes.
+- No escuro: a escala slate e as cores de estado (vermelho, verde, âmbar, azul) se invertem; fundo e cartões ficam azul-escuros; os tons de texto da marca clareiam a partir da cor da instituição, que `applyBrandTheme` passou a publicar crua em `--brand-primary` e `--brand-secondary`. Os fundos sólidos continuam na cor da instituição, já validada com texto branco. A classe `product-brand` (manual e marca do CampusPet) também tem a sua versão escura.
+- Ficam com cor fixa nos dois temas: o fundo atrás das janelas, o aviso de atualização da PWA e a moldura de celular do manual.
+
+**Testes executados no isolado:**
+- Unitários: 58 arquivos, 467 aprovados. Novos (5): Automático segue o sistema; preferência salva e valor inválido; a escolha marca o documento, fica salva e some ao sair do painel; sistema escuro abre o painel no escuro; grupo acessível pelo nome.
+- Tipos, lint e build aprovados.
+- E2E completo (57 testes): 47 aprovados, 2 falhas e 8 não executados na 1ª rodada. As duas falhas foram do Supabase local: conexão interrompida ao abrir o link de convite em `identity` e "createUser falhou: sem usuário" em `intencoes`. Os não executados vinham depois delas nos mesmos arquivos. Na repetição de `identity` e `intencoes`, outro teste de `intencoes` falhou uma vez (aviso de erro que não apareceu) e depois passou duas vezes seguidas (4 de 4). Fica registrado como instabilidade do ambiente local.
+- Conferência visual no escuro, no computador e no celular, com a instituição em azul: Visão geral, Animais, ficha e aba Saúde, Financeiro e a janela de novo lançamento, Pendências, Adoções, Configurações, Equipe, Ajuda, Auditoria e o menu do celular. Antes dos ajustes, a janela ficava cinza-preta, a opção escolhida quase não se destacava e os textos vermelhos ficavam escuros demais; tudo foi corrigido e fotografado de novo.- Contraste no escuro com cores arbitrárias da instituição: calculado para todas as cores de uma grade RGB (passo 15) que têm contraste de pelo menos 4,5:1 com o branco, como exige a configuração. Sobre o fundo dos cartões, o pior caso foi 5,08:1 no texto da marca (tom 700), 6,36:1 no tom 800 e 3,58:1 nos contornos (tom 600), todos acima do mínimo (4,5:1 para texto e 3:1 para contornos).
+
+**Revisão do Codex (adversarial, base `develop`):** ciclo 1 aprovado, sem apontamentos. O Codex lembrou que a revisão dele foi estática, sem navegador real nem cálculo de contraste; o cálculo acima e a conferência visual cobrem esses dois pontos.
+
+**Ajuste pedido pelo responsável depois da revisão:** o botão de tema foi para a barra de cima, e o topo do manual, que terminava em branco no escuro (degradê `via-white`), passou a usar a cor dos cartões. Os testes do seletor foram refeitos: abrir, escolher, fechar com Esc e o foco voltar ao botão. Unitários: 467 aprovados. E2E completo depois do ajuste: 56 aprovados e 1 falha em `portal-appearance` (título da capa não apareceu a tempo); o arquivo passou duas vezes seguidas na repetição (3 de 3), e a mudança não toca o portal. Codex, ciclo 2: aprovado, sem apontamentos.
+
+**Segundo ajuste pedido pelo responsável (depois do ciclo 3 do Codex):** o ícone sozinho na barra parecia solto. No computador, ele passou a formar um só bloco com borda junto com o "Sair", separados por um traço; no celular, as três opções ficam visíveis no painel da conta, aberto pelas iniciais, acima do "Sair". Novo teste unitário das opções do celular (468 aprovados); tipos, lint e build aprovados; E2E completo: 57 de 57 aprovados.
+
+**Terceiro ajuste pedido pelo responsável (piscada na troca de tema):** botões e campos têm uma transição curta de cor; na troca, cada um animava no seu tempo e a tela parecia piscar. Agora as transições ficam desligadas só no instante da troca, e o tema é aplicado antes da pintura (`useLayoutEffect`), sem um quadro claro antes do escuro ao abrir o painel. Novo teste unitário (469 aprovados); build e E2E completo (57 de 57) aprovados. **Também sem revisão do Codex**, pelo mesmo limite de ciclos.
+
+**Revisão final do Codex, autorizada pelo responsável no chat além do limite de três ciclos (13/12/2026):** cobriu toda a branch e, em especial, os dois ajustes que estavam sem revisão (tema junto do "Sair" e no painel da conta; troca sem piscar). Aprovada, sem apontamentos. Com isso, nenhuma correção da B-47 fica sem revisão. **Esta correção não foi revisada pelo Codex**: o limite de três ciclos da etapa já tinha sido atingido, e ela fica para a decisão do responsável.
+
+**Não verificado:** conferência no aparelho do responsável e publicação no piloto (autorização à parte); leitor de tela real.
+

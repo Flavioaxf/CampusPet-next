@@ -7,7 +7,7 @@ export function AuthLayout({ title, children }: { title: string; children: React
   return (
     <main className="flex min-h-dvh items-center justify-center px-4 py-10">
       <div className="w-full max-w-md space-y-6">
-        <div className="flex items-center justify-center gap-2 text-brand-800">
+        <div className="product-brand flex items-center justify-center gap-2 text-brand-800">
           <ProductLogo className="aspect-[1055/927] h-9" />
           <span className="text-xl font-semibold">{PRODUCT_NAME}</span>
         </div>

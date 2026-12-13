@@ -7,16 +7,20 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { useLogoUrl } from '@/features/settings/api';
 import { applyBrandTheme } from '@/lib/institution';
 import { SkipLink } from '@/components/layout/SkipLink';
+import { PRODUCT_NAME, ProductLogo } from '@/lib/product';
 import { cn } from '@/lib/utils';
 import { usePortalConfig } from './api';
 import { PORTAL_SECTIONS, PortalContext, type EnabledConfig } from './context';
 
-/** Entrada neutra: portal desligado não divulga dados da organização (06 §3). */
+/**
+ * Entrada neutra: portal desligado não divulga dados da organização (06 §3). Usa a identidade do
+ * CampusPet, com as cores fixas do produto (B-46).
+ */
 export function NeutralEntry() {
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-6 px-4 text-center">
-      <PawPrint className="size-10 text-brand-700" aria-hidden="true" />
-      <h1 className="text-2xl font-semibold">CampusPet</h1>
+    <main className="product-brand flex min-h-dvh flex-col items-center justify-center gap-6 px-4 text-center">
+      <ProductLogo className="aspect-[1055/927] h-14 text-brand-800" />
+      <h1 className="text-2xl font-semibold text-brand-800">{PRODUCT_NAME}</h1>
       <Link to="/login" className={buttonVariants()}>
         Acesso da equipe
       </Link>
@@ -270,6 +274,12 @@ function PortalFooter({
       <div className="border-t border-white/15">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-sm text-white/85">
           <span>{config.name}</span>
+          {/* Menção ao sistema, sempre nas cores do CampusPet, num selo claro que mantém o contraste
+              sobre qualquer cor da instituição (B-46). */}
+          <span className="product-brand inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-brand-800">
+            <ProductLogo className="aspect-[1055/927] h-4" />
+            Feito com {PRODUCT_NAME}
+          </span>
           <Link to="/login" className="inline-flex min-h-9 items-center underline underline-offset-4">
             Acesso da equipe
           </Link>

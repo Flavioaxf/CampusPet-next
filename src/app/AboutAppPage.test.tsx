@@ -13,6 +13,8 @@ describe('Sobre o aplicativo (06 §6)', () => {
     expect(screen.getByText(`Versão ${PRODUCT_VERSION}`)).toBeInTheDocument();
     expect(screen.getByText(/UERN/)).toBeInTheDocument();
     expect(screen.getByText(/MIT pretendida, ainda não efetivada/)).toBeInTheDocument();
+    // Cores fixas do produto, e não as da instituição (B-46).
+    expect(screen.getByText(PRODUCT_NAME).closest('.product-brand')).not.toBeNull();
   });
 
   it('logo é decorativa por padrão e acessível quando recebe título', () => {

@@ -1464,4 +1464,6 @@ Pedido do responsável na conferência da B-42 pelo celular, aprovado em 13/12/2
 | Ciclo | Apontamento | Tratamento |
 |---|---|---|
 | 1 | (alto) O tópico de adoção, visível ao voluntário, manda informar nome e contato do adotante, o que contrariaria a restrição de PII do adotante ao gestor (03 §4.2 e §4.8) | Descartado: o manual descreve o fluxo implementado desde a E3 e documentado. O 04 exige nome e contato na confirmação da adoção, e a proposta do voluntário é a forma de confirmação prevista para ele (03 §4.8). A restrição do 03 é de consulta: o banco retira nome e contato do que o voluntário vê nas pendências e nas adoções efetivadas. A dica do tópico passou a dizer isso com precisão |
+| 2 | Nenhum | Aprovado, sem apontamentos materiais (dados do adotante esclarecidos; capturas com dados fictícios; imagens fora do cache da PWA) |
 
+Nenhum apontamento pendente. Um descartado (ciclo 1), com o motivo acima.

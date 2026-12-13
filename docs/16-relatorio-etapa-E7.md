@@ -1619,3 +1619,25 @@ Pedido do responsável depois da B-46 e aprovado **só no painel**: 01 e 06 segu
 - Na prévia pela rede local (`http://192.168.1.3:5175`), o navegador não trata a página como contexto seguro, e o envio de lançamentos falha com "erro inesperado" antes de chegar ao servidor. Com o endereço tratado como seguro, o mesmo envio passa. Não afeta o piloto (`https`) nem o E2E (localhost).
 - O manual repete o passo 'Toque em "Confirmar".' no mesmo tópico de adoção, e a lista usa o texto como chave (aviso do React no console). Existia antes da B-34.
 
+**Integração e publicação no piloto (13/12/2026, com autorização do responsável para cada operação):**
+- **Integração:** PR #31 na `develop` (`9c31303`), com o conteúdo idêntico ao do commit revisado.
+- **Migração:** `db push --remote --dry-run` listou só `20261213000100_b34_monetary_donation_without_category.sql`, sem sementes; aplicada com `--yes`, sem erro. `migration list --remote`: as 18 migrações nos dois lados.
+- **Site:** build da `develop` (`9c31303`) gerado e inspecionado **antes** da migração, para encurtar o intervalo entre banco e site. Inspeção (5.1a): exatamente uma chave publicável, igual à do build anterior; só a origem do piloto; `localhost` e `sb_secret_` só como constantes das bibliotecas; nenhum endereço da rede local; `/auth/v1/settings` com 200 com a chave e 401 sem ela; `portal_config` com 200; manifest fora do precache. Publicado na produção do Pages logo depois da migração; o JS servido, descomprimido, é idêntico ao inspecionado; CSP e `Cache-Control: no-cache` no shell.
+
+## P15.25 Manual de instalação para quem não é técnico, B-41 (13/12/2026)
+
+Branch `docs/b41-manual-instalacao`, a partir da `develop` (`9c31303`). Só documentação.
+
+**Decisões do responsável (13/12/2026):** arquivo no repositório (`docs/19-manual-instalacao.md`); só o caminho testado no piloto (Supabase Free em São Paulo, Cloudflare Pages e Gmail com senha de app); cobertura de instalação, atualização e backup; imagens das telas feitas pelo responsável, com 13 lugares marcados no texto e lista no fim.
+
+**Conteúdo:** tabela dos segredos e dos valores públicos, com onde cada um vai; as lições do piloto (trocar `<…>` inteiro, senha do banco diferente da senha de app, segredo só quando o terminal pede, revogação do `rls_auto_enable`, `APP_TRUSTED_PROXY_HOPS=2`, login do wrangler com permissões mínimas); instalação em 8 partes, na ordem do piloto; atualização, como foi feita com a B-34; backup com corte, dumps, rclone e pacote 7-Zip; restauração como resumo, a fazer com apoio técnico pelo guia 08 §7.1, porque exige ajustes de configuração e comandos de banco; tabela de problemas comuns.
+
+**Conferências:**
+- Os comandos vêm do roteiro e do relato do piloto, ou do que foi executado na publicação da B-34. A consulta das funções executáveis foi rodada no isolado (`anon` 4, `authenticated` 67 na `develop` atual; no piloto eram 66, antes da B-36).
+- O trecho que confere a chave do site antes de publicar foi executado no Windows PowerShell 5.1, com um build apontado para o isolado: 1 chave, igual à informada, 200 na API; com uma chave diferente da informada, `False`. A recusa de uma chave alterada pela API (401) só ocorre no Cloud, conferida no piloto (5.1a); o stack local aceita qualquer chave.
+- **Não executados como estão escritos:** o 7-Zip pela linha de comando (no piloto, o pacote foi feito pelo responsável) e o `rclone copy` com o remoto chamado `backup` (no piloto, `piloto`, com as mesmas variáveis). Os nomes de menus do Supabase vêm das instruções usadas no piloto e podem mudar.
+
+**Revisão do Codex (adversarial, árvore de trabalho), ciclo 1:** aprovada, sem apontamentos. Revisão estática; nenhum comando remoto foi executado para este manual.
+
+**Pendente:** as 13 imagens das telas, a cargo do responsável, em `docs/assets/manual-instalacao/`.
+

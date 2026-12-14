@@ -196,18 +196,26 @@ function Save-Pacote([string]$Pasta) {
   $senha = Show-SenhaPacote
   if (-not $senha) { Stop-Instalacao 'Você cancelou o pacote. A pasta aberta, sem senha, foi apagada; o backup não foi concluído.' }
   $z = Get-Programa7z
+  # O pacote só fica no disco depois do teste com a senha. Qualquer outra saída (erro, teste que
+  # falha, janela fechada no meio, que interrompe o 7-Zip) apaga o que tiver sido escrito, para não
+  # sobrar um pacote pela metade com cara de backup.
+  $testado = $false
   try {
     Show-Instrucao 'Fechando o pacote com senha.'
     Write-Linha '> 7z a -t7z -mhe=on (senha) pacote.7z' 'DarkGray'
     $r = Invoke-Processo $z @('a', '-t7z', '-mhe=on', "-p$senha", $pacote, (Join-Path $Pasta '*')) -Silencioso
-    if ($r.Codigo -ne 0) { Remove-Item $pacote -Force -ErrorAction SilentlyContinue; Stop-Instalacao 'O 7-Zip não conseguiu criar o pacote. Confira o espaço livre no disco e clique em Tentar de novo.' }
+    if ($r.Codigo -ne 0) { Stop-Instalacao 'O 7-Zip não conseguiu criar o pacote. Confira o espaço livre no disco e clique em Tentar de novo.' }
     Write-Linha '> 7z t (senha) pacote.7z' 'DarkGray'
     $r = Invoke-Processo $z @('t', "-p$senha", $pacote) -Silencioso
-    if ($r.Codigo -ne 0 -or $r.Texto -notmatch 'Everything is Ok') {
-      Remove-Item $pacote -Force -ErrorAction SilentlyContinue
-      Stop-Instalacao 'O teste do pacote falhou. Clique em Tentar de novo.'
+    if ($r.Codigo -ne 0 -or $r.Texto -notmatch 'Everything is Ok') { Stop-Instalacao 'O teste do pacote falhou. Clique em Tentar de novo.' }
+    $testado = $true
+  } finally {
+    $senha = $null
+    if (-not $testado) {
+      foreach ($resto in @($pacote, "$pacote.tmp")) { Remove-Item -LiteralPath $resto -Force -ErrorAction SilentlyContinue }
+      if (Test-Path -LiteralPath $pacote) { Show-Aviso "não consegui apagar o pacote incompleto $pacote. Apague-o à mão: ele não é um backup válido." | Out-Null }
     }
-  } finally { $senha = $null }
+  }
   Show-Ok 'pacote testado com a senha: Everything is Ok.'
   return $pacote
 }

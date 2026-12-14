@@ -1,6 +1,6 @@
 ﻿<#
   Atualização do sistema para uma versão nova. Ver docs/19-manual-instalacao.md.
-  FAÇA UM BACKUP ANTES (manual, parte Backup).
+  FAÇA UM BACKUP ANTES (docs/20-manual-backup.md).
 
   Para quem atualiza: dê dois cliques em Atualizar.cmd, na pasta do sistema.
 
@@ -79,7 +79,7 @@ $nome = Get-NomeSistema
 if (-not $SemJanela) {
   [void](Start-Tela 'Atualização' $etapas)
   $escolha = Show-Inicio "Atualizar o $nome" 'O atualizador baixa a versão nova e atualiza o banco, as funções e o site. Leva de 5 a 15 minutos. Avise a equipe: durante a atualização, algumas telas podem recusar envios.' @(
-    'um backup feito agora (manual, parte Backup);',
+    'um backup feito agora, pelo manual de backup;',
     'as contas no Supabase e na Cloudflare usadas na instalação.'
   ) 'Se o navegador ou uma janela preta abrirem, siga o que eles pedem; esta janela mostra o que fazer em cada momento.' 'Atualizar' 'Fiz o backup antes desta atualização'
   if ($escolha -ne 'comecar') { exit 0 }

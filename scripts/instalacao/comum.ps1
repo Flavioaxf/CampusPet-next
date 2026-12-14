@@ -120,6 +120,10 @@ function Stop-ArvoreProcesso([int]$Id) {
 #   -Ambiente: variáveis só para esse programa; nunca vão para a linha de comando.
 function Invoke-Processo {
   param([string]$Programa, [string[]]$Argumentos = @(), [hashtable]$Ambiente = @{}, [switch]$Visivel, [switch]$Silencioso, [switch]$SoSaidaPadrao)
+  # O token de acesso do Supabase vai só para os comandos do Supabase.
+  if ($script:TokenAcesso -and $Argumentos.Count -gt 0 -and $Argumentos[0] -eq 'supabase') {
+    $Ambiente = $Ambiente.Clone(); $Ambiente['SUPABASE_ACCESS_TOKEN'] = $script:TokenAcesso
+  }
   $comando = Get-Command $Programa -ErrorAction SilentlyContinue | Select-Object -First 1
   if (-not $comando) { return [pscustomobject]@{ Texto = "Programa não encontrado: $Programa"; Codigo = 9009 } }
   if ($Visivel -and -not $script:Tela) {
@@ -367,10 +371,31 @@ function Get-ProjetosSupabase {
     })
 }
 
+# Na janela, a entrada é por token de acesso colado nela: o login do CLI exige uma janela preta
+# própria. O token fica só na memória deste processo e vai, pela variável SUPABASE_ACCESS_TOKEN,
+# só para os comandos do Supabase (Invoke-Processo); não é gravado no computador. No terminal,
+# continua o login do CLI.
+$script:TokenSupabase = $false
+$script:TokenAcesso = $null
 function Connect-Supabase {
   Show-Passo 'S' 'Entrar na conta do Supabase'
   $projetos = Get-ProjetosSupabase
-  if ($null -eq $projetos) {
+  if ($null -eq $projetos -and $script:Tela) {
+    $erro = ''
+    while ($null -eq $projetos) {
+      Show-Instrucao 'Siga os passos da janela para criar o token de acesso e cole-o nela.'
+      $token = Show-Token $erro
+      if (-not $token) { Stop-Instalacao 'Você cancelou a entrada no Supabase. Nada foi alterado no projeto.' }
+      $script:TokenAcesso = $token
+      $token = $null
+      $projetos = Get-ProjetosSupabase
+      if ($null -eq $projetos) {
+        $script:TokenAcesso = $null
+        $erro = 'O Supabase não aceitou este token. Copie de novo ou gere outro na página de tokens.'
+      }
+    }
+    $script:TokenSupabase = $true
+  } elseif ($null -eq $projetos) {
     Show-Instrucao 'Uma janela preta vai abrir. Tecle Enter nela: o navegador abre na página do Supabase. Entre na sua conta e autorize. Se aparecer um código no navegador, copie e cole na janela preta.'
     Invoke-Processo 'npx.cmd' @('supabase', 'login') -Visivel | Out-Null
     $projetos = Get-ProjetosSupabase
@@ -380,12 +405,14 @@ function Connect-Supabase {
   return , $projetos
 }
 
+
 # Apaga deste computador o acesso às contas do Supabase e da Cloudflare, guardado no login.
 # Enquanto ele existe, qualquer programa do computador age como a conta. Na janela, isso é feito
 # sozinho ao terminar e ao fechar depois de um erro; a próxima vez pede para entrar de novo.
 # Devolve $true se as duas contas foram desconectadas.
 function Disconnect-Contas {
   Show-Passo 'X' 'Sair das contas neste computador'
+  $script:TokenAcesso = $null
   $ok = $true
   $r = Invoke-Processo 'npx.cmd' @('supabase', 'logout', '--yes')
   if ($r.Codigo -ne 0 -and $null -ne (Get-ProjetosSupabase)) { $ok = $false; Show-Aviso 'o Supabase continua conectado.' }
@@ -398,8 +425,10 @@ function Disconnect-Contas {
 
 # Texto para a tela final, conforme a saída das contas deu certo ou não.
 function Get-PassoContas([bool]$Saiu) {
-  if ($Saiu) { return 'Por segurança, o instalador saiu das contas do Supabase e da Cloudflare neste computador. A próxima atualização pede para entrar de novo.' }
-  return 'Não foi possível sair das contas do Supabase e da Cloudflare neste computador. Veja no manual, Parte 4.3, como sair delas.'
+  if ($Saiu) { $texto = 'Por segurança, este computador saiu das contas do Supabase e da Cloudflare.' }
+  else { $texto = 'Não foi possível sair das contas do Supabase e da Cloudflare neste computador: veja no manual, Parte 4.3, como sair.' }
+  if ($script:TokenSupabase) { $texto += ' Falta apagar o token de acesso: em supabase.com/dashboard/account/tokens, clique na lixeira ao lado de CampusPet instalação.' }
+  return $texto
 }
 
 # Saída da janela depois de um erro: sai das contas, sem usar a janela, que pode já estar fechada.
@@ -714,8 +743,8 @@ Próximos passos:
    de entrada, confira o spam. Clique no link e escolha a sua senha.
 2. Entre no sistema e siga a parte "Primeiro acesso" do manual para configurar a instituição.
 $backup
-Para atualizar o sistema: faça um backup (manual, parte "Backup") e dê dois cliques em
-Atualizar.cmd, nesta pasta.
+Para atualizar o sistema: faça um backup (manual de backup, docs/20-manual-backup.md) e dê
+dois cliques em Atualizar.cmd, nesta pasta.
 
 Segurança: ao terminar, o instalador sai das contas do Supabase e da Cloudflare neste
 computador. A próxima atualização pede para entrar de novo.

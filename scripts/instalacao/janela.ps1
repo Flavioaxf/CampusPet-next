@@ -228,7 +228,7 @@ function Start-Tela([string]$Subtitulo, [object[]]$Etapas) {
     Form = $form; Paginas = @{}; Etapas = @{}; Ordem = @(); Cancelado = $false; Ocupado = $false
     Escolha = $null; Log = (New-Object System.Text.StringBuilder); Subtitulo = $Subtitulo
   }
-  foreach ($p in 'inicio', 'dados', 'progresso', 'confirmar', 'erro', 'fim') {
+  foreach ($p in 'inicio', 'dados', 'progresso', 'confirmar', 'token', 'erro', 'fim') {
     $painel = New-Object System.Windows.Forms.Panel
     $painel.SetBounds(0, 96, $script:LarguraJanela, $areaAltura)
     $painel.BackColor = $script:CorFundo
@@ -550,6 +550,50 @@ function Show-Confirmacao([string]$Pergunta, [string]$Detalhe) {
   $escolha = Wait-Escolha
   if ($script:Tela.Form.Visible) { Show-Pagina 'progresso' }
   return ($escolha -eq 'sim')
+}
+
+# Entrada no Supabase por token de acesso, colado na janela. Devolve o token, ou $null se a pessoa
+# cancelar. $Erro: motivo da recusa anterior. O token não é mostrado nem gravado, e sai da área de
+# transferência depois de lido.
+function Show-Token([string]$Erro = '') {
+  $pg = Clear-Pagina 'token'
+  $pg.Controls.Add((New-Rotulo 'Entrar no Supabase' 26 18 660 32 (New-Fonte 15 'Bold') $script:CorTexto))
+  $pg.Controls.Add((New-Rotulo 'O instalador precisa de um token de acesso da sua conta no Supabase, uma espécie de senha temporária. Faça assim:' 26 54 660 40 (New-Fonte 10) $script:CorAjuda))
+  $cartao = New-Cartao 24 100 ($script:LarguraJanela - 48) 10 $script:CorCartao $script:CorBorda 12
+  $y = Add-Itens $cartao @(
+    'Clique em Abrir a página de tokens, logo abaixo. Se o Supabase pedir, entre na sua conta.',
+    'Na página, clique em Generate new token. Dê o nome CampusPet instalação e confirme.',
+    'Copie o token que aparece. Ele começa com sbp_ e só aparece uma vez.',
+    'Volte a esta janela, cole o token no campo abaixo e clique em Continuar.'
+  ) 16 ($script:LarguraJanela - 48) -Numerada
+  $abrir = New-Link 'Abrir a página de tokens' 46 ($y + 2) 300 22 { param($s, $e) Start-Process 'https://supabase.com/dashboard/account/tokens' }
+  $cartao.Controls.Add($abrir)
+  $cartao.Height = $y + 34
+  $pg.Controls.Add($cartao)
+  $yCampo = 100 + $cartao.Height + 16
+  $campo = Add-Campo $pg 24 $yCampo ($script:LarguraJanela - 48) 'Token de acesso' 'Ele fica só na memória enquanto o instalador trabalha. No fim, o instalador lembra você de apagá-lo na mesma página.' '' -Senha
+  if ($Erro) { $campo.Aviso.Text = "⚠  $Erro"; $campo.Moldura.Tag.Borda = $script:CorErro; $campo.Moldura.Invalidate() }
+  $botoes = Add-Botoes $pg @(@{ Texto = 'Cancelar'; Escolha = 'cancelar' }, @{ Texto = 'Continuar'; Escolha = 'continuar'; Principal = $true })
+  $script:Tela.Form.AcceptButton = $botoes['continuar']
+  Show-Pagina 'token'
+  [void]$campo.Caixa.Focus()
+  try {
+    while ($true) {
+      $escolha = Wait-Escolha
+      if ($escolha -ne 'continuar') { return $null }
+      $token = ($campo.Caixa.Text -replace '\s', '')
+      if ($token -cmatch '^sbp_[A-Za-z0-9_]{20,200}\z') {
+        try { if ([System.Windows.Forms.Clipboard]::GetText().Trim() -ceq $token) { [System.Windows.Forms.Clipboard]::Clear() } } catch { }
+        $campo.Caixa.Text = ''
+        return $token
+      }
+      $campo.Aviso.Text = '⚠  O token começa com sbp_. Copie de novo na página de tokens, sem espaços.'
+      $campo.Moldura.Tag.Borda = $script:CorErro; $campo.Moldura.Invalidate()
+    }
+  } finally {
+    $script:Tela.Form.AcceptButton = $null
+    if ($script:Tela.Form.Visible) { Show-Pagina 'progresso' }
+  }
 }
 
 # Erro ou pedido para reiniciar. Devolve 'tentar' ou 'fechar'.

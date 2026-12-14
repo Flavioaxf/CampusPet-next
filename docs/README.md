@@ -34,7 +34,8 @@
 | [16 — Relatório da E7](16-relatorio-etapa-E7.md) | Integração, correções e entrega (em andamento) |
 | [17 — Matriz de aceite](17-matriz-de-aceite.md) | Conferência dos critérios T01–T13 |
 | [18 — Roteiro do piloto](18-roteiro-piloto.md) | Piloto Supabase Cloud com dados sintéticos (executado em 11 e 12/12/2026) |
-| [19 — Manual de instalação](19-manual-instalacao.md) | Instalação, atualização e backup para quem não é técnico |
+| [19 — Manual de instalação](19-manual-instalacao.md) | Instalação e atualização para quem não é técnico |
+| [20 — Manual de backup](20-manual-backup.md) | Backup e restauração para quem não é técnico |
 | [Registro de continuidade](registro-continuidade.md) | Pendências, limitações e decisões a levar adiante |
 
 ## Histórico das revisões

@@ -4,7 +4,7 @@
 **Marco:** 20/12/2026 (sujeito à confirmação da professora)  
 **Referências:** [Arquitetura e segurança](05-arquitetura-e-seguranca.md), [Plano de implementação](07-plano-de-implementacao.md).
 
-Este guia destina-se ao mantenedor técnico. Para quem não é técnico, o [manual 19](19-manual-instalacao.md) descreve, passo a passo, a instalação, a atualização e o backup pelo caminho testado no piloto. Não é uma instrução de produção verificada. E1 deve fixar versões e scripts; E7 deve registrar instalação limpa, testes e limitações. O piloto usa dados sintéticos e uma instância independente por instituição.
+Este guia destina-se ao mantenedor técnico. Para quem não é técnico, o [manual 19](19-manual-instalacao.md) descreve, passo a passo, a instalação e a atualização, e o [manual 20](20-manual-backup.md), o backup e a restauração, pelo caminho testado no piloto. Não é uma instrução de produção verificada. E1 deve fixar versões e scripts; E7 deve registrar instalação limpa, testes e limitações. O piloto usa dados sintéticos e uma instância independente por instituição.
 
 ## 1. Pré-requisitos e ambientes
 

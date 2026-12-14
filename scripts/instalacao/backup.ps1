@@ -230,7 +230,8 @@ function Invoke-Backup {
   Start-Etapa 'pacote'
   $pacote = Save-Pacote $pasta
   Remove-PastaAberta
-  $tamanho = '{0:N1} MB' -f ((Get-Item $pacote).Length / 1MB)
+  $bytes = (Get-Item $pacote).Length
+  $tamanho = if ($bytes -lt 1MB) { '{0:N0} KB' -f [Math]::Max(1, [Math]::Ceiling($bytes / 1KB)) } else { '{0:N1} MB' -f ($bytes / 1MB) }
   Set-Etapa 'pacote' 'ok'
   $script:EtapaAtual = $null
   return @{ Pacote = $pacote; Tamanho = $tamanho; Projeto = "$nomeProjeto ($ref)"; Resumo = $resumo; Ref = $ref }

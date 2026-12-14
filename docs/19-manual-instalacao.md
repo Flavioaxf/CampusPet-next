@@ -169,7 +169,21 @@ A tela **Instalação concluída** mostra:
 
 Cada dado tem um botão **Copiar**. Os mesmos dados, e os próximos passos, ficam no arquivo **`DADOS-DA-INSTALACAO.txt`**, dentro de `C:\CampusPet`. O link **Abrir o arquivo** abre esse arquivo. Ele não tem senhas: guarde uma cópia junto com os seus documentos. O backup e o suporte usam esses dados.
 
-**Por último, clique em Sair das contas.** Para instalar, você entrou no Supabase e na Cloudflare, e esse acesso fica guardado no computador. Enquanto ele estiver lá, quem usar este computador, ou um programa malicioso que rode nele, consegue ver e apagar os dados da instituição sem digitar senha nenhuma. O botão apaga esse acesso. O sistema continua funcionando normalmente: o botão não muda nada no site nem no banco. Quando ele mostrar **Contas desconectadas**, clique em **Fechar**. Na próxima atualização, o atualizador pede para você entrar de novo.
+**O instalador sai das contas sozinho.** Para instalar, você entrou no Supabase e na Cloudflare, e esse acesso fica guardado no computador. Enquanto ele estiver lá, quem usar este computador, ou um programa malicioso que rode nele, consegue ver e apagar os dados da instituição sem digitar senha nenhuma. Por isso, ao terminar, o instalador apaga esse acesso, e a tela final avisa nos **Próximos passos**. O sistema continua funcionando normalmente: isso não muda nada no site nem no banco. Na próxima atualização, o atualizador pede para você entrar de novo.
+
+Se a tela disser que **não foi possível sair das contas**, saia à mão. Abra o PowerShell e rode, um por vez:
+
+```powershell
+cd C:\CampusPet
+```
+
+```powershell
+npx supabase logout
+```
+
+```powershell
+npx wrangler logout
+```
 
 ### 4.4 Se a instalação parar
 
@@ -177,7 +191,7 @@ A janela mostra **A instalação parou** e o motivo, em português.
 
 - **Tentar de novo:** o que já foi feito fica salvo. O instalador confere cada etapa e continua de onde parou. Se o problema estava num dado do formulário, ele mostra o formulário de novo.
 - **Copiar detalhes:** copia o registro da instalação, para enviar a quem ajuda você. O registro não tem senhas nem chaves.
-- **Fechar:** fecha o instalador. Para continuar depois, dê dois cliques em `Instalar.cmd` de novo.
+- **Fechar:** fecha o instalador e sai das contas neste computador. Para continuar depois, dê dois cliques em `Instalar.cmd` de novo: ele pede para entrar nas contas outra vez e continua de onde parou.
 
 ### 4.5 O que o instalador configura
 
@@ -194,7 +208,7 @@ Para quem for conferir. Antes, cada item era um passo manual no painel do Supaba
 - o site, com a chave publicável conferida antes de publicar;
 - o convite da primeira pessoa gestora.
 
-No fim, o botão **Sair das contas** apaga do computador o acesso às contas do Supabase e da Cloudflare.
+No fim, o instalador apaga do computador o acesso às contas do Supabase e da Cloudflare.
 
 ## Parte 5 — Primeiro acesso
 
@@ -257,7 +271,7 @@ Quando o responsável pelo projeto avisar que há uma versão nova:
 
 O atualizador baixa a versão nova e atualiza o banco, as funções e o site, em seguida, sem pausa. Leva de 5 a 15 minutos. Se o banco mudar, ele mostra a confirmação do projeto, como na instalação.
 
-No fim, clique em **Sair das contas**, pelo mesmo motivo da instalação (Parte 4.3). Depois abra o sistema e recarregue a página. Se aparecer **Nova versão disponível**, toque em **Atualizar**, e peça à equipe que faça o mesmo.
+No fim, o atualizador sai das contas sozinho, pelo mesmo motivo da instalação (Parte 4.3). Depois abra o sistema e recarregue a página. Se aparecer **Nova versão disponível**, toque em **Atualizar**, e peça à equipe que faça o mesmo.
 
 ## Parte 7 — Backup
 

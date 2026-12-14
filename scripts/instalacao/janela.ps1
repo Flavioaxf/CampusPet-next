@@ -584,8 +584,7 @@ function Show-Erro([string]$Mensagem, [switch]$Reiniciar) {
 }
 
 # Fim: dados para guardar (com botão de copiar) e próximos passos.
-# -AoSair: comando do botão Sair das contas, que devolve $true quando as contas foram desconectadas.
-function Show-Fim([string]$Titulo, [object[]]$Dados, [string[]]$Passos, [string]$Arquivo, [string]$Endereco, [scriptblock]$AoSair) {
+function Show-Fim([string]$Titulo, [object[]]$Dados, [string[]]$Passos, [string]$Arquivo, [string]$Endereco) {
   $pg = Clear-Pagina 'fim'
   $pg.Controls.Add((New-Rotulo "✓  $Titulo" 26 14 660 32 (New-Fonte 15 'Bold') $script:CorOk))
   $cartao = New-Cartao 24 56 ($script:LarguraJanela - 48) 10 $script:CorCartao $script:CorBorda 12
@@ -618,24 +617,13 @@ function Show-Fim([string]$Titulo, [object[]]$Dados, [string[]]$Passos, [string]
   $yp = Add-Itens $passosCartao $Passos 42 ($script:LarguraJanela - 48) -Numerada
   $passosCartao.Height = $yp + 6
   $pg.Controls.Add($passosCartao)
-  $lista = @()
-  if ($AoSair) { $lista += @{ Texto = 'Sair das contas'; Escolha = 'sair'; Largura = 170 } }
-  $lista += @{ Texto = 'Fechar'; Escolha = 'fechar' }
+  $lista = @(@{ Texto = 'Fechar'; Escolha = 'fechar' })
   if ($Endereco) { $lista += @{ Texto = 'Abrir o sistema'; Escolha = 'abrir'; Principal = $true; Largura = 170 } }
-  $botoes = Add-Botoes $pg $lista
+  [void](Add-Botoes $pg $lista)
   Show-Pagina 'fim'
   while ($true) {
     $escolha = Wait-Escolha
     if ($escolha -eq 'abrir') { Start-Process $Endereco; continue }
-    if ($escolha -eq 'sair') {
-      $botao = $botoes['sair']
-      $botao.Enabled = $false; $botao.Text = 'Saindo...'
-      $script:Tela.Ocupado = $true
-      try { $saiu = & $AoSair } catch { $saiu = $false } finally { $script:Tela.Ocupado = $false }
-      if ($saiu) { $botao.Text = 'Contas desconectadas' }
-      else { $botao.Text = 'Tentar sair de novo'; $botao.Enabled = $true }
-      continue
-    }
     return
   }
 }

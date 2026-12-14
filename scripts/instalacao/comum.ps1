@@ -380,8 +380,9 @@ function Connect-Supabase {
 }
 
 # Apaga deste computador o acesso às contas do Supabase e da Cloudflare, guardado no login.
-# Enquanto ele existe, qualquer programa do computador age como a conta. A próxima instalação ou
-# atualização pede para entrar de novo. Devolve $true se as duas contas foram desconectadas.
+# Enquanto ele existe, qualquer programa do computador age como a conta. Na janela, isso é feito
+# sozinho ao terminar e ao fechar depois de um erro; a próxima vez pede para entrar de novo.
+# Devolve $true se as duas contas foram desconectadas.
 function Disconnect-Contas {
   Show-Passo 'X' 'Sair das contas neste computador'
   $ok = $true
@@ -392,6 +393,19 @@ function Disconnect-Contas {
   if ($w.Texto -notmatch 'not authenticated') { $ok = $false; Show-Aviso 'a Cloudflare continua conectada.' }
   if ($ok) { Show-Ok 'este computador não tem mais acesso às contas.' }
   return $ok
+}
+
+# Texto para a tela final, conforme a saída das contas deu certo ou não.
+function Get-PassoContas([bool]$Saiu) {
+  if ($Saiu) { return 'Por segurança, o instalador saiu das contas do Supabase e da Cloudflare neste computador. A próxima atualização pede para entrar de novo.' }
+  return 'Não foi possível sair das contas do Supabase e da Cloudflare neste computador. Veja no manual, Parte 4.3, como sair delas.'
+}
+
+# Saída da janela depois de um erro: sai das contas, sem usar a janela, que pode já estar fechada.
+function Exit-SemContas([int]$Codigo) {
+  $script:Tela = $null
+  try { [void](Disconnect-Contas) } catch { }
+  exit $Codigo
 }
 
 # Chaves do projeto, lidas pela conta conectada. A saída não é mostrada.
@@ -700,8 +714,8 @@ $backup
 Para atualizar o sistema: faça um backup (manual, parte "Backup") e dê dois cliques em
 Atualizar.cmd, nesta pasta.
 
-Segurança: ao terminar uma instalação ou atualização, clique em "Sair das contas". Assim este
-computador deixa de ter acesso às contas do Supabase e da Cloudflare até a próxima vez.
+Segurança: ao terminar, o instalador sai das contas do Supabase e da Cloudflare neste
+computador. A próxima atualização pede para entrar de novo.
 "@
   Set-Content -Path $script:ArquivoDados -Value $texto -Encoding UTF8
 }

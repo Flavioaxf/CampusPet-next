@@ -108,14 +108,20 @@ while ($true) {
       exit 1
     }
     $script:Tela.Ocupado = $false
-    if (-not $script:Tela.Form.Visible) { exit 1 }
+    if (-not $script:Tela.Form.Visible) { Exit-SemContas 1 }
     $escolha = Show-Erro $mensagem
-    if ($escolha -ne 'tentar') { exit 1 }
+    if ($escolha -ne 'tentar') { Exit-SemContas 1 }
     Reset-Etapas
     Show-Pagina 'progresso'
   }
 }
 
+$saiu = $false
+if ($script:Tela) {
+  $script:Tela.Ocupado = $true
+  try { $saiu = Disconnect-Contas } catch { $saiu = $false }
+  $script:Tela.Ocupado = $false
+}
 Write-Linha ''
 Write-Linha '=== Atualização concluída ===' 'Green'
 Write-Linha "Endereço do sistema: $($resultado.Endereco)"
@@ -126,8 +132,8 @@ if ($script:Tela) {
   ) @(
     'Abra o sistema e recarregue a página.',
     'Se aparecer Nova versão disponível, toque em Atualizar. Avise a equipe para fazer o mesmo.',
-    'Para proteger as contas, clique em Sair das contas: este computador deixa de ter acesso ao Supabase e à Cloudflare. A próxima atualização pede para entrar de novo.'
-  ) '' $resultado.Endereco { Disconnect-Contas }
+    (Get-PassoContas $saiu)
+  ) '' $resultado.Endereco
   $script:Tela.Form.Close()
 }
 exit 0

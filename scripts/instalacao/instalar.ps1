@@ -167,9 +167,9 @@ while ($true) {
       exit 1
     }
     $script:Tela.Ocupado = $false
-    if (-not $script:Tela.Form.Visible) { exit 1 }
+    if (-not $script:Tela.Form.Visible) { Exit-SemContas 1 }
     $escolha = Show-Erro $mensagem -Reiniciar:$reiniciar
-    if ($escolha -ne 'tentar') { exit 1 }
+    if ($escolha -ne 'tentar') { Exit-SemContas 1 }
     Reset-Etapas
     Show-Pagina 'progresso'
   }
@@ -178,10 +178,15 @@ while ($true) {
 $d = $resultado.Dados
 $passos = @(
   "Abra o e-mail de convite enviado para $($d.gestora_email). Se não estiver na caixa de entrada, confira o spam. Clique no link e escolha a sua senha.",
-  'Entre no sistema e siga a parte Primeiro acesso do manual para configurar a instituição.',
-  'Para proteger as contas, clique em Sair das contas: este computador deixa de ter acesso ao Supabase e à Cloudflare. A próxima atualização pede para entrar de novo.'
+  'Entre no sistema e siga a parte Primeiro acesso do manual para configurar a instituição.'
 )
 if ($resultado.Pendentes.Count -gt 0) { $passos += "Antes do primeiro backup, reinicie o computador: o Windows ainda não reconhece $($resultado.Pendentes -join ', ')." }
+if ($script:Tela) {
+  $script:Tela.Ocupado = $true
+  try { $saiu = Disconnect-Contas } catch { $saiu = $false }
+  $script:Tela.Ocupado = $false
+  $passos += Get-PassoContas $saiu
+}
 Write-Linha ''
 Write-Linha '=== Instalação concluída ===' 'Green'
 Write-Linha "Endereço do sistema: $($d.endereco)"
@@ -191,7 +196,7 @@ if ($script:Tela) {
     @{ Rotulo = 'Endereço do sistema'; Valor = $d.endereco; Link = $true },
     @{ Rotulo = 'Projeto no Supabase'; Valor = "$($d.projeto) ($($d.ref))" },
     @{ Rotulo = 'Pessoa gestora'; Valor = $d.gestora_email }
-  ) $passos $script:ArquivoDados $d.endereco { Disconnect-Contas }
+  ) $passos $script:ArquivoDados $d.endereco
   $script:Tela.Form.Close()
 }
 exit 0

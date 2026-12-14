@@ -224,8 +224,9 @@ Marque de **1 (discordo totalmente)** a **5 (concordo totalmente)**. As frases a
 4. O que você mudaria no manual ou no instalador?
 5. Teve alguma parte que você achou boa ou mais fácil do que esperava?
 6. Você conseguiria instalar de novo sozinho, sem ninguém acompanhando? ( ) Sim ( ) Talvez ( ) Não. Por quê?
-7. Ser observado e gravado atrapalhou você? ( ) Não ( ) Um pouco ( ) Muito. Como?
-8. Qualquer outro comentário:
+7. Ser observado atrapalhou você? ( ) Não ( ) Um pouco ( ) Muito. Como?
+8. Só se a chamada foi gravada: a gravação atrapalhou você? ( ) Não ( ) Um pouco ( ) Muito ( ) Não fui gravado. Como?
+9. Qualquer outro comentário:
 
 ### 9.4 Autorização
 

@@ -6,6 +6,7 @@
 
 - [Guia de instalação e operação](08-guia-instalacao.md)
 - [Guia de contribuição](../.github/CONTRIBUTING.md)
+- [Carta ao próximo bolsista](21-carta-ao-proximo-bolsista.md): como o sistema foi feito e por onde começar
 
 ## Documentos de referência (v0.3)
 

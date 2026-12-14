@@ -44,13 +44,26 @@ function Start-Etapa([string]$Id) {
 }
 
 # Apaga a pasta aberta, sem senha, de um backup que não chegou ao pacote testado.
+# Apaga a pasta aberta, sem senha. Tenta algumas vezes, porque um antivírus ou o Explorador de
+# Arquivos podem segurar um arquivo por um instante. Devolve $false se ela continuar no disco: nesse
+# caso o caminho fica guardado, e nenhum backup novo começa nem termina enquanto ela existir.
 function Remove-PastaAberta {
-  if ($script:PastaAberta -and (Test-Path $script:PastaAberta)) {
-    Remove-Item -Recurse -Force $script:PastaAberta -ErrorAction SilentlyContinue
-    if (Test-Path $script:PastaAberta) { Show-Aviso "não consegui apagar a pasta aberta $($script:PastaAberta). Apague-a à mão." }
-    else { Write-Linha "Pasta aberta apagada: $($script:PastaAberta)" 'DarkGray' }
+  if (-not $script:PastaAberta) { return $true }
+  for ($i = 1; $i -le 5 -and (Test-Path -LiteralPath $script:PastaAberta); $i++) {
+    Remove-Item -LiteralPath $script:PastaAberta -Recurse -Force -ErrorAction SilentlyContinue
+    if (Test-Path -LiteralPath $script:PastaAberta) { Wait-Tela 1000 | Out-Null }
   }
+  if (Test-Path -LiteralPath $script:PastaAberta) {
+    Show-Aviso "não consegui apagar a pasta aberta, sem senha: $($script:PastaAberta)" | Out-Null
+    return $false
+  }
+  Write-Linha "Pasta aberta apagada: $($script:PastaAberta)" 'DarkGray' | Out-Null
   $script:PastaAberta = $null
+  return $true
+}
+
+function Get-AvisoPastaPresa {
+  return "A pasta aberta, sem senha, NÃO foi apagada: $($script:PastaAberta)"
 }
 
 function Get-Programa7z {
@@ -224,7 +237,7 @@ function Invoke-Backup {
   $regiao = if ($p[0].Regiao) { $p[0].Regiao } else { 'sa-east-1' }
 
   Start-Etapa 'banco'
-  Remove-PastaAberta
+  if (-not (Remove-PastaAberta)) { Stop-Instalacao (Get-AvisoPastaPresa) }
   # Nome que nunca reaproveita um backup anterior: dois backups no mesmo minuto ganham _2, _3...
   # A pasta é criada sem -Force, e só ela, criada agora, pode ser apagada se o backup parar.
   $base = Join-Path $Destino ("$(Get-Date -Format 'yyyy-MM-dd_HHmm')_$ref")
@@ -245,7 +258,9 @@ function Invoke-Backup {
 
   Start-Etapa 'pacote'
   $pacote = Save-Pacote $pasta
-  Remove-PastaAberta
+  if (-not (Remove-PastaAberta)) {
+    Stop-Instalacao "O pacote ficou pronto ($(Split-Path $pacote -Leaf)), mas falta um passo. $(Get-AvisoPastaPresa)"
+  }
   $bytes = (Get-Item $pacote).Length
   $tamanho = if ($bytes -lt 1MB) { '{0:N0} KB' -f [Math]::Max(1, [Math]::Ceiling($bytes / 1KB)) } else { '{0:N1} MB' -f ($bytes / 1MB) }
   Set-Etapa 'pacote' 'ok'
@@ -278,7 +293,7 @@ while ($true) {
     if ($ex.Data['campuspet']) { $mensagem = $ex.Message }
     else { $mensagem = "Erro inesperado: $($ex.Message) ($($_.InvocationInfo.ScriptName | Split-Path -Leaf):$($_.InvocationInfo.ScriptLineNumber))" }
     if ($script:EtapaAtual) { Set-Etapa $script:EtapaAtual 'erro' }
-    Remove-PastaAberta
+    $apagada = Remove-PastaAberta
     Write-Linha ''
     Write-Linha "PAROU: $mensagem" 'Red'
     $script:Tela.Ocupado = $false
@@ -286,8 +301,10 @@ while ($true) {
     $script:ChavesS3 = $null
     if (-not $script:Tela.Form.Visible) { Exit-SemContas 1 -SoSupabase }
     if ($temChave) { $mensagem += ' Se você não for tentar de novo, apague a chave S3 criada agora (Storage, S3, Access keys, três pontos, Revoke key).' }
+    if (-not $apagada -and $mensagem -notmatch 'NÃO foi apagada') { $mensagem += ' ' + (Get-AvisoPastaPresa) }
     if ($ex.Data['reiniciar']) { $escolha = Show-Erro $mensagem -Reiniciar }
-    else { $escolha = Show-Erro $mensagem -Dica 'A pasta aberta, sem senha, foi apagada. Tentar de novo recomeça o backup numa pasta nova. Se o erro se repetir, clique em Copiar detalhes e envie para quem ajuda você.' }
+    elseif ($apagada) { $escolha = Show-Erro $mensagem -Dica 'A pasta aberta, sem senha, foi apagada. Tentar de novo recomeça o backup numa pasta nova. Se o erro se repetir, clique em Copiar detalhes e envie para quem ajuda você.' }
+    else { $escolha = Show-Erro $mensagem -Dica 'Essa pasta tem uma cópia dos dados sem proteção. Feche o que estiver usando-a (como o Explorador de Arquivos), clique nela, aperte Shift+Delete e confirme. Depois clique em Tentar de novo: o backup só recomeça quando ela não existir mais.' }
     if ($escolha -ne 'tentar') { Exit-SemContas 1 -SoSupabase }
     Reset-Etapas
     Show-Pagina 'progresso'

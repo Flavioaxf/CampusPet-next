@@ -719,9 +719,12 @@ function Show-Erro([string]$Mensagem, [switch]$Reiniciar, [string]$Dica = '') {
   }
   if ($Dica) { $textoDica = $Dica }
   $pg.Controls.Add((New-Rotulo $titulo 26 18 660 32 (New-Fonte 15 'Bold') $cor))
-  $alturaMensagem = [Math]::Min(300, (Get-AlturaTexto $Mensagem (New-Fonte 10.5) 630))
+  # Caminhos longos não têm espaço onde quebrar a linha: um espaço de largura zero depois de cada \
+  # deixa o caminho continuar na linha de baixo. Só na tela; o registro guarda o caminho exato.
+  $mostrada = $Mensagem.Replace('\', '\' + [char]0x200B)
+  $alturaMensagem = [Math]::Min(300, (Get-AlturaTexto $mostrada (New-Fonte 10.5) 630))
   $cartao = New-Cartao 24 64 ($script:LarguraJanela - 48) ($alturaMensagem + 36) $fundo $cor 12
-  $cartao.Controls.Add((New-Rotulo $Mensagem 20 18 630 $alturaMensagem (New-Fonte 10.5) $script:CorTexto))
+  $cartao.Controls.Add((New-Rotulo $mostrada 20 18 630 $alturaMensagem (New-Fonte 10.5) $script:CorTexto))
   $pg.Controls.Add($cartao)
   $pg.Controls.Add((New-Rotulo $textoDica 26 (64 + $cartao.Height + 16) 660 70 (New-Fonte 10) $script:CorAjuda))
   if ($Reiniciar) { $lista = @(@{ Texto = 'Fechar'; Escolha = 'fechar'; Principal = $true }) }

@@ -125,8 +125,9 @@ if ($script:Tela) {
     @{ Rotulo = 'Projeto no Supabase'; Valor = $resultado.Projeto }
   ) @(
     'Abra o sistema e recarregue a página.',
-    'Se aparecer Nova versão disponível, toque em Atualizar. Avise a equipe para fazer o mesmo.'
-  ) '' $resultado.Endereco
+    'Se aparecer Nova versão disponível, toque em Atualizar. Avise a equipe para fazer o mesmo.',
+    'Para proteger as contas, clique em Sair das contas: este computador deixa de ter acesso ao Supabase e à Cloudflare. A próxima atualização pede para entrar de novo.'
+  ) '' $resultado.Endereco { Disconnect-Contas }
   $script:Tela.Form.Close()
 }
 exit 0

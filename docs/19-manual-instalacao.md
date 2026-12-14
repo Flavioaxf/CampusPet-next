@@ -78,7 +78,7 @@ Crie as contas abaixo, com a verificação em duas etapas ligada em todas:
    | **GitHub (optional)** | deixe como está, sem conectar |
    | **Project name** | `campuspet-` seguido da sigla da instituição, por exemplo `campuspet-abrigo` |
    | **Database password** | clique em **Generate a password** e depois em **Copy**. Guarde no gerenciador de senhas: é a **senha do banco** |
-   | **Region** | **South America (São Paulo)** |
+   | **Region** | **South America (São Paulo)**. O campo começa com um continente, como **Americas**, e não mostra as cidades. Clique em **Need a specific region?**, logo abaixo do campo. Abre a lista de todas as regiões: escolha **South America (São Paulo)** |
 
 3. Em **Data access**, deixe as três opções assim:
 
@@ -169,6 +169,8 @@ A tela **Instalação concluída** mostra:
 
 Cada dado tem um botão **Copiar**. Os mesmos dados, e os próximos passos, ficam no arquivo **`DADOS-DA-INSTALACAO.txt`**, dentro de `C:\CampusPet`. O link **Abrir o arquivo** abre esse arquivo. Ele não tem senhas: guarde uma cópia junto com os seus documentos. O backup e o suporte usam esses dados.
 
+**Por último, clique em Sair das contas.** Para instalar, você entrou no Supabase e na Cloudflare, e esse acesso fica guardado no computador. Enquanto ele estiver lá, quem usar este computador, ou um programa malicioso que rode nele, consegue ver e apagar os dados da instituição sem digitar senha nenhuma. O botão apaga esse acesso. O sistema continua funcionando normalmente: o botão não muda nada no site nem no banco. Quando ele mostrar **Contas desconectadas**, clique em **Fechar**. Na próxima atualização, o atualizador pede para você entrar de novo.
+
 ### 4.4 Se a instalação parar
 
 A janela mostra **A instalação parou** e o motivo, em português.
@@ -191,6 +193,8 @@ Para quem for conferir. Antes, cada item era um passo manual no painel do Supaba
 - as seis funções do servidor e as três variáveis delas;
 - o site, com a chave publicável conferida antes de publicar;
 - o convite da primeira pessoa gestora.
+
+No fim, o botão **Sair das contas** apaga do computador o acesso às contas do Supabase e da Cloudflare.
 
 ## Parte 5 — Primeiro acesso
 
@@ -253,7 +257,7 @@ Quando o responsável pelo projeto avisar que há uma versão nova:
 
 O atualizador baixa a versão nova e atualiza o banco, as funções e o site, em seguida, sem pausa. Leva de 5 a 15 minutos. Se o banco mudar, ele mostra a confirmação do projeto, como na instalação.
 
-No fim, abra o sistema e recarregue a página. Se aparecer **Nova versão disponível**, toque em **Atualizar**, e peça à equipe que faça o mesmo.
+No fim, clique em **Sair das contas**, pelo mesmo motivo da instalação (Parte 4.3). Depois abra o sistema e recarregue a página. Se aparecer **Nova versão disponível**, toque em **Atualizar**, e peça à equipe que faça o mesmo.
 
 ## Parte 7 — Backup
 

@@ -379,6 +379,21 @@ function Connect-Supabase {
   return , $projetos
 }
 
+# Apaga deste computador o acesso às contas do Supabase e da Cloudflare, guardado no login.
+# Enquanto ele existe, qualquer programa do computador age como a conta. A próxima instalação ou
+# atualização pede para entrar de novo. Devolve $true se as duas contas foram desconectadas.
+function Disconnect-Contas {
+  Show-Passo 'X' 'Sair das contas neste computador'
+  $ok = $true
+  $r = Invoke-Processo 'npx.cmd' @('supabase', 'logout', '--yes')
+  if ($r.Codigo -ne 0 -and $null -ne (Get-ProjetosSupabase)) { $ok = $false; Show-Aviso 'o Supabase continua conectado.' }
+  $r = Invoke-Processo 'npx.cmd' @($script:Wrangler, 'logout')
+  $w = Get-Saida 'npx.cmd' @($script:Wrangler, 'whoami') -Silencioso
+  if ($w.Texto -notmatch 'not authenticated') { $ok = $false; Show-Aviso 'a Cloudflare continua conectada.' }
+  if ($ok) { Show-Ok 'este computador não tem mais acesso às contas.' }
+  return $ok
+}
+
 # Chaves do projeto, lidas pela conta conectada. A saída não é mostrada.
 function Get-ChavesProjeto([string]$Ref) {
   $r = Get-Saida 'npx.cmd' @('supabase', 'projects', 'api-keys', "--remote=$Ref", '--reveal', '--agent', 'no', '--output-format', 'json') -SoSaidaPadrao -Silencioso
@@ -684,6 +699,9 @@ Próximos passos:
 $backup
 Para atualizar o sistema: faça um backup (manual, parte "Backup") e dê dois cliques em
 Atualizar.cmd, nesta pasta.
+
+Segurança: ao terminar uma instalação ou atualização, clique em "Sair das contas". Assim este
+computador deixa de ter acesso às contas do Supabase e da Cloudflare até a próxima vez.
 "@
   Set-Content -Path $script:ArquivoDados -Value $texto -Encoding UTF8
 }

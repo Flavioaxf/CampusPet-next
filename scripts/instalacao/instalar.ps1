@@ -178,7 +178,8 @@ while ($true) {
 $d = $resultado.Dados
 $passos = @(
   "Abra o e-mail de convite enviado para $($d.gestora_email). Se não estiver na caixa de entrada, confira o spam. Clique no link e escolha a sua senha.",
-  'Entre no sistema e siga a parte Primeiro acesso do manual para configurar a instituição.'
+  'Entre no sistema e siga a parte Primeiro acesso do manual para configurar a instituição.',
+  'Para proteger as contas, clique em Sair das contas: este computador deixa de ter acesso ao Supabase e à Cloudflare. A próxima atualização pede para entrar de novo.'
 )
 if ($resultado.Pendentes.Count -gt 0) { $passos += "Antes do primeiro backup, reinicie o computador: o Windows ainda não reconhece $($resultado.Pendentes -join ', ')." }
 Write-Linha ''
@@ -190,7 +191,7 @@ if ($script:Tela) {
     @{ Rotulo = 'Endereço do sistema'; Valor = $d.endereco; Link = $true },
     @{ Rotulo = 'Projeto no Supabase'; Valor = "$($d.projeto) ($($d.ref))" },
     @{ Rotulo = 'Pessoa gestora'; Valor = $d.gestora_email }
-  ) $passos $script:ArquivoDados $d.endereco
+  ) $passos $script:ArquivoDados $d.endereco { Disconnect-Contas }
   $script:Tela.Form.Close()
 }
 exit 0

@@ -105,8 +105,14 @@ function Save-Banco([string]$Ref, [string]$Pasta) {
     }
     Show-Ok "$($p.Nome) copiados ($([Math]::Round((Get-Item $arquivo).Length / 1KB)) KB)."
   }
-  if ((Get-Content (Join-Path $Pasta 'data.sql') -Raw -Encoding UTF8) -notmatch 'COPY ') {
-    Stop-Instalacao 'A cópia dos dados veio vazia. Clique em Tentar de novo; se repetir, peça ajuda técnica.'
+  # Os dados precisam trazer o sistema, as contas da equipe (auth.users) e os registros dos arquivos
+  # (storage.objects): sem eles, a restauração perde os logins e o vínculo das fotos e comprovantes.
+  # Conferido no dump da CLI 3.5 e no ensaio do piloto (docs/16, 8.1.2 e 8.2.6).
+  $dados = Get-Content (Join-Path $Pasta 'data.sql') -Raw -Encoding UTF8
+  foreach ($tabela in @('"app_private"\.', '"auth"\."users"', '"storage"\."objects"')) {
+    if ($dados -notmatch ('(?m)^COPY ' + $tabela)) {
+      Stop-Instalacao 'A cópia dos dados veio incompleta: faltam os dados do sistema, as contas da equipe ou os registros dos arquivos. Clique em Tentar de novo; se repetir, peça ajuda técnica.'
+    }
   }
   $m = Get-Saida 'npx.cmd' @('supabase', 'migration', 'list', "--remote=$Ref", '--agent', 'no') -SoSaidaPadrao -Silencioso
   if ($m.Codigo -ne 0 -or $m.Texto -notmatch '\d{14}') { Stop-Instalacao 'Não foi possível ler a lista de migrações do banco. Clique em Tentar de novo.' }

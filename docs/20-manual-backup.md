@@ -31,7 +31,7 @@ A janela mostra as cinco etapas:
 
 **2. Entrar no Supabase.** A janela pede um **token de acesso**, como na instalação: siga o manual 19, Parte 4.2, etapa 3. Use o projeto do sistema, **Full access** e **24 hours**.
 
-**3. Cópia do banco.** Copia os papéis, a estrutura e os dados do banco, e a lista de migrações. Leva de 1 a 5 minutos. Não pede a senha do banco: o token basta.
+**3. Cópia do banco.** Copia os papéis, a estrutura e os dados do banco, e a lista de migrações. Os dados incluem as contas da equipe e os registros das fotos e dos comprovantes: o backup confere isso e para se faltar algum. Leva de 1 a 5 minutos. Não pede a senha do banco: o token basta.
 
 **4. Cópia das fotos e comprovantes.** A janela mostra **Chave para copiar as fotos**. O Supabase não deixa o backup criar essa chave sozinho, então você cria:
 

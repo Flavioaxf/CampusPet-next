@@ -320,10 +320,25 @@ function Start-Tela([string]$Subtitulo, [object[]]$Etapas) {
   return $t
 }
 
+# Traz a janela de volta se ela foi minimizada ou ficou atrás de outra, como a do Docker Desktop,
+# que abre por cima. O TopMost por um instante põe a janela na frente sem depender do foco, que o
+# Windows só entrega ao programa que está em primeiro plano.
+function Show-NaFrente {
+  $form = $script:Tela.Form
+  if (-not $form.Visible) { return }
+  if ($form.WindowState -eq 'Minimized') { $form.WindowState = 'Normal' }
+  $form.TopMost = $true
+  [System.Windows.Forms.Application]::DoEvents()
+  $form.TopMost = $false
+  $form.Activate()
+}
+
 # Mostra uma página. A escolha anterior é apagada antes, para um clique rápido na página nova não se perder.
+# As páginas que pedem algo à pessoa vêm para a frente, para ela não esperar uma janela escondida.
 function Show-Pagina([string]$Nome) {
   $script:Tela.Escolha = $null
   foreach ($k in $script:Tela.Paginas.Keys) { $script:Tela.Paginas[$k].Visible = ($k -eq $Nome) }
+  if ($Nome -ne 'progresso') { Show-NaFrente }
   [System.Windows.Forms.Application]::DoEvents()
 }
 

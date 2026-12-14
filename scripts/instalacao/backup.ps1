@@ -75,7 +75,11 @@ function Start-Docker {
   $limite = (Get-Date).AddMinutes(3)
   while ((Get-Date) -lt $limite) {
     Wait-Tela 3000
-    if ((Invoke-Processo 'docker' @('info') -Silencioso).Codigo -eq 0) { Show-Ok 'Docker Desktop aberto.'; return }
+    if ((Invoke-Processo 'docker' @('info') -Silencioso).Codigo -eq 0) {
+      # A janela do Docker Desktop abre por cima; a do backup volta para a frente.
+      if ($script:Tela) { Show-NaFrente }
+      Show-Ok 'Docker Desktop aberto.'; return
+    }
   }
   if ($script:Instalados -contains 'docker') {
     Stop-Instalacao 'O Docker Desktop acabou de ser instalado e precisa que o computador reinicie. Depois, abra o Docker Desktop uma vez, aceite os termos e dê dois cliques no Backup.cmd de novo.' -Reiniciar

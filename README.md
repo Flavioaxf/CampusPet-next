@@ -74,7 +74,7 @@ Esta seção é o único resumo de andamento do projeto e é atualizada a cada e
 O [índice da documentação](docs/README.md) reúne visão e escopo, requisitos, regras de negócio, modelagem, arquitetura e segurança, interface, plano de implementação, relatórios das etapas e o histórico das revisões.
 
 - **Instalação e operação:** [guia de instalação](docs/08-guia-instalacao.md), para quem mantém o código. Requer Git, Node.js, Supabase CLI e Docker para o ambiente local.
-- **Instalação para quem não é técnico:** [manual de instalação e atualização](docs/19-manual-instalacao.md) e [manual de backup e restauração](docs/20-manual-backup.md), com o caminho testado no piloto.
+- **Instalação para quem não é técnico:** `Instalar.cmd`, `Atualizar.cmd` e `Backup.cmd`, na pasta do sistema, com o [manual de instalação e atualização](docs/19-manual-instalacao.md) e o [manual de backup e restauração](docs/20-manual-backup.md). O `Backup.cmd` foi testado só com dublês; o caminho testado de ponta a ponta no piloto é o do anexo do manual 20.
 - **Contribuição:** [guia de contribuição](.github/CONTRIBUTING.md), com o fluxo de tarefas, branches, commits e revisões.
 
 ## Uso e licença

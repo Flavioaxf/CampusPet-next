@@ -79,7 +79,7 @@ $nome = Get-NomeSistema
 if (-not $SemJanela) {
   [void](Start-Tela 'Atualização' $etapas)
   $escolha = Show-Inicio "Atualizar o $nome" 'O atualizador baixa a versão nova e atualiza o banco, as funções e o site. Leva de 5 a 15 minutos. Avise a equipe: durante a atualização, algumas telas podem recusar envios.' @(
-    'um backup feito agora, pelo manual de backup;',
+    'um backup feito agora, com o Backup.cmd desta pasta;',
     'as contas no Supabase e na Cloudflare usadas na instalação.'
   ) 'O navegador vai abrir para você entrar nas contas. Esta janela mostra o que fazer em cada momento.' 'Atualizar' 'Fiz o backup antes desta atualização'
   if ($escolha -ne 'comecar') { exit 0 }

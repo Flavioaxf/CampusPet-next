@@ -1,6 +1,6 @@
 # 20 — Manual de backup e restauração (para quem não é técnico)
 
-**Versão:** 0.1, 14/12/2026 (B-41), separado do [manual 19](19-manual-instalacao.md), que cuida da instalação e da atualização.
+**Versão:** 0.2, 14/12/2026 (B-41), com o `Backup.cmd`; separado do [manual 19](19-manual-instalacao.md), que cuida da instalação e da atualização.
 **Para quem:** a pessoa da instituição que cuida da própria instância do CampusPet, sem formação técnica.
 **Base:** o backup e o ensaio de restauração do piloto de 11 e 12/12/2026 (docs/16, Parte 15), feitos só com dados fictícios. O guia técnico é o [08](08-guia-instalacao.md), e o roteiro completo do piloto é o [18](18-roteiro-piloto.md).
 
@@ -8,16 +8,87 @@
 
 ## Antes de começar
 
-- **Quando fazer:** antes de cada atualização (manual 19, Parte 6) e com regularidade, por exemplo uma vez por semana. No piloto, o backup e o teste de restauração levaram, juntos, cerca de 1 hora.
+- **Quando fazer:** antes de cada atualização (manual 19, Parte 6) e com regularidade, por exemplo uma vez por semana. Leva de 10 a 30 minutos.
 - **O que precisa estar instalado:** Docker Desktop, rclone e 7-Zip. O instalador do sistema já instala os três (manual 19, Parte 4).
-- **Onde estão os dados que os comandos pedem:** no arquivo `DADOS-DA-INSTALACAO.txt`, na pasta do sistema, criado pelo instalador.
-- **Comandos:** copie a linha inteira, cole no PowerShell (botão direito do mouse dentro da janela) e tecle **Enter**. Um comando por vez, esperando o anterior terminar.
+- **O que o backup guarda:** o banco (contas, animais, financeiro, histórico) e os arquivos (fotos e comprovantes). Ele contém **todos os dados da instituição e segredos internos do sistema**. Trate o pacote como um documento sigiloso.
+- **Onde ele fica:** em `C:\BackupCampusPet`, numa pasta com a data e a hora, por exemplo `C:\BackupCampusPet\2026-12-20_1430_<ref>.7z`. Se o sistema tiver **qualquer dado pessoal real**, depois do backup mova o pacote para uma unidade criptografada (por exemplo, BitLocker).
 
 ## Parte 1 — Fazer o backup
 
-O backup guarda o banco (contas, animais, financeiro, histórico) e os arquivos (fotos e comprovantes). Ele contém **todos os dados da instituição e segredos internos do sistema**. Trate o pacote como um documento sigiloso.
+### 1.1 Antes
 
-O backup ainda é feito por comandos. Eles usam dois valores:
+1. Avise a equipe e peça que ninguém use o sistema durante o backup.
+2. No sistema, em **Configurações**, desligue o **Portal público** e clique em **Salvar configurações gerais**. Anote quais seções estavam ligadas.
+
+### 1.2 Rodar o Backup.cmd
+
+1. Em `C:\CampusPet`, dê dois cliques em **Backup.cmd**. Abre a janela do backup.
+2. A primeira tela lista o que ter em mãos. Marque **Avisei a equipe e desliguei o Portal público** e clique em **Fazer o backup**.
+
+A janela mostra as cinco etapas:
+
+**1. Programas do backup.** Confere o Docker Desktop, o rclone e o 7-Zip. Se o Docker Desktop estiver fechado, ele abre sozinho e a janela espera até 3 minutos. Se o Docker pedir para aceitar termos, aceite.
+
+**2. Entrar no Supabase.** A janela pede um **token de acesso**, como na instalação: siga o manual 19, Parte 4.2, etapa 3. Use o projeto do sistema, **Full access** e **24 hours**.
+
+**3. Cópia do banco.** Copia os papéis, a estrutura e os dados do banco, e a lista de migrações. Leva de 1 a 5 minutos. Não pede a senha do banco: o token basta.
+
+**4. Cópia das fotos e comprovantes.** A janela mostra **Chave para copiar as fotos**. O Supabase não deixa o backup criar essa chave sozinho, então você cria:
+
+1. Clique em **Abrir a página S3**. Abre a página **S3 Configuration** do projeto. Se o link não abrir: no painel do projeto, clique em **Storage**, no menu de ícones, e depois em **S3**, em **Configuration**.
+2. Confira se **S3 protocol connection** está ligado (verde). Se não estiver, ligue e clique em **Save**.
+3. Em **Access keys**, clique em **New access key**. Abre a janela **Create new access key**: em **Name**, escreva `backup` e a data de hoje, como `backup 2026-12-20`, e clique em **Create**.
+4. Copie o **Access key ID** e o **Secret access key** para os campos da janela do backup, cada um no seu, e clique em **Continuar**.
+
+O backup copia as fotos, os comprovantes e o logotipo e confere, grupo por grupo, se o número de arquivos e o tamanho são iguais aos do Supabase.
+
+**5. Pacote com senha.** A janela mostra **Senha do pacote**. Escolha uma senha de no mínimo 12 caracteres, só para os backups, e digite-a nos dois campos. **Guarde-a no gerenciador de senhas antes de continuar**: sem ela, o pacote não abre, e ninguém consegue recuperá-la. Clique em **Fechar o pacote**. O backup cria o pacote, testa se ele abre com a senha e só então apaga a pasta aberta.
+
+### 1.3 Fim
+
+A tela **Backup concluído** mostra o caminho do pacote e o tamanho. O botão **Abrir a pasta** abre a pasta dos backups. Faça os **Próximos passos**:
+
+1. Guarde a senha do pacote no gerenciador de senhas, se ainda não guardou.
+2. Copie o pacote para um disco externo guardado com cuidado. Não o envie por e-mail nem o coloque no OneDrive.
+3. **Apague a chave S3**: na mesma página **S3 Configuration**, em **Access keys**, apague a chave criada agora. Ela dá acesso a todas as fotos e comprovantes.
+4. Religue o **Portal público** e as seções que estavam ligadas, e avise a equipe.
+5. Apague o token de acesso do Supabase, como no fim da instalação (manual 19, Parte 4.3).
+
+O backup também sai da conta do Supabase neste computador, sozinho.
+
+Dentro do pacote ficam os arquivos do banco (`roles.sql`, `schema.sql`, `data.sql`), a lista de migrações (`migracoes.txt`), as fotos e comprovantes (pasta `storage`) e um `LEIA-ME.txt` com a data, o projeto e a versão do sistema, que a restauração precisa.
+
+### 1.4 Se o backup parar
+
+A janela mostra o motivo e os botões **Copiar detalhes**, **Fechar** e **Tentar de novo**. A pasta aberta, sem senha, é apagada sozinha. **Tentar de novo** recomeça o backup numa pasta nova. Se você fechar e já tiver criado a chave S3, apague-a (1.3, passo 3).
+
+## Parte 2 — Restaurar um backup
+
+A restauração foi ensaiada uma vez, no piloto, num ambiente separado; do início do backup ao fim da conferência da restauração, foram cerca de 1 hora (docs/16, P15.4). Ela exige comandos de banco de dados e ajustes de configuração que dependem de conhecimento técnico. **Faça com alguém técnico ao lado**, seguindo o guia técnico (08 §7.1) e o roteiro (18, fase 8).
+
+O que você precisa ter em mãos:
+
+- o pacote do backup e a senha dele;
+- o arquivo `migracoes.txt` e o `LEIA-ME.txt`, dentro do pacote;
+- o arquivo `DADOS-DA-INSTALACAO.txt`;
+- a versão do código da data do backup, escrita no `LEIA-ME.txt`;
+- o Docker Desktop aberto.
+
+O que a pessoa técnica vai fazer, em resumo:
+
+1. Abrir o pacote numa pasta protegida.
+2. Preparar um banco vazio, separado do sistema em uso, para não apagar nada por engano.
+3. Importar os três arquivos do banco, com dois ajustes manuais descobertos no piloto (permissões e modo de carga).
+4. Recompor a lista de migrações igual à de `migracoes.txt`.
+5. Enviar as fotos e comprovantes de volta, com as opções `--ignore-times --no-update-modtime` do rclone, sem as quais os arquivos não são enviados.
+6. Conferir: contagens, fotos abrindo, comprovantes baixando para quem tem permissão e recusados para quem não tem.
+7. Ao terminar, apagar o banco de teste e a pasta aberta.
+
+**Nunca** use o comando `db reset` com `--remote`: ele apaga o banco do sistema em uso.
+
+## Anexo — Backup por comandos (para a pessoa técnica)
+
+É o caminho do piloto, que o `Backup.cmd` automatiza. Use-o só se o `Backup.cmd` não funcionar, com alguém técnico. Os comandos usam dois valores:
 
 - **`<ref>`**: a ref do projeto, o código de 20 letras. Está no arquivo `DADOS-DA-INSTALACAO.txt`, na linha **Projeto no Supabase**;
 - **`<pasta>`**: o caminho completo da pasta do backup, como `C:\BackupCampusPet\2026-12-20`.
@@ -32,13 +103,13 @@ cd C:\CampusPet
 
 **Onde guardar:** numa pasta **fora do OneDrive e fora de `C:\CampusPet`**, por exemplo `C:\BackupCampusPet\<data>`. Se o sistema tiver **qualquer dado pessoal real**, grave direto numa unidade criptografada (por exemplo, BitLocker), e não numa pasta comum.
 
-### 1.1 Pausa no uso
+### A.1 Pausa no uso
 
 1. Avise a equipe e peça que ninguém use o sistema durante o backup.
 2. Em **Configurações**, desligue o **Portal público**. Anote quais seções estavam ligadas.
 3. Abra o Docker Desktop. **Sem ele, o backup do banco falha.**
 
-### 1.2 Banco
+### A.2 Banco
 
 Crie a pasta:
 
@@ -66,7 +137,7 @@ Se o terminal pedir uma senha, cole a **senha do banco** (manual 19, Parte 2). N
 npx supabase migration list --remote=<ref> > <pasta>\migracoes.txt
 ```
 
-### 1.3 Arquivos (fotos e comprovantes)
+### A.3 Arquivos (fotos e comprovantes)
 
 1. No painel do Supabase:
 
@@ -128,12 +199,12 @@ npx supabase migration list --remote=<ref> > <pasta>\migracoes.txt
 
    Repita trocando `animal-photos` por `financial-attachments` e por `institution-brand`. Anote o resultado.
 
-### 1.4 Fim da pausa
+### A.4 Fim da pausa
 
 1. Religue as seções do portal que estavam ligadas e avise a equipe.
-2. Apague as chaves S3: no terminal, feche o PowerShell; no painel, apague a access key criada no 1.3.
+2. Apague as chaves S3: no terminal, feche o PowerShell; no painel, apague a access key criada no A.3.
 
-### 1.5 Fechar o pacote com senha
+### A.5 Fechar o pacote com senha
 
 Com o 7-Zip, crie o pacote com criptografia e nomes ocultos. O `-p` sem valor faz o 7-Zip **pedir** a senha (digite duas vezes):
 
@@ -157,30 +228,6 @@ Guarde a senha do pacote no gerenciador de senhas e o pacote num lugar seguro, d
 
 **Se o backup for interrompido** antes do pacote testado, apague a pasta aberta no mesmo dia e faça um backup novo depois.
 
-## Parte 2 — Restaurar um backup
-
-A restauração foi ensaiada uma vez, no piloto, num ambiente separado; do início do backup ao fim da conferência da restauração, foram cerca de 1 hora (docs/16, P15.4). Ela exige comandos de banco de dados e ajustes de configuração que dependem de conhecimento técnico. **Faça com alguém técnico ao lado**, seguindo o guia técnico (08 §7.1) e o roteiro (18, fase 8).
-
-O que você precisa ter em mãos:
-
-- o pacote do backup e a senha dele;
-- o arquivo `migracoes.txt` do backup;
-- o arquivo `DADOS-DA-INSTALACAO.txt`;
-- a versão do código da data do backup (o responsável pelo projeto informa qual);
-- o Docker Desktop aberto.
-
-O que a pessoa técnica vai fazer, em resumo:
-
-1. Abrir o pacote numa pasta protegida.
-2. Preparar um banco vazio, separado do sistema em uso, para não apagar nada por engano.
-3. Importar os três arquivos do banco, com dois ajustes manuais descobertos no piloto (permissões e modo de carga).
-4. Recompor a lista de migrações igual à de `migracoes.txt`.
-5. Enviar as fotos e comprovantes de volta, com as opções `--ignore-times --no-update-modtime` do rclone, sem as quais os arquivos não são enviados.
-6. Conferir: contagens, fotos abrindo, comprovantes baixando para quem tem permissão e recusados para quem não tem.
-7. Ao terminar, apagar o banco de teste e a pasta aberta.
-
-**Nunca** use o comando `db reset` com `--remote`: ele apaga o banco do sistema em uso.
-
 ## Problemas comuns
 
 | O que aparece | Causa provável | O que fazer |
@@ -196,4 +243,4 @@ As imagens ficam em `docs/assets/manual-instalacao/`. Foram feitas no projeto do
 
 | Imagens | Parte | Assunto |
 |---|---|---|
-| 50 a 53 | 1.3 | Chave S3 do backup |
+| 50 a 53 | Anexo, A.3 | Chave S3 do backup |

@@ -228,7 +228,7 @@ function Start-Tela([string]$Subtitulo, [object[]]$Etapas) {
     Form = $form; Paginas = @{}; Etapas = @{}; Ordem = @(); Cancelado = $false; Ocupado = $false
     Escolha = $null; Log = (New-Object System.Text.StringBuilder); Subtitulo = $Subtitulo
   }
-  foreach ($p in 'inicio', 'dados', 'progresso', 'confirmar', 'token', 'erro', 'fim') {
+  foreach ($p in 'inicio', 'dados', 'progresso', 'confirmar', 'token', 'chaves', 'senha', 'erro', 'fim') {
     $painel = New-Object System.Windows.Forms.Panel
     $painel.SetBounds(0, 96, $script:LarguraJanela, $areaAltura)
     $painel.BackColor = $script:CorFundo
@@ -573,7 +573,7 @@ function Show-Token([string]$Erro = '') {
   $caminho = 'Se o link não abrir: entre em supabase.com, clique na sua foto, no canto superior direito, depois em Account e, no menu da esquerda, em Access Tokens.'
   $fonteCaminho = New-Fonte 9
   $larguraCaminho = $script:LarguraJanela - 48 - 62
-  $alturaCaminho = Get-AlturaTexto $caminho $fonteCaminho $larguraCaminho
+  $alturaCaminho = Get-AlturaTexto $caminho $fonteCaminho ($larguraCaminho - 12)
   $cartao.Controls.Add((New-Rotulo $caminho 46 ($y + 28) $larguraCaminho $alturaCaminho $fonteCaminho $script:CorAjuda))
   $cartao.Height = $y + 28 + $alturaCaminho + 12
   $pg.Controls.Add($cartao)
@@ -603,22 +603,112 @@ function Show-Token([string]$Erro = '') {
   }
 }
 
+# Chaves S3 do backup, criadas pela pessoa no painel. Devolve @{ Id; Segredo } ou $null se cancelar.
+function Show-ChavesS3([string]$Ref, [string]$Erro = '') {
+  $pg = Clear-Pagina 'chaves'
+  $pg.Controls.Add((New-Rotulo 'Chave para copiar as fotos' 26 18 660 32 (New-Fonte 15 'Bold') $script:CorTexto))
+  $pg.Controls.Add((New-Rotulo 'Para copiar as fotos e os comprovantes, o backup precisa de uma chave S3 do projeto. O Supabase não deixa criá-la por comando. Faça assim:' 26 54 660 40 (New-Fonte 10) $script:CorAjuda))
+  $cartao = New-Cartao 24 100 ($script:LarguraJanela - 48) 10 $script:CorCartao $script:CorBorda 12
+  $y = Add-Itens $cartao @(
+    'Clique em Abrir a página S3, logo abaixo. Confira se S3 protocol connection está ligado (verde). Se não estiver, ligue e clique em Save.',
+    'Em Access keys, clique em New access key. Em Name, escreva backup e a data de hoje e clique em Create.',
+    'Copie o Access key ID e o Secret access key para os campos abaixo e clique em Continuar.'
+  ) 16 ($script:LarguraJanela - 48) -Numerada
+  $abrir = New-Link 'Abrir a página S3' 46 ($y + 2) 300 22 { param($s, $e) Start-Process $s.Tag }
+  $abrir.Tag = "https://supabase.com/dashboard/project/$Ref/storage/s3"
+  $cartao.Controls.Add($abrir)
+  $caminho = 'Se o link não abrir: no painel do projeto, clique em Storage, no menu de ícones, e depois em S3, em Configuration.'
+  $fonteCaminho = New-Fonte 9
+  $larguraCaminho = $script:LarguraJanela - 48 - 62
+  $alturaCaminho = Get-AlturaTexto $caminho $fonteCaminho ($larguraCaminho - 12)
+  $cartao.Controls.Add((New-Rotulo $caminho 46 ($y + 28) $larguraCaminho $alturaCaminho $fonteCaminho $script:CorAjuda))
+  $cartao.Height = $y + 28 + $alturaCaminho + 12
+  $pg.Controls.Add($cartao)
+  $yCampo = 100 + $cartao.Height + 16
+  $metade = [int](($script:LarguraJanela - 48 - 16) / 2)
+  $id = Add-Campo $pg 24 $yCampo $metade 'Access key ID' 'São segredos: ficam só na memória enquanto o backup trabalha.' '' -Senha
+  $segredo = Add-Campo $pg (24 + $metade + 16) $yCampo $metade 'Secret access key' 'No fim, a janela lembra você de apagar a chave.' '' -Senha
+  if ($Erro) { $id.Aviso.Text = "⚠  $Erro"; foreach ($c in $id, $segredo) { $c.Moldura.Tag.Borda = $script:CorErro; $c.Moldura.Invalidate() } }
+  $botoes = Add-Botoes $pg @(@{ Texto = 'Cancelar'; Escolha = 'cancelar' }, @{ Texto = 'Continuar'; Escolha = 'continuar'; Principal = $true })
+  $script:Tela.Form.AcceptButton = $botoes['continuar']
+  Show-Pagina 'chaves'
+  [void]$id.Caixa.Focus()
+  try {
+    while ($true) {
+      $escolha = Wait-Escolha
+      if ($escolha -ne 'continuar') { return $null }
+      $v1 = ($id.Caixa.Text -replace '\s', ''); $v2 = ($segredo.Caixa.Text -replace '\s', '')
+      if ((Test-ChaveS3 $v1) -and (Test-ChaveS3 $v2) -and $v1 -cne $v2) {
+        try { if ([System.Windows.Forms.Clipboard]::GetText().Trim() -in @($v1, $v2)) { [System.Windows.Forms.Clipboard]::Clear() } } catch { }
+        $id.Caixa.Text = ''; $segredo.Caixa.Text = ''
+        return @{ Id = $v1; Segredo = $v2 }
+      }
+      $id.Aviso.Text = '⚠  Cole cada chave no seu campo.'
+      foreach ($c in $id, $segredo) { $c.Moldura.Tag.Borda = $script:CorErro; $c.Moldura.Invalidate() }
+    }
+  } finally {
+    $script:Tela.Form.AcceptButton = $null
+    if ($script:Tela.Form.Visible) { Show-Pagina 'progresso' }
+  }
+}
+
+# Senha do pacote, digitada duas vezes. Devolve a senha ou $null se cancelar.
+function Show-SenhaPacote {
+  $pg = Clear-Pagina 'senha'
+  $pg.Controls.Add((New-Rotulo 'Senha do pacote' 26 18 660 32 (New-Fonte 15 'Bold') $script:CorTexto))
+  $pg.Controls.Add((New-Rotulo 'O banco e as fotos já foram copiados. Agora eles vão para um pacote trancado com senha. Escolha a senha:' 26 54 660 40 (New-Fonte 10) $script:CorAjuda))
+  $cartao = New-Cartao 24 100 ($script:LarguraJanela - 48) 10 $script:CorAviso $script:CorAvisoBorda 12
+  $y = Add-Itens $cartao @(
+    'Use no mínimo 12 caracteres. Uma frase com quatro palavras é fácil de lembrar e difícil de adivinhar.',
+    'Guarde a senha no gerenciador de senhas antes de continuar. Sem ela, o pacote não abre, e ninguém consegue recuperá-la.',
+    'Use uma senha só para os backups, diferente das senhas das contas.'
+  ) 16 ($script:LarguraJanela - 48)
+  $cartao.Height = $y + 4
+  $pg.Controls.Add($cartao)
+  $yCampo = 100 + $cartao.Height + 16
+  $metade = [int](($script:LarguraJanela - 48 - 16) / 2)
+  $s1 = Add-Campo $pg 24 $yCampo $metade 'Senha do pacote' 'Não use aspas (").' '' -Senha
+  $s2 = Add-Campo $pg (24 + $metade + 16) $yCampo $metade 'Repita a senha' 'Para conferir que não houve erro de digitação.' '' -Senha
+  $botoes = Add-Botoes $pg @(@{ Texto = 'Cancelar'; Escolha = 'cancelar' }, @{ Texto = 'Fechar o pacote'; Escolha = 'continuar'; Principal = $true; Largura = 170 })
+  $script:Tela.Form.AcceptButton = $botoes['continuar']
+  Show-Pagina 'senha'
+  [void]$s1.Caixa.Focus()
+  try {
+    while ($true) {
+      $escolha = Wait-Escolha
+      if ($escolha -ne 'continuar') { return $null }
+      $a = $s1.Caixa.Text; $b = $s2.Caixa.Text
+      $erro = ''
+      if (-not (Test-SenhaPacote $a)) { $erro = 'A senha precisa de no mínimo 12 caracteres, sem aspas e sem espaços no começo ou no fim.' }
+      elseif ($a -cne $b) { $erro = 'As duas senhas não são iguais. Digite de novo.' }
+      if (-not $erro) { $s1.Caixa.Text = ''; $s2.Caixa.Text = ''; return $a }
+      $s1.Aviso.Text = "⚠  $erro"; $s2.Caixa.Text = ''
+      foreach ($c in $s1, $s2) { $c.Moldura.Tag.Borda = $script:CorErro; $c.Moldura.Invalidate() }
+    }
+  } finally {
+    $script:Tela.Form.AcceptButton = $null
+    if ($script:Tela.Form.Visible) { Show-Pagina 'progresso' }
+  }
+}
+
 # Erro ou pedido para reiniciar. Devolve 'tentar' ou 'fechar'.
-function Show-Erro([string]$Mensagem, [switch]$Reiniciar) {
+function Show-Erro([string]$Mensagem, [switch]$Reiniciar, [string]$Dica = '') {
   $pg = Clear-Pagina 'erro'
   if ($Reiniciar) {
     $titulo = 'Reinicie o computador'; $cor = $script:CorMarca; $fundo = $script:CorMarcaClara
-    $dica = 'Depois de reiniciar, dê dois cliques no instalador de novo.'
+    $textoDica = 'Depois de reiniciar, dê dois cliques no instalador de novo.'
   } else {
-    $titulo = "A $($script:Tela.Subtitulo.ToLowerInvariant()) parou"; $cor = $script:CorErro; $fundo = $script:CorErroClaro
-    $dica = 'O que já foi feito fica salvo. Ao tentar de novo, cada etapa é conferida e o trabalho continua de onde parou. Se o erro se repetir, clique em Copiar detalhes e envie para quem ajuda você.'
+    $artigo = if ($script:Tela.Subtitulo -eq 'Backup') { 'O' } else { 'A' }
+    $titulo = "$artigo $($script:Tela.Subtitulo.ToLowerInvariant()) parou"; $cor = $script:CorErro; $fundo = $script:CorErroClaro
+    $textoDica = 'O que já foi feito fica salvo. Ao tentar de novo, cada etapa é conferida e o trabalho continua de onde parou. Se o erro se repetir, clique em Copiar detalhes e envie para quem ajuda você.'
   }
+  if ($Dica) { $textoDica = $Dica }
   $pg.Controls.Add((New-Rotulo $titulo 26 18 660 32 (New-Fonte 15 'Bold') $cor))
   $alturaMensagem = [Math]::Min(300, (Get-AlturaTexto $Mensagem (New-Fonte 10.5) 630))
   $cartao = New-Cartao 24 64 ($script:LarguraJanela - 48) ($alturaMensagem + 36) $fundo $cor 12
   $cartao.Controls.Add((New-Rotulo $Mensagem 20 18 630 $alturaMensagem (New-Fonte 10.5) $script:CorTexto))
   $pg.Controls.Add($cartao)
-  $pg.Controls.Add((New-Rotulo $dica 26 (64 + $cartao.Height + 16) 660 70 (New-Fonte 10) $script:CorAjuda))
+  $pg.Controls.Add((New-Rotulo $textoDica 26 (64 + $cartao.Height + 16) 660 70 (New-Fonte 10) $script:CorAjuda))
   if ($Reiniciar) { $lista = @(@{ Texto = 'Fechar'; Escolha = 'fechar'; Principal = $true }) }
   else {
     $lista = @(@{ Texto = 'Copiar detalhes'; Escolha = 'copiar'; Largura = 160 }, @{ Texto = 'Fechar'; Escolha = 'fechar' }, @{ Texto = 'Tentar de novo'; Escolha = 'tentar'; Principal = $true; Largura = 160 })
@@ -635,7 +725,7 @@ function Show-Erro([string]$Mensagem, [switch]$Reiniciar) {
 }
 
 # Fim: dados para guardar (com botão de copiar) e próximos passos.
-function Show-Fim([string]$Titulo, [object[]]$Dados, [string[]]$Passos, [string]$Arquivo, [string]$Endereco) {
+function Show-Fim([string]$Titulo, [object[]]$Dados, [string[]]$Passos, [string]$Arquivo, [string]$Endereco, [string]$TextoBotao = 'Abrir o sistema') {
   $pg = Clear-Pagina 'fim'
   $pg.Controls.Add((New-Rotulo "✓  $Titulo" 26 14 660 32 (New-Fonte 15 'Bold') $script:CorOk))
   $cartao = New-Cartao 24 56 ($script:LarguraJanela - 48) 10 $script:CorCartao $script:CorBorda 12
@@ -669,7 +759,7 @@ function Show-Fim([string]$Titulo, [object[]]$Dados, [string[]]$Passos, [string]
   $passosCartao.Height = $yp + 6
   $pg.Controls.Add($passosCartao)
   $lista = @(@{ Texto = 'Fechar'; Escolha = 'fechar' })
-  if ($Endereco) { $lista += @{ Texto = 'Abrir o sistema'; Escolha = 'abrir'; Principal = $true; Largura = 170 } }
+  if ($Endereco) { $lista += @{ Texto = $TextoBotao; Escolha = 'abrir'; Principal = $true; Largura = 170 } }
   [void](Add-Botoes $pg $lista)
   Show-Pagina 'fim'
   while ($true) {

@@ -242,6 +242,9 @@ function Format-SenhaApp([string]$Valor) { return ($Valor -replace '\s', '').ToL
 function Test-SenhaApp([string]$Valor) { return ((Format-SenhaApp $Valor) -cmatch '^[a-z]{16}\z') }
 # Nomes vão para o e-mail, para a linha de comando e para o arquivo de configuração: sem aspas,
 # barras, símbolos de comando e caracteres de controle (como a quebra de linha).
+# Chaves S3 do Supabase: letras e números. A senha do pacote vai como argumento do 7-Zip, sem aspas.
+function Test-ChaveS3([string]$Valor) { return ($Valor -cmatch '^[A-Za-z0-9]{16,128}\z') }
+function Test-SenhaPacote([string]$Valor) { return ($Valor.Length -ge 12 -and $Valor.Length -le 200 -and $Valor -ceq $Valor.Trim() -and $Valor -notmatch '["\x00-\x1f\x7f]') }
 function Test-Nome([string]$Valor) { return ($Valor.Trim().Length -ge 2 -and $Valor.Length -le 120 -and $Valor -notmatch '["\\%^&|<>!`$\x00-\x1f\x7f]') }
 
 # Texto entre aspas no formato TOML, com escape de barra, aspas e caracteres de controle.
@@ -367,7 +370,7 @@ function Get-ProjetosSupabase {
   $lista = Get-ListaJson $r.Texto @('projects')
   if ($null -eq $lista) { return $null }
   return , @($lista | ForEach-Object {
-      [pscustomobject]@{ Ref = [string]$_.ref; Nome = [string]$_.name; Status = [string]$_.status }
+      [pscustomobject]@{ Ref = [string]$_.ref; Nome = [string]$_.name; Status = [string]$_.status; Regiao = $(if ($_.PSObject.Properties['region']) { [string]$_.region } else { '' }) }
     })
 }
 
@@ -410,31 +413,34 @@ function Connect-Supabase {
 # Enquanto ele existe, qualquer programa do computador age como a conta. Na janela, isso é feito
 # sozinho ao terminar e ao fechar depois de um erro; a próxima vez pede para entrar de novo.
 # Devolve $true se as duas contas foram desconectadas.
-function Disconnect-Contas {
+function Disconnect-Contas([switch]$SoSupabase) {
   Show-Passo 'X' 'Sair das contas neste computador'
   $script:TokenAcesso = $null
   $ok = $true
   $r = Invoke-Processo 'npx.cmd' @('supabase', 'logout', '--yes')
   if ($r.Codigo -ne 0 -and $null -ne (Get-ProjetosSupabase)) { $ok = $false; Show-Aviso 'o Supabase continua conectado.' }
-  $r = Invoke-Processo 'npx.cmd' @($script:Wrangler, 'logout')
-  $w = Get-Saida 'npx.cmd' @($script:Wrangler, 'whoami') -Silencioso
-  if ($w.Texto -notmatch 'not authenticated') { $ok = $false; Show-Aviso 'a Cloudflare continua conectada.' }
+  if (-not $SoSupabase) {
+    $r = Invoke-Processo 'npx.cmd' @($script:Wrangler, 'logout')
+    $w = Get-Saida 'npx.cmd' @($script:Wrangler, 'whoami') -Silencioso
+    if ($w.Texto -notmatch 'not authenticated') { $ok = $false; Show-Aviso 'a Cloudflare continua conectada.' }
+  }
   if ($ok) { Show-Ok 'este computador não tem mais acesso às contas.' }
   return $ok
 }
 
 # Texto para a tela final, conforme a saída das contas deu certo ou não.
-function Get-PassoContas([bool]$Saiu) {
-  if ($Saiu) { $texto = 'Por segurança, este computador saiu das contas do Supabase e da Cloudflare.' }
-  else { $texto = 'Não foi possível sair das contas do Supabase e da Cloudflare neste computador: veja no manual, Parte 4.3, como sair.' }
+function Get-PassoContas([bool]$Saiu, [switch]$SoSupabase) {
+  $contas = if ($SoSupabase) { 'da conta do Supabase' } else { 'das contas do Supabase e da Cloudflare' }
+  if ($Saiu) { $texto = "Por segurança, este computador saiu $contas." }
+  else { $texto = "Não foi possível sair $contas neste computador: veja no manual de instalação, Parte 4.3, como sair." }
   if ($script:TokenSupabase) { $texto += ' Falta apagar o token de acesso: em supabase.com/dashboard/account/tokens, clique nos três pontos ao lado de CampusPet instalação e em Delete token.' }
   return $texto
 }
 
 # Saída da janela depois de um erro: sai das contas, sem usar a janela, que pode já estar fechada.
-function Exit-SemContas([int]$Codigo) {
+function Exit-SemContas([int]$Codigo, [switch]$SoSupabase) {
   $script:Tela = $null
-  try { [void](Disconnect-Contas) } catch { }
+  try { [void](Disconnect-Contas -SoSupabase:$SoSupabase) } catch { }
   exit $Codigo
 }
 
@@ -743,8 +749,8 @@ Próximos passos:
    de entrada, confira o spam. Clique no link e escolha a sua senha.
 2. Entre no sistema e siga a parte "Primeiro acesso" do manual para configurar a instituição.
 $backup
-Para atualizar o sistema: faça um backup (manual de backup, docs/20-manual-backup.md) e dê
-dois cliques em Atualizar.cmd, nesta pasta.
+Para fazer um backup: dê dois cliques em Backup.cmd, nesta pasta (docs/20-manual-backup.md).
+Para atualizar o sistema: faça um backup antes e dê dois cliques em Atualizar.cmd, nesta pasta.
 
 Segurança: ao terminar, o instalador sai das contas do Supabase e da Cloudflare neste
 computador. A próxima atualização pede para entrar de novo.

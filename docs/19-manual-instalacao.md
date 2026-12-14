@@ -291,7 +291,7 @@ Abra o endereço do sistema no celular:
 
 Quando o responsável pelo projeto avisar que há uma versão nova:
 
-1. **Faça um backup**, pelo [manual 20](20-manual-backup.md).
+1. **Faça um backup**: dê dois cliques em **Backup.cmd**, em `C:\CampusPet` ([manual 20](20-manual-backup.md)).
 2. Avise a equipe: durante a atualização, algumas telas podem recusar envios.
 3. Em `C:\CampusPet`, dê dois cliques em **Atualizar.cmd**.
 4. Marque **Fiz o backup antes desta atualização** e clique em **Atualizar**.

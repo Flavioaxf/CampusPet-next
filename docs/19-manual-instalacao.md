@@ -12,7 +12,7 @@
 - **Reserve tempo.** Separe pelo menos um dia para as Partes 1 a 8, sem pressa, conferindo cada resultado. No piloto, o backup e o teste de restauração levaram, juntos, cerca de 1 hora.
 - **Computador:** Windows 11, com o **PowerShell** (o terminal que já vem no Windows). Os comandos foram conferidos nele.
 - **Serviços:** só os do piloto. Supabase (plano gratuito, região São Paulo) para o banco e as contas, Cloudflare Pages para o site e Gmail para os e-mails. Outros provedores podem funcionar, mas não foram testados. Nesse caso, peça ajuda a alguém técnico.
-- **Imagens:** as telas do Supabase foram fotografadas no projeto do piloto em 13/12/2026, com a ref, os e-mails, as chaves e o nome do projeto escondidos (o projeto aparece como `campuspet-exemplo`). Os painéis desses serviços mudam com frequência. Se uma tela ou o nome de um botão estiver diferente, procure um nome parecido no mesmo menu.
+- **Imagens:** as telas do Supabase foram fotografadas no projeto do piloto em 13/12/2026, com a ref, os e-mails, as chaves e o nome do projeto escondidos (o projeto aparece como `campuspet-exemplo`). Cada imagem mostra uma ação, com o lugar de clicar ou digitar destacado. Os painéis desses serviços mudam com frequência. Se uma tela ou o nome de um botão estiver diferente, procure um nome parecido no mesmo menu.
 
 ### Como ler os comandos
 
@@ -138,29 +138,89 @@ No plano gratuito, o Supabase pode pausar o projeto depois de um tempo sem uso. 
 
 ### 2.2 Ajustes de segurança no painel
 
-Em cada tela, depois de mudar, clique em **Save changes** (ou **Save**).
+Nas imagens, a parte que importa fica clara, com um contorno vermelho e uma etiqueta dizendo o que fazer; o resto da tela fica escurecido. O menu da esquerda, de ícones sem nome, é o mesmo em todas as telas: passe o mouse sobre um ícone para ver o nome dele.
 
-1. **Authentication → Sign In / Providers**, em **User Signups**: desligue **Allow new users to sign up**. Só a gestão convida pessoas. Deixe **Confirm email** ligado.
+**Cadastro público desligado** (só a gestão convida pessoas):
 
-   ![Imagem 1: Sign In / Providers, com o cadastro público desligado](assets/manual-instalacao/01.png)
+- No menu de ícones da esquerda, clique em **Authentication** (o ícone de cadeado).
 
-2. **Realtime → Settings:** desligue **Enable Realtime service**. O sistema não usa.
+  ![Imagem 1: ícone Authentication no menu da esquerda](assets/manual-instalacao/01.png)
 
-   ![Imagem 2: Realtime desligado](assets/manual-instalacao/02.png)
+- No menu ao lado, clique em **Sign In / Providers**.
 
-3. **Integrations → Data API**, aba **Settings:** em **Exposed schemas**, deixe só `public` (aparece "1 of 3 schemas exposed"). Se `graphql_public` estiver marcado, desmarque. Confira também que **Automatically expose new tables** está desligado.
+  ![Imagem 2: item Sign In / Providers](assets/manual-instalacao/02.png)
 
-   ![Imagem 3: Data API com só um esquema exposto](assets/manual-instalacao/03.png)
+- Em **User Signups**, deixe **Allow new users to sign up** desligado (a chave fica cinza). Deixe **Confirm email** ligado (verde).
+
+  ![Imagem 3: chave Allow new users to sign up desligada](assets/manual-instalacao/03.png)
+
+- Se mudou alguma chave, clique em **Save changes**, logo abaixo. Se o botão estiver apagado, não há nada a salvar.
+
+  ![Imagem 4: botão Save changes do quadro User Signups](assets/manual-instalacao/04.png)
+
+**Realtime desligado** (o sistema não usa):
+
+- No menu de ícones, clique em **Realtime**.
+
+  ![Imagem 5: ícone Realtime no menu da esquerda](assets/manual-instalacao/05.png)
+
+- No menu ao lado, clique em **Settings**.
+
+  ![Imagem 6: item Settings do Realtime](assets/manual-instalacao/06.png)
+
+- Deixe **Enable Realtime service** desligado.
+
+  ![Imagem 7: chave Enable Realtime service desligada](assets/manual-instalacao/07.png)
+
+- Se mudou, clique em **Save changes**.
+
+  ![Imagem 8: botão Save changes do Realtime](assets/manual-instalacao/08.png)
+
+**Só o esquema `public` exposto:**
+
+- No menu de ícones, clique em **Integrations**.
+
+  ![Imagem 9: ícone Integrations no menu da esquerda](assets/manual-instalacao/09.png)
+
+- No menu ao lado, em **Installed**, clique em **Data API**.
+
+  ![Imagem 10: item Data API](assets/manual-instalacao/10.png)
+
+- Clique na aba **Settings**.
+
+  ![Imagem 11: aba Settings da Data API](assets/manual-instalacao/11.png)
+
+- Em **Exposed schemas**, abra a lista e deixe marcado só `public`. Deve aparecer "1 of 3 schemas exposed". Se `graphql_public` estiver marcado, desmarque.
+
+  ![Imagem 12: campo Exposed schemas](assets/manual-instalacao/12.png)
+
+- Mais abaixo, deixe **Automatically expose new tables** desligado.
+
+  ![Imagem 13: chave Automatically expose new tables desligada](assets/manual-instalacao/13.png)
+
+- Se mudou algo, clique em **Save**, no fim do quadro. Se o botão estiver apagado, não há nada a salvar.
+
+  ![Imagem 14: botão Save da Data API](assets/manual-instalacao/14.png)
 
 ### 2.3 Anotar a ref e as chaves públicas
 
-Em **Project Settings → General**, copie o **Project ID**: é a **ref**, um código de 20 letras minúsculas. Anote na folha. O endereço do projeto é `https://<ref>.supabase.co`. Na mesma tela, confira a região: `sa-east-1`, South America (São Paulo).
+- No menu de ícones, clique em **Project Settings** (a engrenagem, embaixo). Abre a tela **General**.
 
-![Imagem 4: Project Settings, com o Project ID (a ref) e a região](assets/manual-instalacao/04.png)
+  ![Imagem 15: ícone Project Settings no menu da esquerda](assets/manual-instalacao/15.png)
 
-Em **Project Settings → API Keys**, fica a **chave publicável**, em **Publishable key** (começa com `sb_publishable_`). Você vai usá-la na Parte 5. Ela não é segredo, mas copie sempre direto do painel, pelo botão de copiar, sem acrescentar nada. Mais abaixo, em **Secret keys**, ficam as chaves de servidor, usadas só na Parte 7.
+- Em **Project ID**, clique em **Copy** e anote na folha: essa é a **ref**, um código de 20 letras minúsculas. O endereço do projeto é `https://<ref>.supabase.co`. Logo abaixo, confira a região: `sa-east-1`, South America (São Paulo).
 
-![Imagem 5: API Keys, com a chave publicável e as chaves secretas, ambas escondidas na imagem](assets/manual-instalacao/05.png)
+  ![Imagem 16: campo Project ID, que é a ref](assets/manual-instalacao/16.png)
+
+- No menu ao lado, clique em **API Keys**.
+
+  ![Imagem 17: item API Keys](assets/manual-instalacao/17.png)
+
+- Em **Publishable key**, fica a **chave publicável** (começa com `sb_publishable_`). Você vai usá-la na Parte 5. Ela não é segredo, mas copie sempre pelo botão de copiar, ao lado dela, sem acrescentar nada.
+
+  ![Imagem 18: chave publicável](assets/manual-instalacao/18.png)
+
+Mais abaixo, em **Secret keys**, ficam as chaves de servidor, que são segredo. Elas só são usadas na Parte 7.
 
 ### 2.4 Ligar o computador ao projeto e criar as tabelas
 
@@ -226,23 +286,67 @@ O resultado esperado é `anon` com **4** e `authenticated` com **67** (versão d
 
 ## Parte 3 — Login e segurança das contas
 
-Faça esta parte **antes de criar qualquer conta**.
+Faça esta parte **antes de criar qualquer conta**. Todos os itens ficam em **Authentication** (o ícone de cadeado no menu da esquerda, imagem 1).
 
-1. **Authentication → Auth Hooks:** clique em **Add hook** → **Customize Access Token (JWT) Claims**. Escolha o tipo **Postgres**, o esquema `app_private` e a função `auth_access_token_hook`. Ligue e salve. Depois de salvo, o hook aparece com a marca **ENABLED**. **Sem esse passo, uma pessoa desativada continuaria entrando.**
+**Hook do token** (sem ele, uma pessoa desativada continuaria entrando):
 
-   ![Imagem 6: Auth Hooks, com o hook do token ativo](assets/manual-instalacao/06.png)
+- No menu ao lado, clique em **Auth Hooks**.
 
-2. **Authentication → Sessions**, em **Access Tokens:** **Access token expiry time** = **900** segundos. Clique em **Save changes** desse quadro. O quadro **User Sessions**, acima, só funciona no plano pago e fica como está.
+  ![Imagem 20: item Auth Hooks](assets/manual-instalacao/20.png)
 
-   ![Imagem 7: Sessions, com a expiração do token em 900 segundos](assets/manual-instalacao/07.png)
+- Clique em **Add hook** e escolha **Customize Access Token (JWT) Claims hook**. Na janela que abre, escolha o tipo **Postgres**, o esquema `app_private` e a função `auth_access_token_hook`. Ligue e salve.
 
-3. **Authentication → Sign In / Providers:** em **Auth Providers**, clique em **Email**. Abre um painel à direita. Nele, **Minimum password length** = **10** e **Password requirements** = **Letters and digits**. Clique em **Save**.
+  ![Imagem 21: botão Add hook](assets/manual-instalacao/21.png)
 
-   ![Imagem 8: Painel do provedor Email, com senha mínima de 10 e letras e números](assets/manual-instalacao/08.png)
+- Pronto: o hook aparece na lista com a marca verde **ENABLED**, o tipo **Postgres function**, o esquema `app_private` e a função `auth_access_token_hook`.
 
-4. **Authentication → Rate Limits:** **Rate limit for sending emails** = **20** por hora. Os demais, deixe como estão. Salve.
+  ![Imagem 22: hook ativo, como deve ficar](assets/manual-instalacao/22.png)
 
-   ![Imagem 9: Rate Limits, com 20 e-mails por hora](assets/manual-instalacao/09.png)
+**Expiração do acesso em 15 minutos:**
+
+- No menu ao lado, clique em **Sessions**. O quadro **User Sessions**, no alto, só funciona no plano pago: deixe como está.
+
+  ![Imagem 23: item Sessions](assets/manual-instalacao/23.png)
+
+- Desça até **Access Tokens**. Em **Access token expiry time**, digite **900** (segundos).
+
+  ![Imagem 24: campo Access token expiry time](assets/manual-instalacao/24.png)
+
+- Clique em **Save changes**, logo abaixo desse quadro.
+
+  ![Imagem 25: botão Save changes do quadro Access Tokens](assets/manual-instalacao/25.png)
+
+**Senhas fortes:**
+
+- No menu ao lado, clique em **Sign In / Providers** (imagem 2). Desça até **Auth Providers** e clique em **Email**. Abre um painel à direita.
+
+  ![Imagem 26: provedor Email na lista Auth Providers](assets/manual-instalacao/26.png)
+
+- No painel, em **Minimum password length**, digite **10**.
+
+  ![Imagem 27: campo Minimum password length](assets/manual-instalacao/27.png)
+
+- Em **Password requirements**, escolha **Letters and digits**.
+
+  ![Imagem 28: lista Password requirements](assets/manual-instalacao/28.png)
+
+- Clique em **Save**, no pé do painel.
+
+  ![Imagem 29: botão Save do painel Email](assets/manual-instalacao/29.png)
+
+**Limite de e-mails:**
+
+- No menu ao lado, clique em **Rate Limits**.
+
+  ![Imagem 30: item Rate Limits](assets/manual-instalacao/30.png)
+
+- Em **Rate limit for sending emails**, digite **20** (por hora). Os demais, deixe como estão.
+
+  ![Imagem 31: campo Rate limit for sending emails](assets/manual-instalacao/31.png)
+
+- Desça e clique em **Save changes**.
+
+  ![Imagem 32: botão Save changes dos Rate Limits](assets/manual-instalacao/32.png)
 
 Observação: os e-mails de convite e de recuperação saem em inglês, que é o modelo padrão do Supabase.
 
@@ -282,11 +386,17 @@ npx supabase functions deploy portal-photos --use-api --no-verify-jwt --remote=<
 npx supabase functions deploy institution-brand --use-api --no-verify-jwt --remote=<ref>
 ```
 
-No painel, em **Edge Functions**, as seis devem aparecer ("Viewing 6 functions in total"). A verificação de JWT fica **ligada** nas três primeiras e **desligada** só nas três do portal.
+Para conferir no painel:
 
-![Imagem 10: Edge Functions, com as seis funções publicadas](assets/manual-instalacao/10.png)
+- No menu de ícones, clique em **Edge Functions**.
 
-Para conferir a verificação de JWT, clique no nome de cada função e veja a configuração dela.
+  ![Imagem 33: ícone Edge Functions no menu da esquerda](assets/manual-instalacao/33.png)
+
+- As seis funções devem aparecer na lista ("Viewing 6 functions in total").
+
+  ![Imagem 34: lista das seis funções](assets/manual-instalacao/34.png)
+
+A verificação de JWT fica **ligada** nas três primeiras e **desligada** só nas três do portal. A lista não mostra isso; para conferir, clique no nome de cada função e veja a configuração dela.
 
 ## Parte 5 — Site (Cloudflare Pages)
 
@@ -376,39 +486,83 @@ npx supabase secrets list --remote=<ref>
 
 ### 6.2 Endereços do login
 
-**Authentication → URL Configuration:**
+Em **Authentication** (ícone de cadeado, imagem 1):
 
-- **Site URL:** `https://campuspet-<sigla>.pages.dev`;
-- **Redirect URLs:** só estes dois:
-  - `https://campuspet-<sigla>.pages.dev/convite`
-  - `https://campuspet-<sigla>.pages.dev/redefinir-senha`
+- No menu ao lado, clique em **URL Configuration**.
 
-![Imagem 11: URL Configuration, com o endereço do site e os dois endereços de retorno](assets/manual-instalacao/11.png)
+  ![Imagem 35: item URL Configuration](assets/manual-instalacao/35.png)
+
+- Em **Site URL**, digite o endereço do site: `https://campuspet-<sigla>.pages.dev`.
+
+  ![Imagem 36: campo Site URL](assets/manual-instalacao/36.png)
+
+- Clique em **Save changes**, logo abaixo.
+
+  ![Imagem 37: botão Save changes da Site URL](assets/manual-instalacao/37.png)
+
+- Em **Redirect URLs**, clique em **Add URL** e acrescente um endereço por vez: `https://campuspet-<sigla>.pages.dev/convite` e `https://campuspet-<sigla>.pages.dev/redefinir-senha`.
+
+  ![Imagem 38: botão Add URL](assets/manual-instalacao/38.png)
+
+- No fim, a lista deve ter só esses dois endereços. Se houver outro, apague.
+
+  ![Imagem 39: os dois endereços de retorno](assets/manual-instalacao/39.png)
 
 ### 6.3 E-mail (SMTP)
 
-**Authentication → Emails**, aba **SMTP Settings**. Ligue **Enable custom SMTP** e preencha:
+Em **Authentication** (ícone de cadeado, imagem 1):
 
-- **Sender email:** o Gmail do sistema (1.1);
-- **Sender name:** por exemplo, o nome da instituição;
-- **Host:** `smtp.gmail.com`;
-- **Port:** `587`;
-- **Username:** o Gmail do sistema;
-- **Password:** a **senha de app** de 16 letras (1.1). **Não é a senha do banco.**
+- No menu ao lado, em **Notifications**, clique em **Emails**.
 
-Salve. Sem esse passo, o Supabase envia só 2 e-mails por hora, e apenas para os membros da conta do Supabase, e não para a equipe da instituição.
+  ![Imagem 40: item Emails](assets/manual-instalacao/40.png)
 
-![Imagem 12: SMTP, parte de cima: remetente e servidor](assets/manual-instalacao/12.png)
+- Clique na aba **SMTP Settings**.
 
-![Imagem 13: SMTP, parte de baixo: porta, usuário e senha](assets/manual-instalacao/13.png)
+  ![Imagem 41: aba SMTP Settings](assets/manual-instalacao/41.png)
 
-O aviso amarelo **Check your SMTP provider** é esperado com o Gmail: ele lembra que o Gmail é feito para e-mail pessoal. No piloto, os e-mails chegaram normalmente. A senha salva aparece só como pontinhos; para trocar, digite a nova por cima.
+- Ligue **Enable custom SMTP**. Os campos abaixo aparecem.
+
+  ![Imagem 42: chave Enable custom SMTP ligada](assets/manual-instalacao/42.png)
+
+- Em **Sender email address**, digite o Gmail do sistema (1.1).
+
+  ![Imagem 43: campo Sender email address](assets/manual-instalacao/43.png)
+
+- Em **Sender name**, digite o nome que aparece para quem recebe, por exemplo o nome da instituição.
+
+  ![Imagem 44: campo Sender name](assets/manual-instalacao/44.png)
+
+- Em **Host**, digite `smtp.gmail.com`. Vai aparecer um aviso amarelo, **Check your SMTP provider**, lembrando que o Gmail é feito para e-mail pessoal. É esperado; no piloto, os e-mails chegaram normalmente.
+
+  ![Imagem 45: campo Host](assets/manual-instalacao/45.png)
+
+- Em **Port number**, digite `587`.
+
+  ![Imagem 46: campo Port number](assets/manual-instalacao/46.png)
+
+- Em **Username**, digite o Gmail do sistema de novo.
+
+  ![Imagem 47: campo Username](assets/manual-instalacao/47.png)
+
+- Em **Password**, cole a **senha de app** de 16 letras (1.1). **Não é a senha do banco.** Depois de salva, ela aparece só como pontinhos; para trocar, digite a nova por cima.
+
+  ![Imagem 48: campo Password](assets/manual-instalacao/48.png)
+
+- Clique em **Save changes**, no fim da página.
+
+  ![Imagem 49: botão Save changes do SMTP](assets/manual-instalacao/49.png)
+
+Sem esse passo, o Supabase envia só 2 e-mails por hora, e apenas para os membros da conta do Supabase, e não para a equipe da instituição.
 
 ## Parte 7 — Primeira pessoa gestora
 
 O primeiro acesso é criado por um comando, com uma **chave de servidor temporária**.
 
-1. No painel: **Project Settings → API Keys**, em **Secret keys**, clique em **New secret key** (imagem 5), com o nome `bootstrap`. Copie o valor (começa com `sb_secret_`). **É um segredo.**
+1. No painel: **Project Settings → API Keys**, em **Secret keys**, clique em **New secret key**, com o nome `bootstrap`.
+
+   ![Imagem 19: botão New secret key](assets/manual-instalacao/19.png)
+
+   Copie o valor (começa com `sb_secret_`). **É um segredo.**
 2. No PowerShell, em `C:\CampusPet`, rode **sem colar nada ainda**:
 
    ```powershell
@@ -533,9 +687,24 @@ npx supabase migration list --remote > <pasta>\migracoes.txt
 
 ### 10.3 Arquivos (fotos e comprovantes)
 
-1. No painel: **Storage → S3** (em **Configuration**). Confira se **S3 protocol connection** está ligado; se não estiver, ligue e clique em **Save**. Em **Access keys**, clique em **New access key**. Copie o **Access key ID** e o **Secret access key**. São segredos. Na mesma tela aparecem o **Endpoint** e a **Region** usados no passo 2.
+1. No painel:
 
-   ![Imagem 14: Storage S3, com a conexão S3 ligada, o endpoint e a lista de chaves](assets/manual-instalacao/14.png)
+   - No menu de ícones, clique em **Storage**.
+
+     ![Imagem 50: ícone Storage no menu da esquerda](assets/manual-instalacao/50.png)
+
+   - No menu ao lado, em **Configuration**, clique em **S3**.
+
+     ![Imagem 51: item S3](assets/manual-instalacao/51.png)
+
+   - Confira se **S3 protocol connection** está ligado (verde). Se não estiver, ligue e clique em **Save**. Na mesma tela aparecem o **Endpoint** e a **Region** usados no passo 2.
+
+     ![Imagem 52: chave S3 protocol connection ligada](assets/manual-instalacao/52.png)
+
+   - Em **Access keys**, clique em **New access key**. Copie o **Access key ID** e o **Secret access key**. São segredos.
+
+     ![Imagem 53: botão New access key](assets/manual-instalacao/53.png)
+
 2. No PowerShell, os dados que não são segredo (troque `<ref>`):
 
    ```powershell
@@ -646,23 +815,22 @@ O que a pessoa técnica vai fazer, em resumo:
 
 ## Lista de imagens
 
-As imagens ficam em `docs/assets/manual-instalacao/`. Foram feitas no projeto do piloto em 13/12/2026, sem alterar nenhuma configuração, com a ref, os e-mails, as chaves e o nome do projeto escondidos antes da captura.
+As imagens ficam em `docs/assets/manual-instalacao/`, numeradas de 01 a 53 (a 19 fica na Parte 7; as demais seguem a ordem do texto). Foram feitas no projeto do piloto em 13/12/2026, sem alterar nenhuma configuração, com a ref, os e-mails, as chaves e o nome do projeto escondidos antes da captura. Cada uma mostra uma ação, com o lugar dela destacado.
 
-| Nº | Tela | Parte |
+| Imagens | Parte | Assunto |
 |---|---|---|
-| 01 | Sign In / Providers: cadastro público desligado | 2.2 |
-| 02 | Realtime desligado | 2.2 |
-| 03 | Data API: esquemas expostos | 2.2 |
-| 04 | Project Settings: ref e região | 2.3 |
-| 05 | API Keys | 2.3 e 7 |
-| 06 | Auth Hooks: hook do token ativo | 3 |
-| 07 | Sessions: expiração do token | 3 |
-| 08 | Provedor Email: requisitos de senha | 3 |
-| 09 | Rate Limits: e-mails por hora | 3 |
-| 10 | Edge Functions: as seis funções | 4 |
-| 11 | URL Configuration | 6.2 |
-| 12 | SMTP, parte de cima | 6.3 |
-| 13 | SMTP, parte de baixo | 6.3 |
-| 14 | Storage S3 | 10.3 |
+| 01 a 04 | 2.2 | Cadastro público desligado |
+| 05 a 08 | 2.2 | Realtime desligado |
+| 09 a 14 | 2.2 | Data API: só `public` |
+| 15 a 18 | 2.3 | Ref e chave publicável |
+| 19 | 7 | Nova chave secreta |
+| 20 a 22 | 3 | Hook do token |
+| 23 a 25 | 3 | Expiração do acesso |
+| 26 a 29 | 3 | Senhas fortes |
+| 30 a 32 | 3 | Limite de e-mails |
+| 33 e 34 | 4 | Funções publicadas |
+| 35 a 39 | 6.2 | Endereços do login |
+| 40 a 49 | 6.3 | SMTP |
+| 50 a 53 | 10.3 | Chave S3 do backup |
 
 Não há imagens das telas do Google, da criação do projeto no Supabase nem do Cloudflare: fotografá-las exigiria criar algo novo ou entrar em outras contas.

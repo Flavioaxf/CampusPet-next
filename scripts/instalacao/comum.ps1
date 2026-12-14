@@ -292,8 +292,13 @@ function Read-Valor([string]$Pergunta, [scriptblock]$Teste, [string]$Explicacao,
   }
 }
 
+# Acrescenta ao PATH desta sessão o que os programas recém-instalados registraram no Windows,
+# sem tirar o que já estava nele.
 function Update-Caminhos {
-  $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
+  $atuais = @($env:Path -split ';' | Where-Object { $_ })
+  $novos = @(([Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')) -split ';' |
+      Where-Object { $_ -and $_ -notin $atuais })
+  $env:Path = (@($atuais) + @($novos)) -join ';'
 }
 
 function Test-Pasta {
@@ -322,36 +327,45 @@ function Test-Programa($P) {
   return $false
 }
 
-# Instala o que falta. Devolve os nomes dos programas de backup ainda não reconhecidos.
-# Se faltar um essencial depois de instalar, pede para reiniciar o computador.
-function Install-Programas {
+# Instala o que falta, pelo winget. Sem -Necessarios (instalação): confere todos, e só os
+# essenciais impedem de continuar. Com -Necessarios (backup, atualização): confere só esses, e
+# todos são obrigatórios; é o porto seguro para um programa desinstalado depois da instalação.
+# Se um obrigatório continuar faltando depois de instalar, pede para reiniciar o computador.
+# Devolve os nomes dos programas não obrigatórios ainda não reconhecidos.
+$script:Instalados = @()
+function Install-Programas([string[]]$Necessarios = @()) {
   Show-Passo '1' 'Programas do computador'
-  $faltando = @($script:Programas | Where-Object { -not (Test-Programa $_) })
-  foreach ($p in $script:Programas) {
+  $lista = @($script:Programas | Where-Object { $Necessarios.Count -eq 0 -or $_.Comando -in $Necessarios })
+  $obrigatorios = @($lista | Where-Object { $Necessarios.Count -gt 0 -or $_.Essencial })
+  $faltando = @($lista | Where-Object { -not (Test-Programa $_) })
+  foreach ($p in $lista) {
     if (Test-Programa $p) { Show-Ok "$($p.Nome) instalado." } else { Show-Aviso "$($p.Nome) não encontrado." }
   }
   if ($faltando.Count -gt 0) {
     if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
-      Stop-Instalacao 'O Windows não tem o winget (Instalador de Aplicativos). Atualize o "Instalador de Aplicativos" pela Microsoft Store e abra o instalador de novo.'
+      Stop-Instalacao 'O Windows não tem o winget (Instalador de Aplicativos). Atualize o "Instalador de Aplicativos" pela Microsoft Store e abra de novo o mesmo arquivo .cmd.'
     }
     foreach ($p in $faltando) {
       Show-Instrucao "Instalando $($p.Nome). Uma janela preta vai abrir: se ela perguntar se você aceita os termos, digite Y e tecle Enter. O Windows pode pedir permissão de administrador."
       Write-Linha "> winget install --id $($p.Winget)" 'DarkGray'
       $r = Invoke-Processo 'winget' @('install', '--id', $p.Winget, '--exact', '--source', 'winget', '--accept-package-agreements') -Visivel
       if ($r.Codigo -ne 0) { Show-Aviso "o winget terminou com o código $($r.Codigo) ao instalar $($p.Nome)." }
+      $script:Instalados += $p.Comando
     }
     Update-Caminhos
-    $essenciais = @($script:Programas | Where-Object { $_.Essencial -and -not (Test-Programa $_) })
-    if ($essenciais.Count -gt 0) {
-      Stop-Instalacao "Os programas foram instalados, mas o Windows ainda não os reconhece ($(($essenciais | ForEach-Object { $_.Nome }) -join ', ')). Reinicie o computador e abra o instalador de novo: ele continua de onde parou." -Reiniciar
+    $ainda = @($obrigatorios | Where-Object { -not (Test-Programa $_) })
+    if ($ainda.Count -gt 0) {
+      Stop-Instalacao "Os programas foram instalados, mas o Windows ainda não os reconhece ($(($ainda | ForEach-Object { $_.Nome }) -join ', ')). Reinicie o computador e abra de novo o mesmo arquivo .cmd: o que já foi feito é conferido." -Reiniciar
     }
   }
-  $versao = (Invoke-Processo 'node' @('-v') -Silencioso).Texto.Trim()
-  if ($versao -notmatch '^v26\.') {
-    Stop-Instalacao "O sistema precisa do Node.js 26, e este computador tem o $versao. Desinstale o Node.js pelo Windows (Configurações, Aplicativos) e abra o instalador de novo."
+  if (@($lista | Where-Object { $_.Comando -eq 'node' }).Count -gt 0) {
+    $versao = (Invoke-Processo 'node' @('-v') -Silencioso).Texto.Trim()
+    if ($versao -notmatch '^v26\.') {
+      Stop-Instalacao "O sistema precisa do Node.js 26, e este computador tem o $versao. Desinstale o Node.js pelo Windows (Configurações, Aplicativos) e abra de novo o mesmo arquivo .cmd."
+    }
+    Show-Ok "Node.js $versao."
   }
-  Show-Ok "Node.js $versao."
-  return , @($script:Programas | Where-Object { -not $_.Essencial -and -not (Test-Programa $_) } | ForEach-Object { $_.Nome })
+  return , @($lista | Where-Object { $_ -notin $obrigatorios -and -not (Test-Programa $_) } | ForEach-Object { $_.Nome })
 }
 
 function Install-Bibliotecas([switch]$Sempre) {

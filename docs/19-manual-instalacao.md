@@ -297,7 +297,7 @@ Quando o responsável pelo projeto avisar que há uma versão nova:
 4. Marque **Fiz o backup antes desta atualização** e clique em **Atualizar**.
 5. Entre no Supabase com um token de acesso novo e na Cloudflare, como na instalação (Parte 4.2, etapa 3).
 
-O atualizador baixa a versão nova e atualiza o banco, as funções e o site, em seguida, sem pausa. Leva de 5 a 15 minutos. Se o banco mudar, ele mostra a confirmação do projeto, como na instalação.
+O atualizador confere o Node.js e o Git e instala de novo o que tiver sido desinstalado. Depois baixa a versão nova e atualiza o banco, as funções e o site, em seguida, sem pausa. Leva de 5 a 15 minutos. Se o banco mudar, ele mostra a confirmação do projeto, como na instalação.
 
 No fim, o atualizador sai das contas sozinho, pelo mesmo motivo da instalação (Parte 4.3). Depois abra o sistema e recarregue a página. Se aparecer **Nova versão disponível**, toque em **Atualizar**, e peça à equipe que faça o mesmo.
 

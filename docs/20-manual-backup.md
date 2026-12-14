@@ -9,7 +9,7 @@
 ## Antes de começar
 
 - **Quando fazer:** antes de cada atualização (manual 19, Parte 6) e com regularidade, por exemplo uma vez por semana. Leva de 10 a 30 minutos.
-- **O que precisa estar instalado:** Docker Desktop, rclone e 7-Zip. O instalador do sistema já instala os três (manual 19, Parte 4).
+- **O que precisa estar instalado:** Docker Desktop, rclone e 7-Zip, além do Node.js. O instalador do sistema já instala todos (manual 19, Parte 4). Se algum foi desinstalado depois, o `Backup.cmd` instala de novo.
 - **O que o backup guarda:** o banco (contas, animais, financeiro, histórico) e os arquivos (fotos e comprovantes). Ele contém **todos os dados da instituição e segredos internos do sistema**. Trate o pacote como um documento sigiloso.
 - **Onde ele fica:** em `C:\BackupCampusPet`, numa pasta com a data e a hora, por exemplo `C:\BackupCampusPet\2026-12-20_1430_<ref>.7z`. Se o sistema tiver **qualquer dado pessoal real**, depois do backup mova o pacote para uma unidade criptografada (por exemplo, BitLocker).
 
@@ -27,7 +27,7 @@
 
 A janela mostra as cinco etapas:
 
-**1. Programas do backup.** Confere o Docker Desktop, o rclone e o 7-Zip. Se o Docker Desktop estiver fechado, ele abre sozinho e a janela espera até 3 minutos. Se o Docker pedir para aceitar termos, aceite.
+**1. Programas do backup.** Confere o Node.js, o Docker Desktop, o rclone e o 7-Zip, e as bibliotecas do sistema. Normalmente estão todos lá, porque o instalador já os instalou. Se faltar algum, o backup instala agora, como o instalador faz: abre uma janela preta, e se ela perguntar se você aceita os termos, digite `Y` e tecle **Enter**. Se o Docker Desktop acabou de ser instalado, a janela pede para **reiniciar o computador**: reinicie, abra o Docker Desktop uma vez, aceite os termos e dê dois cliques no `Backup.cmd` de novo. Se o Docker Desktop estiver fechado, ele abre sozinho e a janela espera até 3 minutos.
 
 **2. Entrar no Supabase.** A janela pede um **token de acesso**, como na instalação: siga o manual 19, Parte 4.2, etapa 3. Use o projeto do sistema, **Full access** e **24 hours**.
 

@@ -66,13 +66,19 @@ function Start-Docker {
   $app = $null
   if ($docker) { $app = Join-Path (Split-Path (Split-Path (Split-Path $docker))) 'Docker Desktop.exe' }
   if (-not $app -or -not (Test-Path $app)) { $app = "$env:ProgramFiles\Docker\Docker\Docker Desktop.exe" }
-  if (-not (Test-Path $app)) { Stop-Instalacao 'Abra o Docker Desktop, espere ele terminar de iniciar e clique em Tentar de novo.' }
+  if (-not (Test-Path $app)) {
+    if ($script:Instalados -contains 'docker') { Stop-Instalacao 'O Docker Desktop acabou de ser instalado e precisa que o computador reinicie. Depois, dê dois cliques no Backup.cmd de novo.' -Reiniciar }
+    Stop-Instalacao 'Abra o Docker Desktop, espere ele terminar de iniciar e clique em Tentar de novo.'
+  }
   Show-Instrucao 'Abrindo o Docker Desktop. Espere: ele leva até 2 minutos para iniciar. Se ele pedir para aceitar termos, aceite.'
   Start-Process $app
   $limite = (Get-Date).AddMinutes(3)
   while ((Get-Date) -lt $limite) {
     Wait-Tela 3000
     if ((Invoke-Processo 'docker' @('info') -Silencioso).Codigo -eq 0) { Show-Ok 'Docker Desktop aberto.'; return }
+  }
+  if ($script:Instalados -contains 'docker') {
+    Stop-Instalacao 'O Docker Desktop acabou de ser instalado e precisa que o computador reinicie. Depois, abra o Docker Desktop uma vez, aceite os termos e dê dois cliques no Backup.cmd de novo.' -Reiniciar
   }
   Stop-Instalacao 'O Docker Desktop não terminou de iniciar. Espere ele mostrar que está pronto (Engine running) e clique em Tentar de novo.'
 }
@@ -188,9 +194,9 @@ function Invoke-Backup {
   if (-not (Test-Ref $ref)) {
     Stop-Instalacao 'Não achei os dados da instalação (arquivo .instalacao.json) nesta pasta. Abra o Backup.cmd na pasta onde o sistema foi instalado.'
   }
-  foreach ($p in @($script:Programas | Where-Object { $_.Comando -in @('node', 'docker', 'rclone', '7z') })) {
-    if (-not (Test-Programa $p)) { Stop-Instalacao "O $($p.Nome) não foi encontrado neste computador. Abra o Instalar.cmd uma vez: ele instala o que falta e não repete o resto." }
-  }
+  # Normalmente o Instalar.cmd já instalou tudo; se algo foi desinstalado depois, instala agora.
+  [void](Install-Programas @('node', 'docker', 'rclone', '7z'))
+  Install-Bibliotecas
   if ($Destino -match 'OneDrive' -or $Destino.StartsWith($script:Raiz, [System.StringComparison]::OrdinalIgnoreCase)) {
     Stop-Instalacao "A pasta dos backups ($Destino) não pode ficar dentro do OneDrive nem dentro da pasta do sistema."
   }
@@ -261,7 +267,8 @@ while ($true) {
     $script:ChavesS3 = $null
     if (-not $script:Tela.Form.Visible) { Exit-SemContas 1 -SoSupabase }
     if ($temChave) { $mensagem += ' Se você não for tentar de novo, apague a chave S3 criada agora (Storage, S3, Access keys).' }
-    $escolha = Show-Erro $mensagem -Dica 'A pasta aberta, sem senha, foi apagada. Tentar de novo recomeça o backup numa pasta nova. Se o erro se repetir, clique em Copiar detalhes e envie para quem ajuda você.'
+    if ($ex.Data['reiniciar']) { $escolha = Show-Erro $mensagem -Reiniciar }
+    else { $escolha = Show-Erro $mensagem -Dica 'A pasta aberta, sem senha, foi apagada. Tentar de novo recomeça o backup numa pasta nova. Se o erro se repetir, clique em Copiar detalhes e envie para quem ajuda você.' }
     if ($escolha -ne 'tentar') { Exit-SemContas 1 -SoSupabase }
     Reset-Etapas
     Show-Pagina 'progresso'

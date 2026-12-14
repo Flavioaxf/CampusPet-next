@@ -41,9 +41,8 @@ function Invoke-Atualizacao {
   if (-not (Test-Ref $ref) -or -not (Test-NomeSite $site)) {
     Stop-Instalacao 'Não achei os dados da instalação (arquivo .instalacao.json) nesta pasta. Abra o Atualizar.cmd na pasta onde o sistema foi instalado.'
   }
-  foreach ($p in @($script:Programas | Where-Object { $_.Essencial })) {
-    if (-not (Test-Programa $p)) { Stop-Instalacao "O $($p.Nome) não foi encontrado neste computador. Abra o Instalar.cmd uma vez: ele instala o que falta e não repete o resto." }
-  }
+  # Normalmente o Instalar.cmd já instalou tudo; se algo foi desinstalado depois, instala agora.
+  [void](Install-Programas @('node', 'git'))
   Invoke-Comando 'git' @('pull', '--ff-only') 'Não foi possível baixar a versão nova. Se alguém alterou arquivos nesta pasta, peça ajuda técnica.' | Out-Null
 
   Start-Etapa 'bibliotecas'
@@ -109,7 +108,7 @@ while ($true) {
     }
     $script:Tela.Ocupado = $false
     if (-not $script:Tela.Form.Visible) { Exit-SemContas 1 }
-    $escolha = Show-Erro $mensagem
+    $escolha = Show-Erro $mensagem -Reiniciar:([bool]$ex.Data['reiniciar'])
     if ($escolha -ne 'tentar') { Exit-SemContas 1 }
     Reset-Etapas
     Show-Pagina 'progresso'

@@ -696,7 +696,7 @@ function Show-Erro([string]$Mensagem, [switch]$Reiniciar, [string]$Dica = '') {
   $pg = Clear-Pagina 'erro'
   if ($Reiniciar) {
     $titulo = 'Reinicie o computador'; $cor = $script:CorMarca; $fundo = $script:CorMarcaClara
-    $textoDica = 'Depois de reiniciar, dê dois cliques no instalador de novo.'
+    $textoDica = 'Depois de reiniciar, dê dois cliques de novo no mesmo arquivo .cmd.'
   } else {
     $artigo = if ($script:Tela.Subtitulo -eq 'Backup') { 'O' } else { 'A' }
     $titulo = "$artigo $($script:Tela.Subtitulo.ToLowerInvariant()) parou"; $cor = $script:CorErro; $fundo = $script:CorErroClaro

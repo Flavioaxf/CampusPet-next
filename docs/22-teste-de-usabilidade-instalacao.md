@@ -1,6 +1,6 @@
 # Teste de usabilidade da instalação
 
-Versão 0.2 — 14/12/2026. Roteiro para uma pessoa de fora instalar o CampusPet do zero, no próprio computador, seguindo só o [manual de instalação (19)](19-manual-instalacao.md). O responsável acompanha a distância, por uma chamada no Google Meet com a tela do participante compartilhada e gravada. No fim, o participante responde um formulário.
+Versão 0.3 — 14/12/2026. Roteiro para uma pessoa de fora instalar o CampusPet do zero, no próprio computador, seguindo só o [manual de instalação (19)](19-manual-instalacao.md). O responsável acompanha a distância, por uma chamada no Google Meet com a tela do participante compartilhada e gravada. Antes do dia, o participante responde um pré-questionário, com o perfil dele e as autorizações; no fim, um pós-questionário, com o que achou.
 
 O teste mede se o manual e o instalador bastam para quem não conhece o sistema, quanto tempo leva, onde a pessoa trava e o que ela achou. Ele também cobre o que ainda não foi testado (docs/16, P15.26): instalação dos programas do zero, o Docker na primeira vez, o login do GitHub no `git clone` e o token restrito ao projeto.
 
@@ -8,11 +8,11 @@ Como o texto se refere a qualquer participante, ele usa o masculino genérico.
 
 ## 1. Como funciona
 
-1. **Antes:** o responsável confere os requisitos e as autorizações (seção 3) e envia ao participante o manual 19 e o **cartão de pausas** (seção 5).
-2. **Abertura da chamada:** o responsável lê as instruções (seção 6) e pede as duas autorizações do participante: gravar a tela e usar as observações.
-3. **Instalação:** o participante compartilha a tela e segue o manual sozinho, falando em voz alta o que pensa. O responsável observa em silêncio e preenche a folha de observação (seção 7). Nos momentos do cartão de pausas, o participante para de compartilhar a tela.
-4. **Formulário:** o participante responde o formulário final (seção 8) sozinho.
-5. **Encerramento:** limpeza das contas e dos acessos, cuidado com a gravação e registro dos resultados (seção 9).
+1. **Antes do dia:** o responsável confere os requisitos e as autorizações dele (seção 3) e envia ao participante o **pré-questionário** (seção 4), o manual 19 e o **cartão de pausas** (seção 6). O teste só é marcado depois que o pré-questionário volta respondido.
+2. **Abertura da chamada, sem gravar:** o responsável explica como vai ser, tira dúvidas e confirma as respostas do pré-questionário (seção 7). Só então, e só se o participante autorizou, começa a gravação.
+3. **Instalação:** o participante compartilha a tela e segue o manual sozinho, falando em voz alta o que pensa. O responsável observa em silêncio e preenche a folha de observação (seção 8). Nos momentos do cartão de pausas, o participante para de compartilhar a tela.
+4. **Pós-questionário:** a gravação para, e o participante responde sozinho o que achou (seção 9).
+5. **Encerramento:** limpeza das contas e dos acessos, cuidado com a gravação e registro dos resultados (seção 10).
 
 ## 2. Quem participa
 
@@ -47,15 +47,57 @@ Como o texto se refere a qualquer participante, ele usa o masculino genérico.
 - [ ] **Teste a gravação antes do dia.** A gravação do próprio Meet só existe em alguns planos do Google Workspace; numa conta Gmail comum, o botão não aparece. Se não houver, grave no computador do responsável a janela do Meet, por exemplo com a Ferramenta de Captura do Windows (gravação de tela) ou o OBS Studio. Grave a tela e o áudio da conversa; a câmera não é necessária.
 - [ ] O participante liga o **Não incomodar** do Windows (**Configurações → Sistema → Notificações**) e fecha WhatsApp, e-mail pessoal e outras abas, para que mensagens e dados dele não apareçam no vídeo.
 - [ ] Se o computador precisar reiniciar (pode acontecer com o Docker), o Meet cai. Combine antes que ele volta ao mesmo link da chamada.
-- [ ] Envie ao participante, antes do dia, o manual 19 e o **cartão de pausas** (seção 5), e peça que ele leia o cartão antes da chamada.
+- [ ] Envie ao participante, antes do dia, o **pré-questionário** (seção 4), o manual 19 e o **cartão de pausas** (seção 6), e peça que ele leia o cartão antes da chamada. Marque a data só depois de receber o pré-questionário respondido, com as concordâncias obrigatórias marcadas.
 
 **Material do responsável:**
 
-- [ ] Um relógio ou cronômetro e a **folha de observação** (seção 7).
-- [ ] O **formulário final** (seção 8), pronto para enviar no fim.
+- [ ] Um relógio ou cronômetro e a **folha de observação** (seção 8).
+- [ ] As respostas do **pré-questionário** à mão, e o **pós-questionário** (seção 9) pronto para enviar no fim.
 - [ ] Reserve de **2 a 3 horas**. O backup (manual 20) é opcional e leva mais uns 30 minutos.
 
-## 4. Regras para quem observa
+## 4. Pré-questionário (participante, antes do dia)
+
+Enviado junto com o convite, para responder antes de marcar a data. Pode ser um Google Forms separado do pós-questionário; nesse caso, em **Configurações → Respostas**, deixe **desligado** "Coletar endereços de e-mail", não exija login e não crie campo de nome. O responsável anota, fora do Forms, qual número de participante corresponde a cada resposta.
+
+### 4.1 Antes de concordar
+
+> Este teste avalia o manual de instalação de um sistema para instituições que cuidam de animais. Você vai instalar o sistema no seu computador, seguindo o manual, numa chamada pelo Google Meet de 2 a 3 horas, com a sua tela compartilhada. O responsável pelo projeto vai observar em silêncio e anotar. O teste avalia o manual, não você.
+>
+> Você vai criar contas gratuitas no Gmail, no Supabase, na Cloudflare e no GitHub, e o sistema vai instalar alguns programas no seu computador. As senhas são só suas e ficam no seu gerenciador de senhas. Em alguns momentos, você vai parar de compartilhar a tela para que elas não apareçam.
+>
+> Seu nome não aparece em nenhum registro. Você pode desistir a qualquer momento, antes ou durante o teste, sem precisar explicar.
+
+### 4.2 Concordâncias
+
+Obrigatórias para participar:
+
+1. ( ) Tenho 18 anos ou mais.
+2. ( ) Entendi como o teste funciona e participo por vontade própria.
+3. ( ) Concordo em usar só dados inventados no sistema (animais, pessoas e valores), sem nenhuma foto com rosto.
+4. ( ) Concordo em pausar o compartilhamento da tela nos momentos do cartão de pausas e em não mostrar nenhuma senha ao responsável.
+5. ( ) Concordo que o sistema e os programas necessários (Git, Node.js, Docker Desktop e outros) sejam instalados no computador que vou usar, e tenho permissão para isso.
+
+Opcionais (você pode recusar e ainda assim participar):
+
+6. Autorizo **gravar a tela e o áudio** da chamada, depois da conversa inicial. O vídeo fica só com o responsável, fora da internet, serve só para ele rever as anotações e é apagado quando o resultado do teste for registrado. ( ) Sim ( ) Não
+7. Autorizo **usar as observações e as minhas respostas**, sem o meu nome, para melhorar o sistema e no relatório do projeto. ( ) Sim ( ) Não
+
+### 4.3 Sobre você
+
+1. Com que frequência você usa computador?
+   ( ) Quase nunca ( ) Algumas vezes por semana ( ) Todo dia
+2. Você já tinha usado o PowerShell, o Prompt de Comando ou outro terminal?
+   ( ) Nunca ( ) Uma ou duas vezes ( ) Às vezes ( ) Com frequência
+3. Você sabe programar?
+   ( ) Não ( ) Um pouco ( ) Sim
+4. Você já usou um gerenciador de senhas (do navegador ou outro)?
+   ( ) Não ( ) Sim
+5. Você já tem conta em algum destes serviços? ( ) Gmail ( ) GitHub ( ) Supabase ( ) Cloudflare ( ) Nenhum
+6. Como você se sente em relação a instalar programas no computador?
+   ( ) Inseguro ( ) Mais ou menos ( ) Tranquilo
+7. Qual computador você vai usar? ( ) Windows 11 ( ) Windows 10 ( ) Outro ( ) Não sei
+
+## 5. Regras para quem observa
 
 1. **Não ajude.** Observe em silêncio, com o microfone fechado, e abra só quando precisar falar. O objetivo é ver onde o manual falha, e uma ajuda esconde exatamente isso.
 2. **Peça que ele pense em voz alta:** o que está procurando, o que espera que aconteça, o que o deixou em dúvida. Se ele ficar em silêncio por muito tempo, pergunte só "o que você está pensando agora?". Anote as frases mais marcantes.
@@ -64,7 +106,7 @@ Como o texto se refere a qualquer participante, ele usa o masculino genérico.
 5. **Se um segredo aparecer na tela** (senha, token, chave, código de verificação ou de recuperação): avise na hora, sem ler o valor em voz alta. O participante troca o segredo no lugar onde ele nasceu (o manual 19 explica, em "As senhas: qual é qual") e o responsável **corta esse trecho da gravação** ou apaga o vídeo. Anote o momento na folha, sem o valor.
 6. **Só dados fictícios** no sistema: animais, pessoas e valores inventados, e nenhuma foto com rosto.
 
-## 5. Cartão de pausas (para o participante)
+## 6. Cartão de pausas (para o participante)
 
 Envie este texto ao participante antes do teste. Ele o deixa aberto ao lado do manual durante a chamada.
 
@@ -87,9 +129,9 @@ Envie este texto ao participante antes do teste. Ele o deixa aberto ao lado do m
 >
 > Nos campos da janela do instalador, as senhas e o token aparecem como pontinhos: ali não é preciso pausar. Se você esquecer de pausar, não tem problema: avise, e o responsável explica como trocar o que apareceu.
 
-## 6. Abertura da chamada
+## 7. Abertura da chamada (sem gravar)
 
-Leia este texto antes de começar:
+**A gravação ainda não começou.** Com o pré-questionário em mãos, leia este texto:
 
 > Obrigado por participar. Você vai instalar um sistema seguindo um manual, como faria uma pessoa de uma instituição que cuida de animais. **Quem está sendo testado é o manual, não você.** Se algo der errado ou ficar confuso, é exatamente isso que queremos descobrir.
 >
@@ -99,19 +141,17 @@ Leia este texto antes de começar:
 >
 > Suas senhas são só suas: guarde-as no gerenciador de senhas e não me mostre nenhuma. Nos momentos do cartão de pausas, pare de compartilhar a tela. Use só dados inventados no sistema.
 >
-> Você pode parar a qualquer momento. No fim, vou pedir que você responda um formulário curto.
->
-> Antes de começar, preciso de duas autorizações suas. Você pode recusar qualquer uma e ainda assim fazer o teste, ou retirá-las depois:
->
-> 1. **Gravar a tela e o áudio** desta chamada. O vídeo fica só comigo, fora da internet, serve só para eu rever as anotações e é apagado quando o resultado do teste for registrado.
-> 2. **Usar as anotações e as suas respostas**, sem o seu nome, para melhorar o sistema e no relatório do projeto.
+> Você pode parar a qualquer momento. No fim, vou pedir que você responda um questionário curto.
 
-Marque antes de começar e só então inicie a gravação:
+Depois, confirme em voz alta as respostas do pré-questionário:
 
-- Gravação: ( ) autorizada ( ) não autorizada. **Sem autorização, não grave**; anote só na folha.
-- Uso das observações: ( ) autorizado ( ) não autorizado. **Sem autorização, a observação e o formulário servem só para corrigir o manual e o instalador; nada dele vai para o relatório.**
+- [ ] As concordâncias obrigatórias (4.2, itens 1 a 5) continuam valendo. Se alguma mudou, o teste não acontece.
+- [ ] Gravação (item 6): pergunte se ele mantém a resposta. **Só comece a gravar se ele autorizou no pré-questionário e confirmou agora.** Sem autorização, não grave; anote só na folha.
+- [ ] Uso das observações (item 7): pergunte se ele mantém a resposta. **Sem autorização, a observação e os questionários servem só para corrigir o manual e o instalador; nada dele vai para o relatório.**
+- [ ] Ele está com o cartão de pausas aberto, o Não incomodar ligado e as outras janelas fechadas.
+- [ ] Ele compartilhou a **tela inteira**. Só então, se autorizado, **inicie a gravação** e anote a hora.
 
-## 7. Folha de observação (responsável)
+## 8. Folha de observação (responsável)
 
 Participante: \_\_\_\_\_\_ (número, sem nome) Data: \_\_\_\_\_\_ Computador: Windows 11, versão \_\_\_\_\_\_
 
@@ -138,22 +178,13 @@ Marque também:
 - [ ] Ele esqueceu alguma pausa do cartão? Qual? \_\_\_\_\_\_
 - [ ] Algum segredo apareceu na tela compartilhada? Em qual momento (sem o valor)? Foi trocado e o trecho, cortado? \_\_\_\_\_\_
 
-## 8. Formulário final (participante)
+## 9. Pós-questionário (participante, depois da instalação)
 
-O formulário pode ser aplicado pelo Google Forms. Nesse caso, em **Configurações → Respostas**, deixe **desligado** "Coletar endereços de e-mail", não exija login e não crie campo de nome; a pergunta da seção 8.5 é obrigatória. As perguntas abaixo são a referência: o Forms deve ter as mesmas, na mesma ordem.
+**Pare a gravação antes.** O pós-questionário pode ser aplicado pelo Google Forms. Nesse caso, em **Configurações → Respostas**, deixe **desligado** "Coletar endereços de e-mail", não exija login e não crie campo de nome; use um campo "Número do participante", preenchido pelo responsável no link, para ligar as respostas ao pré-questionário; a pergunta da seção 9.4 é obrigatória. As perguntas abaixo são a referência: o Forms deve ter as mesmas, na mesma ordem.
 
 Responda sozinho, sem o responsável olhando. Não existe resposta certa.
 
-### 8.1 Sobre você
-
-1. Com que frequência você usa computador?
-   ( ) Quase nunca ( ) Algumas vezes por semana ( ) Todo dia
-2. Você já tinha usado o PowerShell, o Prompt de Comando ou outro terminal?
-   ( ) Nunca ( ) Uma ou duas vezes ( ) Às vezes ( ) Com frequência
-3. Você sabe programar?
-   ( ) Não ( ) Um pouco ( ) Sim
-
-### 8.2 Cada parte
+### 9.1 Cada parte
 
 Para cada parte, marque de **1 (muito difícil)** a **7 (muito fácil)**:
 
@@ -168,7 +199,7 @@ Para cada parte, marque de **1 (muito difícil)** a **7 (muito fácil)**:
 | Primeiro acesso ao sistema (Parte 5) | | | | | | | |
 | Pausar o compartilhamento nos momentos do cartão | | | | | | | |
 
-### 8.3 Sua opinião sobre o manual e o instalador
+### 9.2 Sua opinião sobre o manual e o instalador
 
 Marque de **1 (discordo totalmente)** a **5 (concordo totalmente)**. As frases alternam entre positivas e negativas de propósito; leia cada uma com calma.
 
@@ -185,7 +216,7 @@ Marque de **1 (discordo totalmente)** a **5 (concordo totalmente)**. As frases a
 | 9. Eu me senti seguro durante a instalação. | | | | | |
 | 10. Precisei aprender muita coisa antes de conseguir avançar. | | | | | |
 
-### 8.4 Perguntas abertas
+### 9.3 Perguntas abertas
 
 1. Qual foi o momento mais difícil ou confuso? Por quê?
 2. Em algum momento você teve medo de errar ou de estragar algo? Quando?
@@ -196,11 +227,15 @@ Marque de **1 (discordo totalmente)** a **5 (concordo totalmente)**. As frases a
 7. Ser observado e gravado atrapalhou você? ( ) Não ( ) Um pouco ( ) Muito. Como?
 8. Qualquer outro comentário:
 
-### 8.5 Autorização
+### 9.4 Autorização
 
-( ) Confirmo a autorização que dei antes do teste: minhas respostas e as observações podem ser usadas, **sem meu nome**, para melhorar o sistema e no relatório do projeto. Se não marcar, nada delas vai para o relatório.
+Você autorizou no pré-questionário que as observações e as suas respostas fossem usadas, sem o seu nome, no relatório do projeto?
 
-## 9. Depois do teste
+( ) Sim, e mantenho ( ) Sim, mas agora retiro ( ) Não autorizei
+
+Só a primeira opção permite usar as respostas no relatório.
+
+## 10. Depois do teste
 
 **Limpeza** (o participante, ainda na chamada, pausando o compartilhamento nos passos com segredo):
 
@@ -217,9 +252,9 @@ Marque de **1 (discordo totalmente)** a **5 (concordo totalmente)**. As frases a
 
 **Resultados** (responsável):
 
-- [ ] Calcular a nota da seção 8.3 (escala SUS, de 0 a 100): nas frases ímpares, some (nota − 1); nas pares, some (5 − nota); multiplique o total por 2,5. Em geral, acima de 68 é considerado bom.
-- [ ] Só se o participante autorizou (seções 6 e 8.5): registrar no relatório (docs/16, ou no relatório da etapa seguinte), sem nomes: o perfil (seção 8.1), o tempo de cada parte, as pausas, as ajudas, as notas, os pontos de travamento e as sugestões.
+- [ ] Calcular a nota da seção 9.2 (escala SUS, de 0 a 100): nas frases ímpares, some (nota − 1); nas pares, some (5 − nota); multiplique o total por 2,5. Em geral, acima de 68 é considerado bom.
+- [ ] Só se o participante autorizou (seções 4.2, 7 e 9.4): registrar no relatório (docs/16, ou no relatório da etapa seguinte), sem nomes: o perfil (seção 4.3), o tempo de cada parte, as pausas, as ajudas, as notas, os pontos de travamento e as sugestões.
 - [ ] Cada problema encontrado vira um item no [registro de continuidade](registro-continuidade.md) ou uma correção no manual e no instalador, com a referência ao teste.
-- [ ] Guardar os formulários preenchidos e a planilha do Forms fora do repositório.
+- [ ] Guardar os questionários preenchidos e as planilhas do Forms fora do repositório, com a lista que liga o número do participante ao nome separada deles.
 
-A seção 8.3 adapta a **System Usability Scale** (SUS, John Brooke, 1996), um questionário de usabilidade de uso livre, trocando "sistema" por "manual e instalador". A seção 8.2 segue a ideia da **Single Ease Question** (uma nota de 1 a 7 por tarefa). Por ser uma adaptação, as notas servem para comparar testes deste projeto entre si, não com estudos publicados.
+A seção 9.2 adapta a **System Usability Scale** (SUS, John Brooke, 1996), um questionário de usabilidade de uso livre, trocando "sistema" por "manual e instalador". A seção 9.1 segue a ideia da **Single Ease Question** (uma nota de 1 a 7 por tarefa). Por ser uma adaptação, as notas servem para comparar testes deste projeto entre si, não com estudos publicados.

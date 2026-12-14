@@ -37,7 +37,7 @@
 | [18 — Roteiro do piloto](18-roteiro-piloto.md) | Piloto Supabase Cloud com dados sintéticos (executado em 11 e 12/12/2026) |
 | [19 — Manual de instalação](19-manual-instalacao.md) | Instalação e atualização para quem não é técnico |
 | [20 — Manual de backup](20-manual-backup.md) | Backup e restauração para quem não é técnico |
-| [22 — Teste de usabilidade da instalação](22-teste-de-usabilidade-instalacao.md) | Roteiro, cartão de pausas, folha de observação e formulário para uma pessoa de fora instalar do zero, acompanhada pelo Meet |
+| [22 — Teste de usabilidade da instalação](22-teste-de-usabilidade-instalacao.md) | Roteiro, pré e pós-questionário, cartão de pausas e folha de observação para uma pessoa de fora instalar do zero, acompanhada pelo Meet |
 | [Registro de continuidade](registro-continuidade.md) | Pendências, limitações e decisões a levar adiante |
 
 ## Histórico das revisões

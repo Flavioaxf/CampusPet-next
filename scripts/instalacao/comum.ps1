@@ -58,6 +58,22 @@ function ConvertFrom-SaidaJson([string]$Texto) {
   try { return ($Texto.Substring($inicio, $fim - $inicio + 1) | ConvertFrom-Json) } catch { return $null }
 }
 
+# Linhas de uma consulta "db query". O CLI responde uma lista JSON no modo normal (--agent no)
+# e um objeto com "rows" quando detecta um agente. Devolve $null se a resposta não for lida.
+function Get-LinhasConsulta([string]$Texto) {
+  $t = $Texto.Trim()
+  $i = $t.IndexOf('['); $o = $t.IndexOf('{')
+  try {
+    if ($i -ge 0 -and ($o -lt 0 -or $i -lt $o)) {
+      $lista = $t.Substring($i, $t.LastIndexOf(']') - $i + 1) | ConvertFrom-Json
+      return , @($lista | ForEach-Object { $_ })
+    }
+    $j = ConvertFrom-SaidaJson $t
+    if ($null -ne $j -and ($j.PSObject.Properties.Name -contains 'rows')) { return , @($j.rows) }
+  } catch { }
+  return $null
+}
+
 # O CLI do Supabase pode terminar com código 0 e um erro dentro do JSON.
 function Test-ErroJson($Json) {
   return ($null -eq $Json -or (($Json.PSObject.Properties.Name -contains '_tag') -and $Json._tag -eq 'Error'))
@@ -122,11 +138,11 @@ function Test-Docker {
 function Connect-Supabase([string]$Ref) {
   Show-Passo 'S1' 'Entrar no Supabase'
   $lista = $null
-  if (-not $script:Simular) { $lista = Get-Saida 'npx.cmd' @('supabase', 'projects', 'list', '--output-format', 'json') -SoSaidaPadrao }
+  if (-not $script:Simular) { $lista = Get-Saida 'npx.cmd' @('supabase', 'projects', 'list', '--agent', 'no', '--output-format', 'json') -SoSaidaPadrao }
   if ($script:Simular -or $lista.Codigo -ne 0) {
     Write-Host 'O navegador vai abrir para você autorizar o acesso.'
     Invoke-Comando 'npx.cmd' @('supabase', 'login') 'Não foi possível entrar no Supabase.' -Efeito
-    if (-not $script:Simular) { $lista = Get-Saida 'npx.cmd' @('supabase', 'projects', 'list', '--output-format', 'json') -SoSaidaPadrao }
+    if (-not $script:Simular) { $lista = Get-Saida 'npx.cmd' @('supabase', 'projects', 'list', '--agent', 'no', '--output-format', 'json') -SoSaidaPadrao }
   }
   if (-not $script:Simular) {
     if ($lista.Codigo -ne 0) { Stop-Instalacao 'O Supabase não aceitou o acesso. Rode o script de novo e autorize no navegador.' }
@@ -151,7 +167,7 @@ function Update-Banco {
     Invoke-Comando 'npx.cmd' @('supabase', 'migration', 'list', '--remote') '' -Efeito
     return
   }
-  $r = Get-Saida 'npx.cmd' @('supabase', 'db', 'push', '--remote', '--dry-run', '--output-format', 'json')
+  $r = Get-Saida 'npx.cmd' @('supabase', 'db', 'push', '--remote', '--dry-run', '--agent', 'no', '--output-format', 'json')
   $j = ConvertFrom-SaidaJson $r.Texto
   if ($r.Codigo -ne 0 -or (Test-ErroJson $j)) { Write-Host $r.Texto; Stop-Instalacao 'A simulação do banco falhou.' }
   if ($j.upToDate) { Show-Ok 'o banco já está em dia; nada a aplicar.' }
@@ -165,7 +181,7 @@ function Update-Banco {
     Invoke-Comando 'npx.cmd' @('supabase', 'db', 'push', '--remote', '--yes') 'A aplicação das mudanças falhou.'
   }
   Show-Passo 'B3' 'Conferir as migrações'
-  $l = Get-Saida 'npx.cmd' @('supabase', 'migration', 'list', '--remote', '--output-format', 'json')
+  $l = Get-Saida 'npx.cmd' @('supabase', 'migration', 'list', '--remote', '--agent', 'no', '--output-format', 'json')
   $jl = ConvertFrom-SaidaJson $l.Texto
   if ($l.Codigo -ne 0 -or (Test-ErroJson $jl)) { Write-Host $l.Texto; Stop-Instalacao 'Não foi possível listar as migrações.' }
   $diferentes = @(@($jl.migrations) | Where-Object { -not $_.local -or -not $_.remote -or $_.local -ne $_.remote })
@@ -176,17 +192,20 @@ function Update-Banco {
 # Parte 2.5: fecha a função criada pelo RLS automático e confere.
 function Close-RlsAutomatico {
   Show-Passo 'B4' 'Fechar a porta aberta pelo RLS automático'
-  $argumentos = @('supabase', 'db', 'query', '--remote', '--yes', '--output-format', 'json', '--file', (Join-Path $PSScriptRoot 'fechar-rls-auto.sql'))
+  $argumentos = @('supabase', 'db', 'query', '--remote', '--yes', '--agent', 'no', '--output-format', 'json', '--file', (Join-Path $PSScriptRoot 'fechar-rls-auto.sql'))
   if ($script:Simular) { Invoke-Comando 'npx.cmd' $argumentos '' -Efeito; return }
   Write-Host "> npx.cmd $($argumentos -join ' ')" -ForegroundColor DarkGray
   $f = Get-Saida 'npx.cmd' $argumentos -SoSaidaPadrao
-  # Sucesso responde só "DO"; um erro vem em JSON.
+  # O sucesso responde "DO" (banco local) ou "[]" (Supabase Cloud); um erro vem em JSON.
+  # O efeito é verificado logo abaixo, pela consulta de conferência.
   $jf = ConvertFrom-SaidaJson $f.Texto
-  if ($f.Codigo -ne 0 -or $f.Texto -notmatch '\bDO\b' -or ($null -ne $jf -and (Test-ErroJson $jf))) { Write-Host $f.Texto; Stop-Instalacao 'Não foi possível fechar a função rls_auto_enable.' }
-  $c = Get-Saida 'npx.cmd' @('supabase', 'db', 'query', '--remote', '--read-only', '--output-format', 'json', '--file', (Join-Path $PSScriptRoot 'conferir-rls-auto.sql')) -SoSaidaPadrao
-  $j = ConvertFrom-SaidaJson $c.Texto
-  if ($c.Codigo -ne 0 -or (Test-ErroJson $j)) { Stop-Instalacao 'Não foi possível conferir a função rls_auto_enable.' }
-  if (@($j.rows).Count -gt 0 -and $j.rows[0].aberta) { Stop-Instalacao 'A função rls_auto_enable continua aberta para visitantes.' }
+  if ($f.Codigo -ne 0 -or ($null -ne $jf -and (Test-ErroJson $jf))) { Write-Host $f.Texto; Stop-Instalacao 'Não foi possível fechar a função rls_auto_enable.' }
+  $c = Get-Saida 'npx.cmd' @('supabase', 'db', 'query', '--remote', '--read-only', '--agent', 'no', '--output-format', 'json', '--file', (Join-Path $PSScriptRoot 'conferir-rls-auto.sql')) -SoSaidaPadrao
+  $linhas = Get-LinhasConsulta $c.Texto
+  # A consulta agrega sem GROUP BY: devolve sempre uma linha, com aberta verdadeiro ou falso.
+  $lida = $c.Codigo -eq 0 -and $null -ne $linhas -and $linhas.Count -eq 1 -and ($linhas[0].PSObject.Properties.Name -contains 'aberta') -and ($linhas[0].aberta -is [bool])
+  if (-not $lida) { Write-Host $c.Texto; Stop-Instalacao 'Não foi possível conferir a função rls_auto_enable.' }
+  if ($linhas[0].aberta) { Stop-Instalacao 'A função rls_auto_enable continua aberta para visitantes.' }
   Show-Ok 'a função rls_auto_enable não pode ser chamada por visitantes nem pela equipe.'
 }
 

@@ -252,7 +252,7 @@ Só a primeira opção permite usar as respostas no relatório.
 
 **Resultados** (responsável):
 
-- [ ] Calcular a nota da seção 9.2 (escala SUS, de 0 a 100): nas frases ímpares, some (nota − 1); nas pares, some (5 − nota); multiplique o total por 2,5. Em geral, acima de 68 é considerado bom.
+- [ ] Calcular a nota da seção 9.2 (escala SUS, de 0 a 100): nas frases ímpares, some (nota − 1); nas pares, some (5 − nota); multiplique o total por 2,5. Como as frases foram adaptadas, a nota é só uma medida interna: serve para comparar um participante com outro e uma versão do manual com a seguinte, sem dizer se o resultado é bom ou ruim.
 - [ ] Só se o participante autorizou (seções 4.2, 7 e 9.4): registrar no relatório (docs/16, ou no relatório da etapa seguinte), sem nomes: o perfil (seção 4.3), o tempo de cada parte, as pausas, as ajudas, as notas, os pontos de travamento e as sugestões.
 - [ ] Cada problema encontrado vira um item no [registro de continuidade](registro-continuidade.md) ou uma correção no manual e no instalador, com a referência ao teste.
 - [ ] Guardar os questionários preenchidos e as planilhas do Forms fora do repositório, com a lista que liga o número do participante ao nome separada deles.

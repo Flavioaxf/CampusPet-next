@@ -1628,7 +1628,7 @@ Pedido do responsável depois da B-46 e aprovado **só no painel**: 01 e 06 segu
 
 Branch `docs/b41-manual-instalacao`, a partir da `develop` (`9c31303`). Só documentação.
 
-**Decisões do responsável (13/12/2026):** arquivo no repositório (`docs/19-manual-instalacao.md`); só o caminho testado no piloto (Supabase Free em São Paulo, Cloudflare Pages e Gmail com senha de app); cobertura de instalação, atualização e backup; imagens das telas feitas pelo responsável, com 13 lugares marcados no texto e lista no fim.
+**Decisões do responsável (13/12/2026):** arquivo no repositório (`docs/19-manual-instalacao.md`); só o caminho testado no piloto (Supabase Free em São Paulo, Cloudflare Pages e Gmail com senha de app); cobertura de instalação, atualização e backup; imagens das telas, primeiro previstas para o responsável e depois (decisão dele, no mesmo dia) fotografadas pelo Claude no piloto.
 
 **Conteúdo:** tabela dos segredos e dos valores públicos, com onde cada um vai; as lições do piloto (trocar `<…>` inteiro, senha do banco diferente da senha de app, segredo só quando o terminal pede, revogação do `rls_auto_enable`, `APP_TRUSTED_PROXY_HOPS=2`, login do wrangler com permissões mínimas); instalação em 8 partes, na ordem do piloto; atualização, como foi feita com a B-34; backup com corte, dumps, rclone e pacote 7-Zip; restauração como resumo, a fazer com apoio técnico pelo guia 08 §7.1, porque exige ajustes de configuração e comandos de banco; tabela de problemas comuns.
 
@@ -1639,5 +1639,13 @@ Branch `docs/b41-manual-instalacao`, a partir da `develop` (`9c31303`). Só docu
 
 **Revisão do Codex (adversarial, árvore de trabalho), ciclo 1:** aprovada, sem apontamentos. Revisão estática; nenhum comando remoto foi executado para este manual.
 
-**Pendente:** as 13 imagens das telas, a cargo do responsável, em `docs/assets/manual-instalacao/`.
+**Imagens (13/12/2026, com autorização do responsável para abrir o painel do Supabase do piloto só para fotografar):**
+- Numa janela separada do Edge, com perfil próprio, o responsável entrou na conta do Supabase; o Claude não viu nem guardou a senha. A sessão expirou duas vezes durante o trabalho, e o responsável entrou de novo.
+- 14 telas de configuração do projeto do piloto, abertas só para leitura. Nenhum botão de salvar, ativar ou apagar foi clicado; para os requisitos de senha, o painel do provedor Email foi aberto e fechado sem salvar. O SQL Editor não foi usado, para não gravar consultas no histórico do projeto, e a imagem da conferência das funções saiu do manual.
+- Antes de cada captura, o texto da página foi trocado no próprio navegador: a ref virou `<ref>`, os e-mails `e-mail@oculto`, as chaves só o prefixo, códigos longos `••••••••` e o nome `campuspet-piloto` virou `campuspet-exemplo`, porque ele forma o endereço do site, mantido fora do repositório. A foto de perfil, a faixa de manutenção e um aviso promocional foram escondidos. A captura era recusada se a ref, o nome do piloto, um e-mail ou o aviso de sessão expirada continuassem na página; cada imagem foi conferida visualmente.
+- Imagens em `docs/assets/manual-instalacao/` (01 a 14, cerca de 830 KB no total, PNG com 256 cores).
+- Ajustes no texto pelo que as telas mostram: os esquemas expostos ficam em **Integrations → Data API → Settings** (não mais em Project Settings); expiração do token em **Sessions → Access Tokens**; requisitos de senha no painel do provedor **Email**; SMTP na aba **SMTP Settings** de **Emails**, com o aviso do Gmail explicado; no backup, conferir que a conexão S3 está ligada (no piloto, estava).
+- Sem imagens do Google, da criação do projeto e do Cloudflare.
+
+**Revisão do Codex, ciclo 2 (imagens e textos ajustados):** aprovada, sem apontamentos; o Codex abriu as imagens e não encontrou ref, e-mail, chave, foto de perfil nem o nome ou o endereço do piloto.
 

@@ -1619,3 +1619,36 @@ Pedido do responsável depois da B-46 e aprovado **só no painel**: 01 e 06 segu
 - Na prévia pela rede local (`http://192.168.1.3:5175`), o navegador não trata a página como contexto seguro, e o envio de lançamentos falha com "erro inesperado" antes de chegar ao servidor. Com o endereço tratado como seguro, o mesmo envio passa. Não afeta o piloto (`https`) nem o E2E (localhost).
 - O manual repete o passo 'Toque em "Confirmar".' no mesmo tópico de adoção, e a lista usa o texto como chave (aviso do React no console). Existia antes da B-34.
 
+**Integração e publicação no piloto (13/12/2026, com autorização do responsável para cada operação):**
+- **Integração:** PR #31 na `develop` (`9c31303`), com o conteúdo idêntico ao do commit revisado.
+- **Migração:** `db push --remote --dry-run` listou só `20261213000100_b34_monetary_donation_without_category.sql`, sem sementes; aplicada com `--yes`, sem erro. `migration list --remote`: as 18 migrações nos dois lados.
+- **Site:** build da `develop` (`9c31303`) gerado e inspecionado **antes** da migração, para encurtar o intervalo entre banco e site. Inspeção (5.1a): exatamente uma chave publicável, igual à do build anterior; só a origem do piloto; `localhost` e `sb_secret_` só como constantes das bibliotecas; nenhum endereço da rede local; `/auth/v1/settings` com 200 com a chave e 401 sem ela; `portal_config` com 200; manifest fora do precache. Publicado na produção do Pages logo depois da migração; o JS servido, descomprimido, é idêntico ao inspecionado; CSP e `Cache-Control: no-cache` no shell.
+
+## P15.25 Manual de instalação para quem não é técnico, B-41 (13/12/2026)
+
+Branch `docs/b41-manual-instalacao`, a partir da `develop` (`9c31303`). Só documentação.
+
+**Decisões do responsável (13/12/2026):** arquivo no repositório (`docs/19-manual-instalacao.md`); só o caminho testado no piloto (Supabase Free em São Paulo, Cloudflare Pages e Gmail com senha de app); cobertura de instalação, atualização e backup; imagens das telas, primeiro previstas para o responsável e depois (decisão dele, no mesmo dia) fotografadas pelo Claude no piloto.
+
+**Conteúdo:** tabela dos segredos e dos valores públicos, com onde cada um vai; as lições do piloto (trocar `<…>` inteiro, senha do banco diferente da senha de app, segredo só quando o terminal pede, revogação do `rls_auto_enable`, `APP_TRUSTED_PROXY_HOPS=2`, login do wrangler com permissões mínimas); instalação em 8 partes, na ordem do piloto; atualização, como foi feita com a B-34; backup com corte, dumps, rclone e pacote 7-Zip; restauração como resumo, a fazer com apoio técnico pelo guia 08 §7.1, porque exige ajustes de configuração e comandos de banco; tabela de problemas comuns.
+
+**Conferências:**
+- Os comandos vêm do roteiro e do relato do piloto, ou do que foi executado na publicação da B-34. A consulta das funções executáveis foi rodada no isolado (`anon` 4, `authenticated` 67 na `develop` atual; no piloto eram 66, antes da B-36).
+- O trecho que confere a chave do site antes de publicar foi executado no Windows PowerShell 5.1, com um build apontado para o isolado: 1 chave, igual à informada, 200 na API; com uma chave diferente da informada, `False`. A recusa de uma chave alterada pela API (401) só ocorre no Cloud, conferida no piloto (5.1a); o stack local aceita qualquer chave.
+- **Não executados como estão escritos:** o 7-Zip pela linha de comando (no piloto, o pacote foi feito pelo responsável) e o `rclone copy` com o remoto chamado `backup` (no piloto, `piloto`, com as mesmas variáveis). Os nomes de menus do Supabase vêm das instruções usadas no piloto e podem mudar.
+
+**Revisão do Codex (adversarial, árvore de trabalho), ciclo 1:** aprovada, sem apontamentos. Revisão estática; nenhum comando remoto foi executado para este manual.
+
+**Imagens (13/12/2026, com autorização do responsável para abrir o painel do Supabase do piloto só para fotografar):**
+- Numa janela separada do Edge, com perfil próprio, o responsável entrou na conta do Supabase; o Claude não viu nem guardou a senha. A sessão expirou duas vezes durante o trabalho, e o responsável entrou de novo.
+- 14 telas de configuração do projeto do piloto, abertas só para leitura. Nenhum botão de salvar, ativar ou apagar foi clicado; para os requisitos de senha, o painel do provedor Email foi aberto e fechado sem salvar. O SQL Editor não foi usado, para não gravar consultas no histórico do projeto, e a imagem da conferência das funções saiu do manual.
+- Antes de cada captura, o texto da página foi trocado no próprio navegador: a ref virou `<ref>`, os e-mails `e-mail@oculto`, as chaves só o prefixo, códigos longos `••••••••` e o nome `campuspet-piloto` virou `campuspet-exemplo`, porque ele forma o endereço do site, mantido fora do repositório. A foto de perfil, a faixa de manutenção e um aviso promocional foram escondidos. A captura era recusada se a ref, o nome do piloto, um e-mail ou o aviso de sessão expirada continuassem na página; cada imagem foi conferida visualmente.
+- Primeira versão: 14 imagens de tela inteira, uma por tela. O responsável pediu que as imagens fossem direcionadas, apontando onde clicar ou digitar, como no manual de uso do sistema. Refeitas no mesmo dia, depois de novo login dele: 53 imagens, uma por ação, com o mesmo destaque do manual de uso (contorno vermelho, etiqueta como "Clique aqui", "Digite 900" ou "Deixe desligado", e o resto da tela escurecido). O ponto destacado é achado pelo texto da tela, não por coordenadas; cada imagem foi conferida.
+- Imagens em `docs/assets/manual-instalacao/` (01 a 53, cerca de 2,4 MB no total, PNG com 256 cores). O texto do manual foi reescrito em passos curtos, um por imagem.
+- Ajustes no texto pelo que as telas mostram: os esquemas expostos ficam em **Integrations → Data API → Settings** (não mais em Project Settings); expiração do token em **Sessions → Access Tokens**; requisitos de senha no painel do provedor **Email**; SMTP na aba **SMTP Settings** de **Emails**, com o aviso do Gmail explicado; no backup, conferir que a conexão S3 está ligada (no piloto, estava).
+- Sem imagens do Google, da criação do projeto e do Cloudflare.
+
+**Revisão do Codex, ciclo 2 (14 imagens e textos ajustados):** aprovada, sem apontamentos; o Codex abriu as imagens e não encontrou ref, e-mail, chave, foto de perfil nem o nome ou o endereço do piloto.
+
+**Revisão do Codex, ciclo 3 (52 imagens direcionadas):** um apontamento, corrigido: o passo da Data API juntava desligar a chave e salvar, e a imagem só destacava a chave. Criada a imagem 14, só do botão **Save**, com as seguintes renumeradas (53 no total). A confirmação do Codex aprovou a correção, sem novos apontamentos; ele conferiu visualmente as imagens 12 a 19, não todas as 53. Limite de três ciclos atingido; a conferência de todas as imagens foi do Claude.
+

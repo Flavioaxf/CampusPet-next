@@ -20,6 +20,11 @@ O teste mede se o manual e o instalador bastam para quem não conhece o sistema,
 - [ ] Pelo menos 20 GB livres e internet estável.
 - [ ] De preferência, um computador que não seja de uso diário de outras pessoas: o teste instala programas.
 
+**Autorização (antes de marcar a data):**
+
+- [ ] O teste é um ambiente remoto novo: o projeto Supabase, o site na Cloudflare e o acesso ao repositório criados para a participante. Pelas regras do projeto (CLAUDE.md; docs/08 §1, 07 §3), cada operação remota precisa de autorização explícita do responsável pelo projeto para aquela operação e aquele ambiente. Registre, antes do teste, a autorização para: (1) convidar a participante ao repositório com leitura; (2) a instalação no projeto e na conta dela, com dados só fictícios; (3) se for fazer, o backup nesse projeto. O consentimento da participante **não** substitui essa autorização, e ela não se estende a outro projeto ou a outra operação.
+- [ ] O teste é feito pelas pessoas, no computador e nas contas da participante. Nenhuma ferramenta de IA opera esse ambiente.
+
 **Contas:**
 
 - [ ] A participante cria **as próprias contas** (Gmail do sistema, Supabase, Cloudflare e GitHub), seguindo a Parte 1. É o que uma instituição faria, e assim ninguém precisa emprestar senha. Com uma conta nova no Supabase, ela também tem a própria vaga de projeto gratuito.

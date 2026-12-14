@@ -621,11 +621,13 @@ function New-Gestor([string]$Ref, [string]$Endereco, [string]$Nome, [string]$Ema
   $url = "https://$Ref.supabase.co"
   if ($env:INSTALADOR_TESTE_URL_SUPABASE) { $url = Get-UrlTeste }
   $ambiente = @{ SUPABASE_URL = $url; SUPABASE_SERVICE_ROLE_KEY = $ChaveSecreta; SITE_URL = $Endereco }
-  Write-Linha "> node scripts/admin/bootstrap-manager.mjs --email $Email" 'DarkGray'
-  $r = Invoke-Processo 'node' @('scripts/admin/bootstrap-manager.mjs', '--email', $Email, '--name', $Nome) -Ambiente $ambiente
+  # O e-mail e o nome são dados pessoais: ficam fora do registro da janela, que o Copiar detalhes copia.
+  Write-Linha '> node scripts/admin/bootstrap-manager.mjs --email (e-mail do gestor)' 'DarkGray'
+  $r = Invoke-Processo 'node' @('scripts/admin/bootstrap-manager.mjs', '--email', $Email, '--name', $Nome) -Ambiente $ambiente -Silencioso
   $j = ConvertFrom-SaidaJson $r.Texto
   if ($r.Codigo -ne 0 -or $null -eq $j -or -not ($j.PSObject.Properties.Name -contains 'status')) {
     $motivo = ([regex]::Match($r.Texto, 'Erro: (.*)')).Groups[1].Value
+    foreach ($dado in @($Email, $Nome) | Where-Object { $_ }) { $motivo = $motivo.Replace($dado, '(dado do gestor)') }
     if ($motivo -match 'convite recusado') {
       Stop-Instalacao "O Supabase não conseguiu enviar o convite ($motivo). Confira o Gmail do sistema e a senha de app e tente de novo."
     }
@@ -634,7 +636,7 @@ function New-Gestor([string]$Ref, [string]$Endereco, [string]$Nome, [string]$Ema
     }
     Stop-Instalacao "Não foi possível criar o gestor. $motivo"
   }
-  Show-Ok "gestor criado; convite enviado para $Email."
+  Show-Ok 'gestor criado; convite enviado para o e-mail informado.'
   return $j
 }
 

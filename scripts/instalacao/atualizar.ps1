@@ -81,7 +81,7 @@ if (-not $SemJanela) {
   $escolha = Show-Inicio "Atualizar o $nome" 'O atualizador baixa a versão nova e atualiza o banco, as funções e o site. Leva de 5 a 15 minutos. Avise a equipe: durante a atualização, algumas telas podem recusar envios.' @(
     'um backup feito agora, pelo manual de backup;',
     'as contas no Supabase e na Cloudflare usadas na instalação.'
-  ) 'Se o navegador ou uma janela preta abrirem, siga o que eles pedem; esta janela mostra o que fazer em cada momento.' 'Atualizar' 'Fiz o backup antes desta atualização'
+  ) 'O navegador vai abrir para você entrar nas contas. Esta janela mostra o que fazer em cada momento.' 'Atualizar' 'Fiz o backup antes desta atualização'
   if ($escolha -ne 'comecar') { exit 0 }
   Show-Pagina 'progresso'
 }

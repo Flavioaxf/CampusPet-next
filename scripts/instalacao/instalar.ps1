@@ -52,7 +52,7 @@ function Get-DadosInstalacao([object[]]$Projetos, $Estado) {
   $ativos = @($Projetos | Where-Object { $_.Status -eq 'ACTIVE_HEALTHY' })
   if ($script:Tela) {
     if ($ativos.Count -eq 0) {
-      Stop-Instalacao 'A sua conta do Supabase não tem nenhum projeto ativo. Crie o projeto (Parte 2.1 do manual), espere ele ficar pronto e tente de novo.'
+      Stop-Instalacao 'A sua conta do Supabase não tem nenhum projeto ativo. Crie o projeto (Parte 2 do manual), espere ele ficar pronto e tente de novo.'
     }
     $d = Show-Dados $ativos $atual
     if ($null -eq $d) { Stop-Instalacao 'Você cancelou a janela de dados. Nada foi alterado no projeto.' }
@@ -137,12 +137,12 @@ function Invoke-Instalacao {
 $nome = Get-NomeSistema
 if (-not $SemJanela) {
   [void](Start-Tela 'Instalação' $etapas)
-  $escolha = Show-Inicio "Vamos instalar o $nome" 'O instalador prepara o computador, o banco de dados e o site e envia o convite para a primeiro gestor. Leva de 15 a 30 minutos.' @(
+  $escolha = Show-Inicio "Vamos instalar o $nome" 'O instalador prepara o computador, o banco de dados e o site e envia o convite para o primeiro gestor. Leva de 15 a 30 minutos.' @(
     'as contas no Supabase e na Cloudflare (Parte 1.2 do manual);',
-    'o projeto criado no Supabase (Parte 2.1);',
+    'o projeto criado no Supabase (Parte 2);',
     'o Gmail do sistema e a senha de app dele, de 16 letras (Parte 1.1);',
-    'o nome e o e-mail da primeiro gestor.'
-  ) 'Em alguns momentos o navegador ou uma janela preta vão abrir para você entrar nas contas ou aceitar termos. Siga o que eles pedem; esta janela mostra o que fazer em cada momento.'
+    'o nome e o e-mail do primeiro gestor.'
+  ) 'Em alguns momentos o navegador vai abrir para você entrar nas contas, e uma janela preta pode abrir para instalar um programa. Esta janela mostra o que fazer em cada momento.'
   if ($escolha -ne 'comecar') { exit 0 }
   Show-Pagina 'progresso'
 }

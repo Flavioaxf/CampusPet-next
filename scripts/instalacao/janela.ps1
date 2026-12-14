@@ -478,7 +478,7 @@ function Show-Dados([object[]]$Projetos, [hashtable]$Atual) {
 
   Add-TituloGrupo $rolagem 48 '1' 'Projeto' ''
   $opcoes = @($Projetos | ForEach-Object { "$($_.Nome)   ($($_.Ref))" })
-  $cProjeto = Add-Campo $rolagem 24 88 $L 'Projeto do Supabase' 'O projeto que você criou para o sistema (Parte 2.1 do manual). Projetos pausados não aparecem na lista.' -Opcoes $opcoes
+  $cProjeto = Add-Campo $rolagem 24 88 $L 'Projeto do Supabase' 'O projeto que você criou para o sistema (Parte 2 do manual). Projetos pausados não aparecem na lista.' -Opcoes $opcoes
   $indice = -1
   for ($i = 0; $i -lt $Projetos.Count; $i++) { if ($Projetos[$i].Ref -eq $Atual.ref) { $indice = $i } }
   if ($indice -lt 0 -and $Projetos.Count -eq 1) { $indice = 0 }

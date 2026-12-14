@@ -595,7 +595,7 @@ uri = "pg-functions://postgres/app_private/auth_access_token_hook"
   Show-Ok 'login seguro e e-mail configurados.'
 }
 
-# Cria a primeiro gestor e envia o convite (antes, Parte 7 do manual).
+# Cria o primeiro gestor e envia o convite.
 function New-Gestor([string]$Ref, [string]$Endereco, [string]$Nome, [string]$Email, [string]$ChaveSecreta) {
   Show-Passo 'G' 'Criar o primeiro gestor'
   $url = "https://$Ref.supabase.co"

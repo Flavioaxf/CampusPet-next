@@ -50,8 +50,8 @@ O instalador lê sozinho as chaves técnicas do projeto (a chave publicável e a
 Crie uma conta Gmail **só para o sistema**. É ela que envia os convites e as recuperações de senha.
 
 1. Crie a conta em gmail.com. Use um nome que a equipe reconheça, como o da instituição.
-2. Ligue a **verificação em duas etapas**: na conta Google, abra **Segurança** e siga **Verificação em duas etapas**. Sem ela, o Google não deixa criar a senha de app.
-3. Abra **myaccount.google.com/apppasswords**, entrando com a conta do sistema.
+2. Ligue a **verificação em duas etapas**: em myaccount.google.com, no menu, abra **Segurança e login** e clique em **Verificação em duas etapas**. Sem ela, o Google não deixa criar a senha de app.
+3. Abra **myaccount.google.com/apppasswords**, entrando com a conta do sistema. O Google pode mostrar **Confirme que é você** e pedir a senha ou outra verificação, mesmo com a conta já aberta: é normal. Abre a página **Senhas de app**.
 4. Em **Nome do app**, digite `CampusPet` e clique em **Criar**.
 5. O Google mostra uma senha de 16 letras, em quatro grupos. **Ela aparece uma vez só.** Copie e guarde no gerenciador de senhas, com o nome "senha de app do CampusPet".
 6. Clique em **Concluído**.
@@ -65,12 +65,18 @@ Atenção: o Gmail limita quantos e-mails a conta envia por dia. Para uma instit
 Crie as contas abaixo, com a verificação em duas etapas ligada em todas:
 
 - **GitHub** (github.com), para baixar o sistema. O responsável pelo projeto precisa liberar o seu acesso ao repositório. Guarde os códigos de recuperação.
-- **Supabase** (supabase.com), no plano gratuito. É onde ficam o banco de dados e as contas da equipe.
+- **Supabase** (supabase.com), no plano gratuito. É onde ficam o banco de dados e as contas da equipe. Logo depois do cadastro, o Supabase pede para criar uma organização, que agrupa os projetos (tela **Create a new organization**):
+  - **Name**: o nome da instituição;
+  - **Plan**: deixe **Free - $0/month**;
+  - as perguntas de **Help improve Supabase** são opcionais;
+  - clique em **Create organization**.
+
+  O plano gratuito permite **2 projetos ativos por conta**, somando todas as organizações. Se a conta já tiver 2, o Supabase não deixa criar o projeto da Parte 2.
 - **Cloudflare** (cloudflare.com), no plano gratuito. É onde fica o site.
 
 ## Parte 2 — Projeto no Supabase
 
-1. Entre no Supabase e clique em **New project**.
+1. Entre no Supabase. A primeira tela, **Your organizations**, lista as organizações: clique na sua. Na tela **Projects**, clique em **New project**. Abre a tela **Create a new project**.
 2. Preencha:
 
    | Campo | O que colocar |
@@ -126,7 +132,7 @@ O sistema precisa ficar numa pasta **fora do OneDrive**. Este manual usa `C:\Cam
 2. Dê dois cliques em **Instalar.cmd**. Abre a janela do instalador, com o nome e o logotipo do sistema.
 3. A primeira tela lista o que ter em mãos. Clique em **Começar**.
 
-A janela mostra as nove etapas, a etapa atual e, embaixo, **o que fazer agora**. Em alguns momentos o navegador ou uma janela preta abrem para você entrar nas contas: siga o que a janela do instalador pede. O link **Mostrar detalhes** mostra tudo o que está acontecendo, para quem quiser acompanhar.
+A janela mostra as nove etapas, a etapa atual e, embaixo, **o que fazer agora**. Em alguns momentos o navegador abre para você entrar nas contas, e uma janela preta pode abrir para instalar um programa: siga o que a janela do instalador pede. O link **Mostrar detalhes** mostra tudo o que está acontecendo, para quem quiser acompanhar.
 
 _(imagens das telas do instalador a incluir)_
 
@@ -162,8 +168,8 @@ _(imagens das telas do instalador a incluir)_
 | **Nome do site** | o nome que vai virar o endereço, como `campuspet-abrigo` | você escolhe: letras minúsculas, números e hífen |
 | **Gmail do sistema** | o endereço completo, terminado em `@gmail.com` | Parte 1.1 |
 | **Senha de app** | as 16 letras | Parte 1.1. **Não é a senha do Gmail** |
-| **Nome nos e-mails** | o nome que aparece como remetente, como o nome da instituição | você escolhe |
-| **Nome** e **E-mail** do primeiro gestor | quem vai administrar o sistema. Pode ser você | o convite vai para esse e-mail |
+| **Nome que aparece nos e-mails** | o nome que aparece como remetente, como o nome da instituição | você escolhe |
+| **Nome completo** e **E-mail** do primeiro gestor | quem vai administrar o sistema. Pode ser você | o convite vai para esse e-mail |
 
 Clique em **Continuar**. Se algum campo estiver errado, ele fica vermelho, com o motivo embaixo.
 
@@ -237,7 +243,7 @@ _(fotos das telas do sistema a incluir)_
 
 ### 5.1 Aceitar o convite
 
-1. Abra o e-mail de convite, enviado para o e-mail do gestor. Ele vem do **Nome nos e-mails** escolhido na instalação e é escrito em inglês, que é o modelo padrão do Supabase. Se não estiver na caixa de entrada, confira o spam.
+1. Abra o e-mail de convite, enviado para o e-mail do gestor. Ele vem do **Nome que aparece nos e-mails** escolhido na instalação e é escrito em inglês, que é o modelo padrão do Supabase. Se não estiver na caixa de entrada, confira o spam.
 2. Clique no link do convite. Abre a página do sistema para criar a senha.
 3. Crie a sua senha: no mínimo 10 caracteres, com letras e números. Digite a mesma senha em **Confirmar senha**.
 4. Clique em **Salvar senha**. Você entra direto no painel.
@@ -258,7 +264,7 @@ Na aba **Configurações gerais**:
 
 Na aba **Modelo e capa**, escolha a aparência do portal público.
 
-As categorias do financeiro ficam em **Financeiro**, na parte **Categorias**.
+As categorias do financeiro ficam em **Financeiro**, na aba **Categorias**.
 
 O manual dentro do sistema (**Ajuda**, no fim do menu) explica cada tela, com imagens.
 
@@ -270,7 +276,7 @@ O portal público começa **desligado**. Antes de ligar, confira:
 2. **Recuperação de senha:** na tela de entrada, use **Esqueci a senha** e confira se o e-mail chega.
 3. **Animal de teste:** cadastre um animal, com uma foto, e veja se a foto abre.
 
-Com tudo certo, em **Configurações**, na parte **Preferências e seções públicas**, marque **Portal público** e as seções que os visitantes vão ver. Depois clique em **Salvar configurações gerais**. Apague o animal de teste antes, ou arquive-o.
+Com tudo certo, em **Configurações**, na parte **Preferências e seções públicas**, marque **Portal público** e as seções que os visitantes vão ver. Depois clique em **Salvar configurações gerais**. Antes de ligar, arquive o animal de teste: abra o animal e, no fim da aba **Dados**, clique em **Arquivar registro**. O sistema não apaga animais, para preservar o histórico.
 
 ### 5.4 No celular
 

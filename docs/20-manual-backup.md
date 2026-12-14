@@ -82,7 +82,7 @@ npx supabase migration list --remote=<ref> > <pasta>\migracoes.txt
 
      ![Imagem 52: chave S3 protocol connection ligada](assets/manual-instalacao/52.png)
 
-   - Em **Access keys**, clique em **New access key**. Copie o **Access key ID** e o **Secret access key**. São segredos.
+   - Em **Access keys**, clique em **New access key**. Abre a janela **Create new access key**: em **Name**, escreva `backup` e a data de hoje, como `backup 2026-12-14`, e clique em **Create**. Copie o **Access key ID** e o **Secret access key**. São segredos.
 
      ![Imagem 53: botão New access key](assets/manual-instalacao/53.png)
 

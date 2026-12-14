@@ -14,7 +14,7 @@ O teste mede se o manual e o instalador bastam para quem não conhece o sistema,
 
 **Computador:**
 
-- [ ] Windows 10 ou 11, com acesso de administrador.
+- [ ] Windows 11, com acesso de administrador. É o sistema em que o manual 19 e o instalador foram conferidos; no Windows 10, o resultado misturaria falhas de compatibilidade com dificuldades de uso.
 - [ ] Sem Node.js, Git, Docker Desktop, rclone e 7-Zip (confira em **Configurações → Aplicativos**). Se algum estiver instalado, anote qual: aquela parte não será testada.
 - [ ] Virtualização ligada: **Gerenciador de Tarefas → Desempenho → CPU → Virtualização: Habilitado**. Se estiver desabilitada, o Docker não funciona; anote, porque isso também é um resultado.
 - [ ] Pelo menos 20 GB livres e internet estável.
@@ -22,7 +22,7 @@ O teste mede se o manual e o instalador bastam para quem não conhece o sistema,
 
 **Autorização (antes de marcar a data):**
 
-- [ ] O teste é um ambiente remoto novo: o projeto Supabase, o site na Cloudflare e o acesso ao repositório criados para a participante. Pelas regras do projeto (CLAUDE.md; docs/08 §1, 07 §3), cada operação remota precisa de autorização explícita do responsável pelo projeto para aquela operação e aquele ambiente. Registre, antes do teste, a autorização para: (1) convidar a participante ao repositório com leitura; (2) a instalação no projeto e na conta dela, com dados só fictícios; (3) se for fazer, o backup nesse projeto. O consentimento da participante **não** substitui essa autorização, e ela não se estende a outro projeto ou a outra operação.
+- [ ] O teste é um ambiente remoto novo: o projeto Supabase, o site na Cloudflare e o acesso ao repositório criados para a participante. Pelas regras do projeto (CLAUDE.md; docs/08 §1, 07 §3), cada operação remota precisa de autorização explícita do responsável pelo projeto para aquela operação e aquele ambiente. Antes do teste, o responsável dá essa autorização **por escrito, no chat do projeto**, uma para cada item: (1) convidar a participante ao repositório com leitura; (2) a instalação no projeto e na conta dela, com dados só fictícios; (3) se for fazer, o backup nesse projeto. O consentimento da participante **não** substitui essa autorização, e ela não se estende a outro projeto ou a outra operação.
 - [ ] O teste é feito pelas pessoas, no computador e nas contas da participante. Nenhuma ferramenta de IA opera esse ambiente.
 
 **Contas:**
@@ -62,7 +62,7 @@ Leia ou entregue este texto antes de começar:
 
 ## 5. Folha de observação (responsável)
 
-Participante: \_\_\_\_\_\_ (número, sem nome) Data: \_\_\_\_\_\_ Computador: Windows \_\_\_\_\_\_
+Participante: \_\_\_\_\_\_ (número, sem nome) Data: \_\_\_\_\_\_ Computador: Windows 11, versão \_\_\_\_\_\_
 
 | Parte do manual | Início | Fim | Ajudas (quais) | Erros e travadas (onde, por quê) | Frases marcantes |
 |---|---|---|---|---|---|

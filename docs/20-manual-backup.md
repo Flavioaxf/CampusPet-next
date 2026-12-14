@@ -50,8 +50,8 @@ A tela **Backup concluído** mostra o caminho do pacote e o tamanho. O botão **
 
 1. Guarde a senha do pacote no gerenciador de senhas, se ainda não guardou. Confira se ela abre o pacote: clique com o botão direito no pacote, em **Mostrar mais opções** (no Windows 11, o 7-Zip só aparece aí), em **7-Zip** e em **Testar arquivo compactado**. Digite a senha em **Inserir senha**: o 7-Zip deve mostrar **Não há erros**. Dois cliques no pacote não funcionam: o Windows abre sozinho só pacotes sem senha e mostra **O Windows não consegue abrir a pasta**.
 2. Copie o pacote para um disco externo guardado com cuidado. Não o envie por e-mail nem o coloque no OneDrive.
-3. **Apague a chave S3**: na mesma página **S3 Configuration**, em **Access keys**, clique nos três pontos (**⋮**) na linha da chave criada agora e em **Revoke key**. Ela dá acesso a todas as fotos e comprovantes.
-4. Religue o **Portal público** e as seções que estavam ligadas, e avise a equipe.
+3. **Apague a chave S3**: na mesma página **S3 Configuration**, em **Access keys**, clique nos três pontos (**⋮**) na linha da chave criada agora e em **Revoke key**. Na janela **Revoke credential**, clique em **Yes, revoke access keys**. A chave dá acesso a todas as fotos e comprovantes.
+4. Religue o **Portal público** e as seções que estavam ligadas antes do backup, e avise a equipe. Se o portal já estava desligado, deixe como está.
 5. Apague o token de acesso do Supabase, como no fim da instalação (manual 19, Parte 4.3).
 
 O backup também sai da conta do Supabase neste computador, sozinho.
@@ -202,7 +202,7 @@ npx supabase migration list --remote=<ref> > <pasta>\migracoes.txt
 ### A.4 Fim da pausa
 
 1. Religue as seções do portal que estavam ligadas e avise a equipe.
-2. Apague as chaves S3: no terminal, feche o PowerShell; no painel, em **Access keys**, clique nos três pontos (**⋮**) da chave criada no A.3 e em **Revoke key**.
+2. Apague as chaves S3: no terminal, feche o PowerShell; no painel, em **Access keys**, clique nos três pontos (**⋮**) da chave criada no A.3, em **Revoke key** e em **Yes, revoke access keys**.
 
 ### A.5 Fechar o pacote com senha
 

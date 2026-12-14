@@ -212,8 +212,10 @@ function Save-Pacote([string]$Pasta) {
   } finally {
     $senha = $null
     if (-not $testado) {
-      foreach ($resto in @($pacote, "$pacote.tmp")) { Remove-Item -LiteralPath $resto -Force -ErrorAction SilentlyContinue }
-      if (Test-Path -LiteralPath $pacote) { Show-Aviso "não consegui apagar o pacote incompleto $pacote. Apague-o à mão: ele não é um backup válido." | Out-Null }
+      foreach ($resto in @($pacote, "$pacote.tmp")) {
+        Remove-Item -LiteralPath $resto -Force -ErrorAction SilentlyContinue
+        if (Test-Path -LiteralPath $resto) { Show-Aviso "não consegui apagar o pacote incompleto $resto. Apague-o à mão: ele não é um backup válido." | Out-Null }
+      }
     }
   }
   Show-Ok 'pacote testado com a senha: Everything is Ok.'

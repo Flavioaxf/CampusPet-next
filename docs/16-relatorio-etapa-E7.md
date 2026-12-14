@@ -1652,3 +1652,54 @@ Branch `docs/b41-manual-instalacao`, a partir da `develop` (`9c31303`). Só docu
 
 **Revisão do Codex, ciclo 3 (52 imagens direcionadas):** um apontamento, corrigido: o passo da Data API juntava desligar a chave e salvar, e a imagem só destacava a chave. Criada a imagem 14, só do botão **Save**, com as seguintes renumeradas (53 no total). A confirmação do Codex aprovou a correção, sem novos apontamentos; ele conferiu visualmente as imagens 12 a 19, não todas as 53. Limite de três ciclos atingido; a conferência de todas as imagens foi do Claude.
 
+
+## P15.26 Instalador, atualizador e backup com janela, B-41 (13 e 14/12/2026)
+
+Branch `feat/b41-script-instalacao`, a partir da `develop` (`87ac97f`, com o manual da P15.25 já integrado). O script de instalação estava fora do escopo na P15.25; o responsável pediu que ele fosse feito em 13/12/2026, junto com a atualização e, em 14/12/2026, o backup.
+
+**O que foi feito:**
+- **`Instalar.cmd`, `Atualizar.cmd` e `Backup.cmd`**, na pasta do sistema. Dois cliques abrem uma janela do Windows (Windows Forms) com as etapas, sem console visível (o `.cmd` chama o PowerShell pelo `conhost` com a janela escondida; no Windows 11, sem isso, o Terminal mostrava uma janela azul). Scripts em `scripts/instalacao/` (`comum.ps1`, `janela.ps1`, `instalar.ps1`, `atualizar.ps1`, `backup.ps1`).
+- **Instalação:** programas que faltam pelo `winget`, bibliotecas, entrada no Supabase por token de acesso colado na janela (passos conferidos no painel real), projeto novo conferido (recusa projeto que já tem o sistema), migrações, revogação e conferência do `rls_auto_enable`, funções, site no Cloudflare Pages, configuração de login e e-mail, convite do primeiro gestor, arquivo `DADOS-DA-INSTALACAO.txt` e saída das contas ao terminar.
+- **Atualização:** baixa a versão nova, aplica migrações, funções e site, e sai das contas.
+- **Backup:** papéis, estrutura e dados do banco por `supabase db dump --remote` (o token basta; sem senha do banco), lista de migrações, cópia dos três buckets pelo S3 com conferência de quantidade e tamanho, e pacote 7-Zip com senha (nomes cifrados) testado antes de ser dado como pronto. A chave S3 é criada pela pessoa no painel e colada na janela.
+- **Porto seguro:** o backup e a atualização instalam o programa que faltar (pedido do responsável em 14/12/2026), como o instalador.
+- **Segredos:** o token só vai às chamadas do Supabase; as chaves S3, só ao rclone; a senha do pacote vai ao 7-Zip como argumento, sem registro. A área de transferência é limpa depois de colar.
+- **Manuais:** [19](19-manual-instalacao.md) reescrito para o `Instalar.cmd` e o `Atualizar.cmd`; backup e restauração separados no [20](20-manual-backup.md) (pedido do responsável). Nomes de botões e campos conferidos no painel do Supabase, no Google e no 7-Zip em 14/12/2026.
+- **Registro de continuidade:** B-50 (instalação a partir do macOS/Linux, para 2027) e B-51 (carta aos próximos bolsistas, [21](21-carta-ao-proximo-bolsista.md), escrita com o relato do responsável e aprovada por ele).
+
+**Testes executados:**
+- **15 cenários com dublês** (`node`, `npx`, `winget`, `rclone`), contra o stack isolado: instalação completa, retomada, projeto já instalado, token errado, atualização e outros. Última rodada: 46 conferências, 0 falhas, incluindo nenhum segredo na saída e o e-mail e o nome do gestor fora do registro e do estado.
+- **Robô que clica nas janelas:** instalação (normal e com token errado), atualização e backup (normal, bucket vazio, chave S3 errada, rclone ausente e instalado na hora, cópia diferente da origem, dump sem as contas, pasta presa por outro processo, backups antigos com o mesmo nome). Cada um terminou como esperado; as telas foram fotografadas e conferidas.
+- **Função do pacote isolada:** 7-Zip interrompido, teste que falha e caminho normal (o pacote só fica no normal); `.tmp` travado gera aviso.
+- **Testes reais feitos pelo responsável, no projeto de teste do Supabase:**
+  - **Atualização** (14/12/2026) com token restrito ao projeto, Full access, 24 horas: concluída, com saída das contas.
+  - **Backup**, duas vezes. Na primeira tentativa, a janela ficou minimizada depois que o Docker Desktop abriu, e a conferência falhou com o bucket `animal-photos` vazio (o rclone não cria a pasta local de um bucket vazio). A conferência foi corrigida; a janela passou a voltar para a frente depois do Docker e nas páginas que pedem algo, sem teste real ainda (ver abaixo). Na segunda tentativa, pacote de 46 KB, aberto com a senha no 7-Zip ("Não há erros", 5 arquivos e 4 pastas; todos os buckets estavam vazios). Na terceira, com uma foto e um comprovante fictícios, pacote de 780 KB: 7 arquivos e 5 pastas, "Não há erros", e o responsável abriu a foto e o comprovante pelo 7-Zip.
+- **Painel do Supabase (14/12/2026), com o responsável conectado:** os formulários de token, organização, projeto e chave S3 foram abertos e cancelados, sem criar nada. Os 2 tokens antigos da CLI foram apagados com a autorização dele. A chave S3 e os tokens dos testes foram apagados por ele.
+
+**Revisão do Codex:**
+- **Primeira fase (13 e 14/12/2026, madrugada):** ciclos sobre o instalador e o atualizador. Corrigidos: Esc não fechava a janela final; uma variável de teste esquecida podia apontar um site real para o banco local (agora só vale com URL local e o desvio dos dublês); a conferência do `rls_auto_enable` aceitava resposta vazia; quebra de linha no nome do remetente podia injetar configuração no TOML enviado ao Supabase. **Desvio:** o limite de três ciclos foi atingido nessa fase e o Claude rodou um quarto ciclo sem autorização; as correções seguintes (token na janela, revisão dos manuais, `Backup.cmd`, programas que faltam) ficaram sem revisão até a autorização abaixo.
+- **Segunda fase (14/12/2026), autorizada pelo responsável no chat** ("gostaria que tudo isso passasse pela revisão do Codex", e depois "no mínimo mais 3"), sobre todo o diff contra a `develop`:
+
+| Ciclo | Apontamento | Resultado |
+|---|---|---|
+| 1 | O backup não incluiria `auth.users` nem `storage.objects` | **Descartado nos fatos:** o dump de dados da CLI 3.5 traz os dois (conferido num dump local) e o piloto restaurou 3 contas e 8 objetos com esses comandos (P15.4). Reforço aplicado: o backup exige `COPY` de `app_private`, `auth.users` e `storage.objects` e para se faltar. Aceito pelo Codex no ciclo 2 |
+| 2 | Dois backups no mesmo minuto reaproveitariam a pasta e o pacote | Corrigido: `_2`, `_3`…; a pasta é criada sem reaproveitar; o 7-Zip não acrescenta a um pacote existente |
+| 3 | E-mail do gestor no registro que o "Copiar detalhes" copia | Corrigido: aparece "(e-mail do gestor)"; saída do bootstrap fora do registro |
+| 4 | Falha ao apagar a pasta aberta, sem senha, era ignorada | Corrigido: 5 tentativas; o backup não começa nem termina com ela no disco; a tela mostra o caminho e como apagá-la |
+| 4 | Nome e e-mail do gestor no `DADOS-DA-INSTALACAO.txt` | **Decisão do responsável:** e-mail mascarado (`ma***@exemplo.org`), nome retirado, e o `.instalacao.json` regravado sem o gestor depois do convite |
+| 5 | Nenhum (aprovado; a carta 21 também foi conferida) | — |
+| 6 | `.7z` parcial ao fechar a janela durante o 7-Zip | Corrigido: o pacote só fica depois do teste com a senha |
+| 7 | `.tmp` do pacote não era conferido | Corrigido: cada caminho é conferido, com aviso |
+| 8 | Nenhum (aprovado) | — |
+| 9 | Retomada depois do convite poderia falhar ao recriar o gestor | **Descartado:** com o mesmo e-mail, o bootstrap reconcilia sem reenviar e termina com sucesso (B-40, `tests/unit/bootstrap-invite.test.ts`, 5 de 5 rodados em 14/12/2026) |
+
+Uma tentativa de revisão comum (`review`) foi interrompida pelo serviço por um aviso automático de política de uso, sem resultado; o ciclo 6 foi refeito pela revisão adversarial. Ao fim, nenhum apontamento pertinente aberto e nenhuma correção pendente de revisão.
+
+**Não verificado e limitações:**
+- Instalação do zero numa máquina limpa: Docker Desktop instalado pelo `winget` (WSL, reinício, termos), login do GitHub no `git clone` e instalação com token restrito ao projeto.
+- A janela voltar para a frente depois que o Docker Desktop abre por cima: não dá para simular com o Docker já aberto aqui; fica para o próximo backup real.
+- Nomes da página de permissão da Cloudflare: vistos só durante a instalação.
+- A restauração de um pacote gerado pelo `Backup.cmd` não foi ensaiada; o formato do dump é o mesmo do piloto, cuja restauração foi aprovada (P15.4).
+- O instalador, a atualização e o backup funcionam só no Windows (B-50). Usar o sistema funciona em qualquer navegador.
+
+**Pendências para o responsável:** autorizar o push e o PR para a `develop`; o teste do zero numa máquina limpa; as imagens das telas do instalador e do backup nos manuais.

@@ -234,6 +234,20 @@ function Test-ChaveNoSite([string]$Pasta, [string]$Chave, [string]$UrlProjeto) {
 function Publish-Site([string]$Ref, [string]$Site, [string]$Chave) {
   Show-Passo 'P1' 'Gerar o site'
   $env:VITE_SUPABASE_URL = "https://$Ref.supabase.co"
+  # Só para os testes automáticos do instalador: aponta o site para um Supabase local. Só vale com
+  # endereço local e com o npx trocado pelo dublê dos testes (INSTALADOR_TESTE_DUBLES), para que
+  # nada seja publicado de verdade; fora disso, o script para.
+  if ($env:INSTALADOR_TESTE_URL_SUPABASE) {
+    $npx = (Get-Command 'npx.cmd' -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+    $dubles = $env:INSTALADOR_TESTE_DUBLES
+    $local = $env:INSTALADOR_TESTE_URL_SUPABASE -match '^http://(127\.0\.0\.1|localhost):\d+$'
+    $comDuble = $dubles -and $npx -and ([System.IO.Path]::GetFullPath((Split-Path $npx)).TrimEnd('\') -eq [System.IO.Path]::GetFullPath($dubles).TrimEnd('\'))
+    if (-not ($local -and $comDuble)) {
+      Stop-Instalacao 'A variável INSTALADOR_TESTE_URL_SUPABASE é só para testes e está definida neste computador. Apague-a (Remove-Item Env:INSTALADOR_TESTE_URL_SUPABASE) e rode o script de novo.'
+    }
+    Show-Aviso "TESTE: o site vai apontar para $($env:INSTALADOR_TESTE_URL_SUPABASE), com o npx trocado pelo dublê."
+    $env:VITE_SUPABASE_URL = $env:INSTALADOR_TESTE_URL_SUPABASE
+  }
   $env:VITE_SUPABASE_PUBLISHABLE_KEY = $Chave
   Invoke-Comando 'npm.cmd' @('run', 'build') 'A geração do site falhou.' -Efeito
 

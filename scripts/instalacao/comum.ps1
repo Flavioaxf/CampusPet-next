@@ -157,6 +157,7 @@ function Invoke-Processo {
   $psi.StandardOutputEncoding = $utf8
   $psi.StandardErrorEncoding = $utf8
   $psi.EnvironmentVariables['NO_COLOR'] = '1'
+  $psi.EnvironmentVariables['WRANGLER_HIDE_BANNER'] = 'true'
   foreach ($k in $Ambiente.Keys) { $psi.EnvironmentVariables[$k] = $Ambiente[$k] }
   $e = [CampusExecucao]::Iniciar($psi, (-not $Silencioso))
   while (-not $e.Processo.HasExited) {
@@ -268,7 +269,7 @@ function Get-EstadoValor($Estado, [string]$Nome) {
 
 # Guarda só o que não é segredo, para o instalador e a atualização preencherem a janela.
 function Save-Estado([hashtable]$Dados) {
-  $permitidos = 'ref', 'projeto', 'site', 'endereco', 'gmail', 'remetente', 'gestora_nome', 'gestora_email'
+  $permitidos = 'ref', 'projeto', 'site', 'endereco', 'gmail', 'remetente', 'gestor_nome', 'gestor_email'
   $saida = [ordered]@{}
   foreach ($k in $permitidos) { if ($Dados.ContainsKey($k) -and $Dados[$k]) { $saida[$k] = $Dados[$k] } }
   [pscustomobject]$saida | ConvertTo-Json | Set-Content -Path $script:ArquivoEstado -Encoding UTF8
@@ -565,9 +566,9 @@ uri = "pg-functions://postgres/app_private/auth_access_token_hook"
   Show-Ok 'login seguro e e-mail configurados.'
 }
 
-# Cria a primeira pessoa gestora e envia o convite (antes, Parte 7 do manual).
-function New-Gestora([string]$Ref, [string]$Endereco, [string]$Nome, [string]$Email, [string]$ChaveSecreta) {
-  Show-Passo 'G' 'Criar a primeira pessoa gestora'
+# Cria a primeiro gestor e envia o convite (antes, Parte 7 do manual).
+function New-Gestor([string]$Ref, [string]$Endereco, [string]$Nome, [string]$Email, [string]$ChaveSecreta) {
+  Show-Passo 'G' 'Criar o primeiro gestor'
   $url = "https://$Ref.supabase.co"
   if ($env:INSTALADOR_TESTE_URL_SUPABASE) { $url = Get-UrlTeste }
   $ambiente = @{ SUPABASE_URL = $url; SUPABASE_SERVICE_ROLE_KEY = $ChaveSecreta; SITE_URL = $Endereco }
@@ -580,11 +581,11 @@ function New-Gestora([string]$Ref, [string]$Endereco, [string]$Nome, [string]$Em
       Stop-Instalacao "O Supabase não conseguiu enviar o convite ($motivo). Confira o Gmail do sistema e a senha de app e tente de novo."
     }
     if ($motivo -match 'já possui gestor') {
-      Stop-Instalacao 'Este projeto já tem uma pessoa gestora, com outro e-mail. Entre com a conta dela; novas pessoas são convidadas pela gestão de equipe, no próprio sistema.'
+      Stop-Instalacao 'Este projeto já tem um gestor, com outro e-mail. Entre com a conta dele; novas pessoas são convidadas pela gestão de equipe, no próprio sistema.'
     }
-    Stop-Instalacao "Não foi possível criar a pessoa gestora. $motivo"
+    Stop-Instalacao "Não foi possível criar o gestor. $motivo"
   }
-  Show-Ok "pessoa gestora criada; convite enviado para $Email."
+  Show-Ok "gestor criado; convite enviado para $Email."
   return $j
 }
 
@@ -594,9 +595,11 @@ function Connect-Cloudflare {
   Show-Passo 'C1' 'Entrar na Cloudflare'
   $w = Get-Saida 'npx.cmd' @($script:Wrangler, 'whoami') -Silencioso
   if ($w.Codigo -eq 0 -and $w.Texto -notmatch 'not authenticated') { Show-Ok 'já conectado à Cloudflare.'; return }
-  Show-Instrucao 'O navegador vai abrir na página da Cloudflare. Entre na sua conta e clique em Allow. Ela deve pedir só as permissões de conta, usuário e Pages; se pedir dezenas, clique em Deny e peça ajuda técnica.'
+  Show-Instrucao 'O navegador vai abrir na página da Cloudflare. Entre na sua conta e clique em Allow. Ela deve pedir só as permissões de conta, usuário e Pages; se pedir dezenas, clique em Deny e peça ajuda técnica. Depois de clicar em Allow, volte a esta janela: ela continua sozinha.'
   Write-Linha "> npx.cmd $($script:Wrangler) login" 'DarkGray'
-  $r = Invoke-Processo 'npx.cmd' @($script:Wrangler, 'login', '--scopes', 'account:read', 'user:read', 'pages:write') -Visivel
+  # Sem janela preta: o login só abre o navegador e espera a autorização. A saída tem o link de
+  # autorização desta tentativa e não vai para os detalhes.
+  $r = Invoke-Processo 'npx.cmd' @($script:Wrangler, 'login', '--scopes', 'account:read', 'user:read', 'pages:write') -Silencioso
   $w = Get-Saida 'npx.cmd' @($script:Wrangler, 'whoami') -Silencioso
   if ($r.Codigo -ne 0 -or $w.Codigo -ne 0 -or $w.Texto -match 'not authenticated') { Stop-Instalacao 'Não foi possível entrar na Cloudflare. Tente de novo e autorize no navegador.' }
   Show-Ok 'conectado à Cloudflare.'
@@ -628,7 +631,7 @@ function New-ProjetoSite([string]$Site) {
   return $endereco
 }
 
-# Só para os testes automáticos do instalador: aponta o site e a pessoa gestora para um Supabase
+# Só para os testes automáticos do instalador: aponta o site e o gestor para um Supabase
 # local. Só vale com endereço local e com o npx trocado pelo dublê dos testes; fora disso, para.
 function Get-UrlTeste {
   $npx = (Get-Command 'npx.cmd' -ErrorAction SilentlyContinue | Select-Object -First 1).Source
@@ -699,15 +702,15 @@ Projeto no Supabase: $($D.projeto) (ref $($D.ref))
 Painel do Supabase: https://supabase.com/dashboard/project/$($D.ref)
 Projeto do site na Cloudflare: $($D.site)
 E-mail que envia as mensagens do sistema: $($D.gmail)
-Primeira pessoa gestora: $($D.gestora_nome) <$($D.gestora_email)>
+Primeiro gestor: $($D.gestor_nome) <$($D.gestor_email)>
 
 Senhas (não estão aqui; guarde no gerenciador de senhas):
 - a senha da conta Google do sistema e a senha de app criada para ele;
 - as senhas das contas no Supabase e na Cloudflare;
-- a senha de gestora, escolhida por você ao abrir o convite.
+- a senha de gestor, escolhida por você ao abrir o convite.
 
 Próximos passos:
-1. Abra o e-mail de convite enviado para $($D.gestora_email). Se não estiver na caixa
+1. Abra o e-mail de convite enviado para $($D.gestor_email). Se não estiver na caixa
    de entrada, confira o spam. Clique no link e escolha a sua senha.
 2. Entre no sistema e siga a parte "Primeiro acesso" do manual para configurar a instituição.
 $backup

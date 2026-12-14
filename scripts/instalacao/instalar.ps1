@@ -6,7 +6,7 @@
 
   Antes, a pessoa cria as contas e o projeto no Supabase e a senha de app do Gmail. O instalador
   faz o resto: programas, banco, funções, site, configuração de login e e-mail e o convite da
-  primeira pessoa gestora. Pode ser aberto de novo depois de um erro: o que já foi feito é
+  primeiro gestor. Pode ser aberto de novo depois de um erro: o que já foi feito é
   conferido e não se repete.
 
   -SemJanela: tudo no terminal, para testes. Os dados vêm dos parâmetros e a senha de app da
@@ -18,8 +18,8 @@ param(
   [string]$Site,
   [string]$Gmail,
   [string]$Remetente,
-  [string]$GestoraNome,
-  [string]$GestoraEmail
+  [string]$GestorNome,
+  [string]$GestorEmail
 )
 
 . (Join-Path $PSScriptRoot 'comum.ps1')
@@ -34,7 +34,7 @@ $etapas = @(
   @{ Id = 'funcoes'; Nome = 'Funções do servidor' },
   @{ Id = 'site'; Nome = 'Site' },
   @{ Id = 'login'; Nome = 'Login seguro e e-mail' },
-  @{ Id = 'gestora'; Nome = 'Primeira pessoa gestora' }
+  @{ Id = 'gestor'; Nome = 'Primeiro gestor' }
 )
 $script:Dados = $null
 $script:EtapaAtual = $null
@@ -48,7 +48,7 @@ function Start-Etapa([string]$Id) {
 # Dados pela janela ou, sem ela, pelos parâmetros e pelo terminal.
 function Get-DadosInstalacao([object[]]$Projetos, $Estado) {
   $atual = @{}
-  foreach ($k in 'ref', 'site', 'gmail', 'remetente', 'gestora_nome', 'gestora_email') { $atual[$k] = Get-EstadoValor $Estado $k }
+  foreach ($k in 'ref', 'site', 'gmail', 'remetente', 'gestor_nome', 'gestor_email') { $atual[$k] = Get-EstadoValor $Estado $k }
   $ativos = @($Projetos | Where-Object { $_.Status -eq 'ACTIVE_HEALTHY' })
   if ($script:Tela) {
     if ($ativos.Count -eq 0) {
@@ -74,8 +74,8 @@ function Get-DadosInstalacao([object[]]$Projetos, $Estado) {
     gmail = (Read-Valor 'Gmail do sistema' { param($v) Test-Gmail $v } 'Digite um endereço do Gmail.' $(if ($Gmail) { $Gmail } else { $atual.gmail }))
     senha_app = (Format-SenhaApp $senha)
     remetente = (Read-Valor 'Nome nos e-mails' { param($v) Test-Nome $v } 'Nome de 2 a 120 caracteres, sem símbolos.' $(if ($Remetente) { $Remetente } else { $atual.remetente }))
-    gestora_nome = (Read-Valor 'Nome da pessoa gestora' { param($v) Test-Nome $v } 'Nome sem símbolos.' $(if ($GestoraNome) { $GestoraNome } else { $atual.gestora_nome }))
-    gestora_email = (Read-Valor 'E-mail da pessoa gestora' { param($v) Test-Email $v } 'E-mail válido.' $(if ($GestoraEmail) { $GestoraEmail } else { $atual.gestora_email })).ToLowerInvariant()
+    gestor_nome = (Read-Valor 'Nome do gestor' { param($v) Test-Nome $v } 'Nome sem símbolos.' $(if ($GestorNome) { $GestorNome } else { $atual.gestor_nome }))
+    gestor_email = (Read-Valor 'E-mail do gestor' { param($v) Test-Email $v } 'E-mail válido.' $(if ($GestorEmail) { $GestorEmail } else { $atual.gestor_email })).ToLowerInvariant()
   }
 }
 
@@ -106,7 +106,7 @@ function Invoke-Instalacao {
 
   Start-Etapa 'banco'
   $chaves = Get-ChavesProjeto $d.ref
-  Update-Banco $d.ref $d.projeto 'Depois de confirmar, o instalador cria as tabelas, publica as funções e o site, configura o login e o e-mail e convida a pessoa gestora. Esta é a única confirmação.'
+  Update-Banco $d.ref $d.projeto 'Depois de confirmar, o instalador cria as tabelas, publica as funções e o site, configura o login e o e-mail e convida o gestor. Esta é a única confirmação.'
   Close-RlsAutomatico $d.ref
 
   Start-Etapa 'funcoes'
@@ -123,9 +123,9 @@ function Invoke-Instalacao {
   Start-Etapa 'login'
   Set-ConfigLogin $d.ref $d.endereco $d.gmail $d.remetente $d.senha_app
 
-  Start-Etapa 'gestora'
-  [void](New-Gestora $d.ref $d.endereco $d.gestora_nome $d.gestora_email $chaves.Secreta)
-  Set-Etapa 'gestora' 'ok'
+  Start-Etapa 'gestor'
+  [void](New-Gestor $d.ref $d.endereco $d.gestor_nome $d.gestor_email $chaves.Secreta)
+  Set-Etapa 'gestor' 'ok'
   $script:EtapaAtual = $null
 
   Save-DadosInstalacao $d (Get-NomeSistema) $pendentes
@@ -137,11 +137,11 @@ function Invoke-Instalacao {
 $nome = Get-NomeSistema
 if (-not $SemJanela) {
   [void](Start-Tela 'Instalação' $etapas)
-  $escolha = Show-Inicio "Vamos instalar o $nome" 'O instalador prepara o computador, o banco de dados e o site e envia o convite para a primeira pessoa gestora. Leva de 15 a 30 minutos.' @(
+  $escolha = Show-Inicio "Vamos instalar o $nome" 'O instalador prepara o computador, o banco de dados e o site e envia o convite para a primeiro gestor. Leva de 15 a 30 minutos.' @(
     'as contas no Supabase e na Cloudflare (Parte 1.2 do manual);',
     'o projeto criado no Supabase (Parte 2.1);',
     'o Gmail do sistema e a senha de app dele, de 16 letras (Parte 1.1);',
-    'o nome e o e-mail da primeira pessoa gestora.'
+    'o nome e o e-mail da primeiro gestor.'
   ) 'Em alguns momentos o navegador ou uma janela preta vão abrir para você entrar nas contas ou aceitar termos. Siga o que eles pedem; esta janela mostra o que fazer em cada momento.'
   if ($escolha -ne 'comecar') { exit 0 }
   Show-Pagina 'progresso'
@@ -177,7 +177,7 @@ while ($true) {
 
 $d = $resultado.Dados
 $passos = @(
-  "Abra o e-mail de convite enviado para $($d.gestora_email). Se não estiver na caixa de entrada, confira o spam. Clique no link e escolha a sua senha.",
+  "Abra o e-mail de convite enviado para $($d.gestor_email). Se não estiver na caixa de entrada, confira o spam. Clique no link e escolha a sua senha.",
   'Entre no sistema e siga a parte Primeiro acesso do manual para configurar a instituição.'
 )
 if ($resultado.Pendentes.Count -gt 0) { $passos += "Antes do primeiro backup, reinicie o computador: o Windows ainda não reconhece $($resultado.Pendentes -join ', ')." }
@@ -195,7 +195,7 @@ if ($script:Tela) {
   Show-Fim 'Instalação concluída' @(
     @{ Rotulo = 'Endereço do sistema'; Valor = $d.endereco; Link = $true },
     @{ Rotulo = 'Projeto no Supabase'; Valor = "$($d.projeto) ($($d.ref))" },
-    @{ Rotulo = 'Pessoa gestora'; Valor = $d.gestora_email }
+    @{ Rotulo = 'Gestor'; Valor = $d.gestor_email }
   ) $passos $script:ArquivoDados $d.endereco
   $script:Tela.Form.Close()
 }

@@ -490,9 +490,9 @@ function Show-Dados([object[]]$Projetos, [hashtable]$Atual) {
   $cSenha = Add-Campo $rolagem $x2 400 $meia 'Senha de app (16 letras)' 'Não é a senha do Gmail. É a senha de app criada para o sistema (Parte 1.1).' -Senha
   $cRemetente = Add-Campo $rolagem 24 520 $L 'Nome que aparece nos e-mails' 'Quem recebe o convite vê este nome como remetente. Por exemplo, o nome da instituição.' $Atual.remetente
 
-  Add-TituloGrupo $rolagem 652 '3' 'Primeira pessoa gestora' 'Ela recebe um convite por e-mail e escolhe a própria senha.'
-  $cNome = Add-Campo $rolagem 24 712 $meia 'Nome completo' 'Como vai aparecer no sistema.' $Atual.gestora_nome
-  $cEmail = Add-Campo $rolagem $x2 712 $meia 'E-mail' 'Use um e-mail que a pessoa abre: o convite chega nele.' $Atual.gestora_email
+  Add-TituloGrupo $rolagem 652 '3' 'Primeiro gestor' 'Recebe um convite por e-mail e escolhe a própria senha.'
+  $cNome = Add-Campo $rolagem 24 712 $meia 'Nome completo' 'Como vai aparecer no sistema.' $Atual.gestor_nome
+  $cEmail = Add-Campo $rolagem $x2 712 $meia 'E-mail' 'Use um e-mail que a pessoa abre: o convite chega nele.' $Atual.gestor_email
   $rolagem.Controls.Add((New-Rotulo '' 24 840 10 10 (New-Fonte 8) $script:CorFundo))
 
   $regras = @(
@@ -529,7 +529,7 @@ function Show-Dados([object[]]$Projetos, [hashtable]$Atual) {
   return @{
     ref = $projeto.Ref; projeto = $projeto.Nome; site = $cSite.Caixa.Text.Trim(); gmail = $cGmail.Caixa.Text.Trim()
     senha_app = (Format-SenhaApp $cSenha.Caixa.Text); remetente = $cRemetente.Caixa.Text.Trim()
-    gestora_nome = $cNome.Caixa.Text.Trim(); gestora_email = $cEmail.Caixa.Text.Trim().ToLowerInvariant()
+    gestor_nome = $cNome.Caixa.Text.Trim(); gestor_email = $cEmail.Caixa.Text.Trim().ToLowerInvariant()
   }
 }
 

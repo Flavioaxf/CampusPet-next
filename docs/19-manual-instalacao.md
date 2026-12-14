@@ -149,7 +149,7 @@ _(imagens das telas do instalador a incluir)_
 | **Gmail do sistema** | o endereço completo, terminado em `@gmail.com` | Parte 1.1 |
 | **Senha de app** | as 16 letras | Parte 1.1. **Não é a senha do Gmail** |
 | **Nome nos e-mails** | o nome que aparece como remetente, como o nome da instituição | você escolhe |
-| **Nome** e **E-mail** da primeira pessoa gestora | quem vai administrar o sistema. Pode ser você | o convite vai para esse e-mail |
+| **Nome** e **E-mail** do primeiro gestor | quem vai administrar o sistema. Pode ser você | o convite vai para esse e-mail |
 
 Clique em **Continuar**. Se algum campo estiver errado, ele fica vermelho, com o motivo embaixo.
 
@@ -157,7 +157,7 @@ Se o projeto escolhido **já tiver o sistema instalado**, o instalador para sem 
 
 **A confirmação.** Antes de mudar o banco, a janela mostra **Confirme o projeto**, com o nome do projeto. **Confira se é o projeto criado para o sistema.** Esta é a única confirmação: depois dela, o instalador vai até o fim sozinho.
 
-**5 a 9. Banco, funções, site, login e gestora.** O instalador cria as tabelas, publica as funções e o site, configura o login e o e-mail e envia o convite para a primeira pessoa gestora. Não pede nada. Nos detalhes podem aparecer avisos em amarelo da Cloudflare. São esperados e não indicam erro.
+**5 a 9. Banco, funções, site, login e gestor.** O instalador cria as tabelas, publica as funções e o site, configura o login e o e-mail e envia o convite para o primeiro gestor. Não pede nada. Nos detalhes podem aparecer avisos em amarelo da Cloudflare. São esperados e não indicam erro.
 
 ### 4.3 Fim: os dados para guardar
 
@@ -165,7 +165,7 @@ A tela **Instalação concluída** mostra:
 
 - o **endereço do sistema**, que é o endereço do site. A Cloudflare pode acrescentar letras ao nome escolhido, se ele já existir: vale o endereço desta tela;
 - o **projeto no Supabase**, com a ref (o código de 20 letras do projeto);
-- o e-mail da **pessoa gestora**.
+- o e-mail do **gestor**.
 
 Cada dado tem um botão **Copiar**. Os mesmos dados, e os próximos passos, ficam no arquivo **`DADOS-DA-INSTALACAO.txt`**, dentro de `C:\CampusPet`. O link **Abrir o arquivo** abre esse arquivo. Ele não tem senhas: guarde uma cópia junto com os seus documentos. O backup e o suporte usam esses dados.
 
@@ -206,7 +206,7 @@ Para quem for conferir. Antes, cada item era um passo manual no painel do Supaba
 - envio de e-mails pelo Gmail do sistema. O limite de e-mails por hora fica no padrão do Supabase;
 - as seis funções do servidor e as três variáveis delas;
 - o site, com a chave publicável conferida antes de publicar;
-- o convite da primeira pessoa gestora.
+- o convite do primeiro gestor.
 
 No fim, o instalador apaga do computador o acesso às contas do Supabase e da Cloudflare.
 
@@ -216,7 +216,7 @@ _(fotos das telas do sistema a incluir)_
 
 ### 5.1 Aceitar o convite
 
-1. Abra o e-mail de convite, enviado para o e-mail da pessoa gestora. Ele vem do **Nome nos e-mails** escolhido na instalação e é escrito em inglês, que é o modelo padrão do Supabase. Se não estiver na caixa de entrada, confira o spam.
+1. Abra o e-mail de convite, enviado para o e-mail do gestor. Ele vem do **Nome nos e-mails** escolhido na instalação e é escrito em inglês, que é o modelo padrão do Supabase. Se não estiver na caixa de entrada, confira o spam.
 2. Clique no link do convite. Abre a página do sistema para criar a senha.
 3. Crie a sua senha: no mínimo 10 caracteres, com letras e números. Digite a mesma senha em **Confirmar senha**.
 4. Clique em **Salvar senha**. Você entra direto no painel.

@@ -148,6 +148,8 @@ function Save-Arquivos([string]$Ref, [string]$Regiao, [string]$Pasta) {
   $resumo = @()
   foreach ($b in $script:Buckets) {
     $local = Join-Path $Pasta "storage\$b"
+    # O rclone não cria a pasta quando o bucket está vazio; sem ela, a conferência falharia.
+    New-Item -ItemType Directory -Force $local | Out-Null
     Show-Instrucao "Copiando $b. Leva alguns minutos se houver muitas fotos."
     Write-Linha "> rclone copy backup:$b storage\$b" 'DarkGray'
     $r = Invoke-Processo 'rclone' @('copy', "backup:$b", $local) -Ambiente $ambiente -Silencioso

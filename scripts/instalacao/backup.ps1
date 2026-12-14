@@ -178,6 +178,8 @@ function Save-Arquivos([string]$Ref, [string]$Regiao, [string]$Pasta) {
 
 function Save-Pacote([string]$Pasta) {
   $pacote = "$Pasta.7z"
+  # O 7-Zip acrescentaria a um pacote existente; o nome da pasta já evita isso, e aqui se confere de novo.
+  if (Test-Path -LiteralPath $pacote) { Stop-Instalacao "Já existe um pacote com o nome $(Split-Path $pacote -Leaf). Clique em Tentar de novo." }
   $senha = Show-SenhaPacote
   if (-not $senha) { Stop-Instalacao 'Você cancelou o pacote. A pasta aberta, sem senha, foi apagada; o backup não foi concluído.' }
   $z = Get-Programa7z
@@ -223,8 +225,12 @@ function Invoke-Backup {
 
   Start-Etapa 'banco'
   Remove-PastaAberta
-  $pasta = Join-Path $Destino ("$(Get-Date -Format 'yyyy-MM-dd_HHmm')_$ref")
-  New-Item -ItemType Directory -Force $pasta | Out-Null
+  # Nome que nunca reaproveita um backup anterior: dois backups no mesmo minuto ganham _2, _3...
+  # A pasta é criada sem -Force, e só ela, criada agora, pode ser apagada se o backup parar.
+  $base = Join-Path $Destino ("$(Get-Date -Format 'yyyy-MM-dd_HHmm')_$ref")
+  $pasta = $base; $n = 1
+  while ((Test-Path -LiteralPath $pasta) -or (Test-Path -LiteralPath "$pasta.7z")) { $n++; $pasta = "${base}_$n" }
+  New-Item -ItemType Directory $pasta -ErrorAction Stop | Out-Null
   $script:PastaAberta = $pasta
   Set-Content (Join-Path $pasta 'LEIA-ME.txt') -Encoding UTF8 -Value @(
     "Backup do $(Get-NomeSistema), feito em $(Get-Date -Format 'dd/MM/yyyy HH:mm').",

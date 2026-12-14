@@ -17,7 +17,7 @@ Como o texto se refere a qualquer participante, ele usa o masculino genérico.
 ## 2. Quem participa
 
 - Uma pessoa maior de idade, de preferência **sem** experiência com programação. Se ele souber programar, anote isso: o resultado vale menos para medir a dificuldade.
-- Ele participa por vontade própria, pode parar a qualquer momento e sabe que o teste avalia o manual, **não ele**.
+- Ele participa por vontade própria, pode parar a qualquer momento e sabe que o teste avalia o manual, **não ele**. Depois do teste, ele pode retirar as autorizações por até 30 dias (seção 4.1).
 - O nome dele não vai para o repositório nem para os relatórios. Use "Participante 1", "Participante 2".
 
 ## 3. Antes do teste (responsável)
@@ -65,7 +65,7 @@ Enviado junto com o convite, para responder antes de marcar a data. Pode ser um 
 >
 > Você vai criar contas gratuitas no Gmail, no Supabase, na Cloudflare e no GitHub, e o sistema vai instalar alguns programas no seu computador. As senhas são só suas e ficam no seu gerenciador de senhas. Em alguns momentos, você vai parar de compartilhar a tela para que elas não apareçam.
 >
-> Seu nome não aparece em nenhum registro. Você pode desistir a qualquer momento, antes ou durante o teste, sem precisar explicar.
+> Seu nome não aparece em nenhum registro. Você pode desistir a qualquer momento, antes ou durante o teste, sem precisar explicar. Depois do teste, você pode retirar as autorizações abaixo **por até 30 dias**, avisando o responsável. Passado esse prazo, as respostas ficam sem nada que ligue a você, e não há mais como separá-las.
 
 ### 4.2 Concordâncias
 
@@ -77,7 +77,7 @@ Obrigatórias para participar:
 4. ( ) Concordo em pausar o compartilhamento da tela nos momentos do cartão de pausas e em não mostrar nenhuma senha ao responsável.
 5. ( ) Concordo que o sistema e os programas necessários (Git, Node.js, Docker Desktop e outros) sejam instalados no computador que vou usar, e tenho permissão para isso.
 
-Opcionais (você pode recusar e ainda assim participar):
+Opcionais (você pode recusar e ainda assim participar, e retirar até 30 dias depois do teste):
 
 6. Autorizo **gravar a tela e o áudio** da chamada, depois da conversa inicial. O vídeo fica só com o responsável, fora da internet, serve só para ele rever as anotações e é apagado quando o resultado do teste for registrado. ( ) Sim ( ) Não
 7. Autorizo **usar as observações e as minhas respostas**, sem o meu nome, para melhorar o sistema e no relatório do projeto. ( ) Sim ( ) Não
@@ -249,14 +249,14 @@ Só a primeira opção permite usar as respostas no relatório.
 
 - [ ] Guardar o vídeo só no computador do responsável, fora do repositório e de pastas sincronizadas (OneDrive, Google Drive), sem enviar a ninguém. Se o Meet gravar sozinho, o vídeo vai para o Google Drive do organizador: baixe-o e apague-o do Drive e da lixeira.
 - [ ] Rever o vídeo para completar a folha de observação. Se algum segredo aparecer, confirmar que ele foi trocado e cortar o trecho.
-- [ ] **Apagar o vídeo** quando o resultado do teste for registrado, ou antes, se o participante retirar a autorização. Nenhuma imagem do vídeo vai para o repositório ou para o relatório.
+- [ ] **Apagar o vídeo** quando o resultado do teste for registrado, até 30 dias depois do teste, ou antes, se o participante retirar a autorização. Nenhuma imagem do vídeo vai para o repositório ou para o relatório.
 
 **Resultados** (responsável):
 
 - [ ] Calcular a nota da seção 9.2 (escala SUS, de 0 a 100): nas frases ímpares, some (nota − 1); nas pares, some (5 − nota); multiplique o total por 2,5. Como as frases foram adaptadas, a nota é só uma medida interna: serve para comparar um participante com outro e uma versão do manual com a seguinte, sem dizer se o resultado é bom ou ruim.
-- [ ] Só se o participante autorizou (seções 4.2, 7 e 9.4): registrar no relatório (docs/16, ou no relatório da etapa seguinte), sem nomes: o perfil (seção 4.3), o tempo de cada parte, as pausas, as ajudas, as notas, os pontos de travamento e as sugestões.
+- [ ] Só se o participante autorizou (seções 4.2, 7 e 9.4) e não retirou a autorização em 30 dias: registrar no relatório (docs/16, ou no relatório da etapa seguinte), sem nomes: o perfil (seção 4.3), o tempo de cada parte, as pausas, as ajudas, as notas, os pontos de travamento e as sugestões.
 - [ ] Cada problema encontrado vira um item no [registro de continuidade](registro-continuidade.md) ou uma correção no manual e no instalador, com a referência ao teste.
-- [ ] Guardar os questionários, as planilhas do Forms e a folha de observação fora do repositório. A lista que liga o número do participante ao nome fica separada deles e serve só para combinar o teste; **apague-a** quando o resultado for registrado.
-- [ ] **Se o participante não autorizou o uso** (item 7 do pré-questionário) **ou retirou a autorização** (na abertura, no item 9.4 ou depois): tire da folha e das respostas só as correções do manual e do instalador, escritas sem nada que o identifique, e **apague** as respostas dele nos dois Forms, a folha de observação, a lista com o nome dele e o vídeo, se houver.
+- [ ] Guardar os questionários, as planilhas do Forms e a folha de observação fora do repositório. A lista que liga o número do participante ao nome fica separada deles e serve para combinar o teste e para atender uma retirada; **apague-a 30 dias depois do teste**, fim do prazo de retirada. Até lá, não registre no relatório nada que dependa da autorização dele; depois, as respostas ficam sem vínculo com o nome.
+- [ ] **Se o participante não autorizou o uso** (item 7 do pré-questionário) **ou retirou a autorização** (na abertura, no item 9.4 ou nos 30 dias seguintes): tire da folha e das respostas só as correções do manual e do instalador, escritas sem nada que o identifique, e **apague** as respostas dele nos dois Forms, a folha de observação, a lista com o nome dele e o vídeo, se houver.
 
 A seção 9.2 adapta a **System Usability Scale** (SUS, John Brooke, 1996), um questionário de usabilidade de uso livre, trocando "sistema" por "manual e instalador". A seção 9.1 segue a ideia da **Single Ease Question** (uma nota de 1 a 7 por tarefa). Por ser uma adaptação, as notas servem para comparar testes deste projeto entre si, não com estudos publicados.

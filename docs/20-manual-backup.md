@@ -48,9 +48,9 @@ O backup copia as fotos, os comprovantes e o logotipo e confere, grupo por grupo
 
 A tela **Backup concluído** mostra o caminho do pacote e o tamanho. O botão **Abrir a pasta** abre a pasta dos backups. Faça os **Próximos passos**:
 
-1. Guarde a senha do pacote no gerenciador de senhas, se ainda não guardou.
+1. Guarde a senha do pacote no gerenciador de senhas, se ainda não guardou. Confira se ela abre o pacote: clique com o botão direito no pacote, em **7-Zip** e em **Testar arquivo compactado** (se o menu não mostrar **7-Zip**, clique antes em **Mostrar mais opções**). Digite a senha em **Inserir senha**: o 7-Zip deve terminar sem erros. Dois cliques no pacote não funcionam: o Windows abre sozinho só pacotes sem senha e mostra **O Windows não consegue abrir a pasta**.
 2. Copie o pacote para um disco externo guardado com cuidado. Não o envie por e-mail nem o coloque no OneDrive.
-3. **Apague a chave S3**: na mesma página **S3 Configuration**, em **Access keys**, apague a chave criada agora. Ela dá acesso a todas as fotos e comprovantes.
+3. **Apague a chave S3**: na mesma página **S3 Configuration**, em **Access keys**, clique nos três pontos (**⋮**) na linha da chave criada agora e em **Revoke key**. Ela dá acesso a todas as fotos e comprovantes.
 4. Religue o **Portal público** e as seções que estavam ligadas, e avise a equipe.
 5. Apague o token de acesso do Supabase, como no fim da instalação (manual 19, Parte 4.3).
 
@@ -76,7 +76,7 @@ O que você precisa ter em mãos:
 
 O que a pessoa técnica vai fazer, em resumo:
 
-1. Abrir o pacote numa pasta protegida.
+1. Abrir o pacote numa pasta protegida, com o 7-Zip (botão direito, **7-Zip**, **Extrair arquivos...**) e a senha. O Windows sozinho não abre pacotes com senha.
 2. Preparar um banco vazio, separado do sistema em uso, para não apagar nada por engano.
 3. Importar os três arquivos do banco, com dois ajustes manuais descobertos no piloto (permissões e modo de carga).
 4. Recompor a lista de migrações igual à de `migracoes.txt`.
@@ -202,7 +202,7 @@ npx supabase migration list --remote=<ref> > <pasta>\migracoes.txt
 ### A.4 Fim da pausa
 
 1. Religue as seções do portal que estavam ligadas e avise a equipe.
-2. Apague as chaves S3: no terminal, feche o PowerShell; no painel, apague a access key criada no A.3.
+2. Apague as chaves S3: no terminal, feche o PowerShell; no painel, em **Access keys**, clique nos três pontos (**⋮**) da chave criada no A.3 e em **Revoke key**.
 
 ### A.5 Fechar o pacote com senha
 
@@ -235,7 +235,7 @@ Guarde a senha do pacote no gerenciador de senhas e o pacote num lugar seguro, d
 | Backup do banco falha logo no início | Docker Desktop fechado | abra o Docker e repita |
 | O terminal pede uma senha no backup do banco | acesso ao banco | cole a **senha do banco**, guardada na criação do projeto (manual 19, Parte 2) |
 | `rclone` ou o 7-Zip "não é reconhecido" | programa instalado há pouco | feche e abra o PowerShell. Se continuar, reinicie o computador |
-| Uma chave S3 foi parar num comando, mensagem ou captura | — | apague a access key no painel do Supabase e crie outra |
+| Uma chave S3 foi parar num comando, mensagem ou captura | — | revogue a chave no painel do Supabase (**⋮**, **Revoke key**) e crie outra |
 
 ## Lista de imagens
 

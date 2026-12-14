@@ -269,7 +269,7 @@ while ($true) {
     $temChave = [bool]$script:ChavesS3
     $script:ChavesS3 = $null
     if (-not $script:Tela.Form.Visible) { Exit-SemContas 1 -SoSupabase }
-    if ($temChave) { $mensagem += ' Se você não for tentar de novo, apague a chave S3 criada agora (Storage, S3, Access keys).' }
+    if ($temChave) { $mensagem += ' Se você não for tentar de novo, apague a chave S3 criada agora (Storage, S3, Access keys, três pontos, Revoke key).' }
     if ($ex.Data['reiniciar']) { $escolha = Show-Erro $mensagem -Reiniciar }
     else { $escolha = Show-Erro $mensagem -Dica 'A pasta aberta, sem senha, foi apagada. Tentar de novo recomeça o backup numa pasta nova. Se o erro se repetir, clique em Copiar detalhes e envie para quem ajuda você.' }
     if ($escolha -ne 'tentar') { Exit-SemContas 1 -SoSupabase }
@@ -290,9 +290,9 @@ Show-Fim 'Backup concluído' @(
   @{ Rotulo = 'Pasta'; Valor = (Split-Path $resultado.Pacote) },
   @{ Rotulo = 'Projeto no Supabase'; Valor = $resultado.Projeto }
 ) @(
-  'Guarde a senha do pacote no gerenciador de senhas. Sem ela, o pacote não abre.',
+  'Guarde a senha do pacote no gerenciador de senhas. Para abrir o pacote, use o 7-Zip (botão direito, 7-Zip): dois cliques não abrem.',
   'Copie o pacote para um disco externo guardado com cuidado. Não o envie por e-mail nem o coloque no OneDrive.',
-  "Apague a chave S3: no painel do Supabase, em Storage, S3, Access keys, apague a chave criada agora. Ela dá acesso a todas as fotos e comprovantes.",
+  'Apague a chave S3, que dá acesso a todas as fotos: no painel do Supabase, em Storage, S3, Access keys, clique nos três pontos da chave e em Revoke key.',
   'Religue o Portal público e as seções que estavam ligadas, em Configurações, e avise a equipe.',
   (Get-PassoContas $saiu -SoSupabase)
 ) '' (Split-Path $resultado.Pacote) 'Abrir a pasta'

@@ -427,7 +427,7 @@ function Disconnect-Contas {
 function Get-PassoContas([bool]$Saiu) {
   if ($Saiu) { $texto = 'Por segurança, este computador saiu das contas do Supabase e da Cloudflare.' }
   else { $texto = 'Não foi possível sair das contas do Supabase e da Cloudflare neste computador: veja no manual, Parte 4.3, como sair.' }
-  if ($script:TokenSupabase) { $texto += ' Falta apagar o token de acesso: em supabase.com/dashboard/account/tokens, clique na lixeira ao lado de CampusPet instalação.' }
+  if ($script:TokenSupabase) { $texto += ' Falta apagar o token de acesso: em supabase.com/dashboard/account/tokens, clique nos três pontos ao lado de CampusPet instalação e em Delete token.' }
   return $texto
 }
 

@@ -561,17 +561,24 @@ function Show-Token([string]$Erro = '') {
   $pg.Controls.Add((New-Rotulo 'O instalador precisa de um token de acesso da sua conta no Supabase, uma espécie de senha temporária. Faça assim:' 26 54 660 40 (New-Fonte 10) $script:CorAjuda))
   $cartao = New-Cartao 24 100 ($script:LarguraJanela - 48) 10 $script:CorCartao $script:CorBorda 12
   $y = Add-Itens $cartao @(
-    'Clique em Abrir a página de tokens, logo abaixo. Se o Supabase pedir, entre na sua conta.',
-    'Na página, clique em Generate new token. Dê o nome CampusPet instalação e confirme.',
-    'Copie o token que aparece. Ele começa com sbp_ e só aparece uma vez.',
-    'Volte a esta janela, cole o token no campo abaixo e clique em Continuar.'
+    'Clique em Abrir a página de tokens, logo abaixo, e depois em Generate new token.',
+    'Em Name, escreva CampusPet instalação. Em Expires in, escolha 24 hours.',
+    'Em Resource access, deixe Project e escolha a organização e o projeto do CampusPet.',
+    'Em Permissions, escolha Full access. Clique em Review access e depois em Create token.',
+    'Copie o token, que começa com sbp_ e só aparece uma vez. Cole abaixo e clique em Continuar.'
   ) 16 ($script:LarguraJanela - 48) -Numerada
   $abrir = New-Link 'Abrir a página de tokens' 46 ($y + 2) 300 22 { param($s, $e) Start-Process 'https://supabase.com/dashboard/account/tokens' }
   $cartao.Controls.Add($abrir)
-  $cartao.Height = $y + 34
+  # Caminho pelos menus, para quando o link não abrir ou mudar.
+  $caminho = 'Se o link não abrir: entre em supabase.com, clique na sua foto, no canto superior direito, depois em Account e, no menu da esquerda, em Access Tokens.'
+  $fonteCaminho = New-Fonte 9
+  $larguraCaminho = $script:LarguraJanela - 48 - 62
+  $alturaCaminho = Get-AlturaTexto $caminho $fonteCaminho $larguraCaminho
+  $cartao.Controls.Add((New-Rotulo $caminho 46 ($y + 28) $larguraCaminho $alturaCaminho $fonteCaminho $script:CorAjuda))
+  $cartao.Height = $y + 28 + $alturaCaminho + 12
   $pg.Controls.Add($cartao)
   $yCampo = 100 + $cartao.Height + 16
-  $campo = Add-Campo $pg 24 $yCampo ($script:LarguraJanela - 48) 'Token de acesso' 'Ele fica só na memória enquanto o instalador trabalha. No fim, o instalador lembra você de apagá-lo na mesma página.' '' -Senha
+  $campo = Add-Campo $pg 24 $yCampo ($script:LarguraJanela - 48) 'Token de acesso' 'Ele fica só na memória enquanto o instalador trabalha e expira em 24 horas. No fim, o instalador lembra você de apagá-lo.' '' -Senha
   if ($Erro) { $campo.Aviso.Text = "⚠  $Erro"; $campo.Moldura.Tag.Borda = $script:CorErro; $campo.Moldura.Invalidate() }
   $botoes = Add-Botoes $pg @(@{ Texto = 'Cancelar'; Escolha = 'cancelar' }, @{ Texto = 'Continuar'; Escolha = 'continuar'; Principal = $true })
   $script:Tela.Form.AcceptButton = $botoes['continuar']

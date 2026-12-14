@@ -139,12 +139,16 @@ _(imagens das telas do instalador a incluir)_
 **3. Entrar no Supabase e na Cloudflare.** Tudo pela janela do instalador e pelo navegador.
 
 - **Supabase:** a janela mostra **Entrar no Supabase** e pede um **token de acesso**, uma espécie de senha temporária da sua conta:
-  1. Clique em **Abrir a página de tokens**. O navegador abre a página **Access Tokens** do Supabase. Se pedir, entre na sua conta.
-  2. Clique em **Generate new token**, dê o nome `CampusPet instalação` e confirme.
-  3. Copie o token, que começa com `sbp_`. Ele só aparece uma vez.
-  4. Volte à janela do instalador, cole o token no campo **Token de acesso** e clique em **Continuar**.
+  1. Clique em **Abrir a página de tokens**. O navegador abre a página **Access Tokens** do Supabase. Se pedir, entre na sua conta. Se o link não abrir, chegue pelos menus: entre em **supabase.com**, clique na sua foto, no canto superior direito, depois em **Account** e, no menu da esquerda, em **Access Tokens**.
+  2. Clique em **Generate new token**. Abre o formulário **Generate token**.
+  3. Em **Name**, escreva `CampusPet instalação`. Em **Expires in**, escolha **24 hours**.
+  4. Em **Resource access**, deixe marcado **Project**. Logo abaixo, escolha a organização e depois o projeto criado na Parte 2.
+  5. Em **Permissions**, troque **Preset - No access** por **Full access**. Clique em **Review access**.
+  6. A etapa 2 mostra um resumo com o aviso **High risk**: é esperado, porque o instalador precisa mexer no projeto inteiro. Confira se o resumo mostra o seu projeto e **24 hours**, e clique em **Create token**.
+  7. Copie o token, que começa com `sbp_`. Ele só aparece uma vez.
+  8. Volte à janela do instalador, cole o token no campo **Token de acesso** e clique em **Continuar**.
 
-  O token fica só na memória enquanto o instalador trabalha: não é gravado no computador. Mas ele continua valendo na sua conta até ser apagado, e por isso a tela final lembra de apagá-lo (Parte 4.3).
+  O token fica só na memória enquanto o instalador trabalha: não é gravado no computador. Ele vale só para esse projeto e expira sozinho em 24 horas, mas, até lá, dá acesso total ao projeto. Por isso a tela final lembra de apagá-lo (Parte 4.3).
 
   _(imagens da página de tokens a incluir)_
 
@@ -181,10 +185,10 @@ Cada dado tem um botão **Copiar**. Os mesmos dados, e os próximos passos, fica
 
 **O instalador sai das contas sozinho.** Para instalar, você entrou no Supabase e na Cloudflare, e esse acesso fica guardado no computador. Enquanto ele estiver lá, quem usar este computador, ou um programa malicioso que rode nele, consegue ver e apagar os dados da instituição sem digitar senha nenhuma. Por isso, ao terminar, o instalador apaga esse acesso, e a tela final avisa nos **Próximos passos**. O sistema continua funcionando normalmente: isso não muda nada no site nem no banco. Na próxima atualização, o atualizador pede para você entrar de novo.
 
-**Apague o token de acesso do Supabase.** Ele não fica no computador, mas continua valendo na sua conta. Os **Próximos passos** lembram disso:
+**Apague o token de acesso do Supabase.** Ele não fica no computador e expira em 24 horas, mas até lá continua valendo na sua conta. Os **Próximos passos** lembram disso:
 
-1. Abra **supabase.com/dashboard/account/tokens**.
-2. Na linha **CampusPet instalação**, clique no ícone de lixeira e confirme.
+1. Abra **supabase.com/dashboard/account/tokens**, ou chegue pelos menus, como na Parte 4.2.
+2. Na linha **CampusPet instalação**, clique nos três pontos (**⋮**), no fim da linha, depois em **Delete token**, e confirme.
 
 _(imagem a incluir)_
 

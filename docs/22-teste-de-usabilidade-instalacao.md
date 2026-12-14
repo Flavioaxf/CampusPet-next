@@ -59,6 +59,10 @@ Leia ou entregue este texto antes de começar:
 > Suas senhas são só suas: guarde-as no gerenciador de senhas e não me mostre nenhuma. Use só dados inventados no sistema.
 >
 > Você pode parar a qualquer momento. No fim, vou pedir que você responda um formulário curto.
+>
+> Antes de começar, preciso da sua autorização para anotar o que acontecer e usar essas anotações e as suas respostas, **sem o seu nome**, para melhorar o sistema e no relatório do projeto. Você pode recusar e ainda assim fazer o teste, ou retirar a autorização depois.
+
+Marque antes de começar: ( ) a participante autorizou ( ) não autorizou. **Sem autorização, a observação e o formulário servem só para corrigir o manual e o instalador; nada dela vai para o relatório.**
 
 ## 5. Folha de observação (responsável)
 
@@ -141,7 +145,7 @@ Marque de **1 (discordo totalmente)** a **5 (concordo totalmente)**. As frases a
 
 ### 6.5 Autorização
 
-( ) Autorizo que minhas respostas e as observações deste teste sejam usadas, **sem meu nome**, para melhorar o sistema e no relatório do projeto.
+( ) Confirmo a autorização que dei antes do teste: minhas respostas e as observações podem ser usadas, **sem meu nome**, para melhorar o sistema e no relatório do projeto. Se não marcar, nada delas vai para o relatório.
 
 ## 7. Depois do teste
 
@@ -155,7 +159,7 @@ Marque de **1 (discordo totalmente)** a **5 (concordo totalmente)**. As frases a
 **Resultados** (responsável):
 
 - [ ] Calcular a nota da seção 6.3 (escala SUS, de 0 a 100): nas frases ímpares, some (nota − 1); nas pares, some (5 − nota); multiplique o total por 2,5. Em geral, acima de 68 é considerado bom.
-- [ ] Registrar no relatório (docs/16, ou no relatório da etapa seguinte), sem nomes: o perfil (seção 6.1), o tempo de cada parte, as ajudas, as notas, os pontos de travamento e as sugestões.
+- [ ] Só se a participante autorizou (seção 4 e 6.5): registrar no relatório (docs/16, ou no relatório da etapa seguinte), sem nomes: o perfil (seção 6.1), o tempo de cada parte, as ajudas, as notas, os pontos de travamento e as sugestões.
 - [ ] Cada problema encontrado vira um item no [registro de continuidade](registro-continuidade.md) ou uma correção no manual e no instalador, com a referência ao teste.
 - [ ] Guardar os formulários preenchidos fora do repositório, se tiverem qualquer dado pessoal.
 

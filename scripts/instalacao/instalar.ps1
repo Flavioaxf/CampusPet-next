@@ -125,6 +125,7 @@ function Invoke-Instalacao {
 
   Start-Etapa 'gestor'
   [void](New-Gestor $d.ref $d.endereco $d.gestor_nome $d.gestor_email $chaves.Secreta)
+  Save-Estado $d -SemGestor
   Set-Etapa 'gestor' 'ok'
   $script:EtapaAtual = $null
 

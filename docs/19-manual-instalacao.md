@@ -187,7 +187,7 @@ A tela **Instalação concluída** mostra:
 - o **projeto no Supabase**, com a ref (o código de 20 letras do projeto);
 - o e-mail do **gestor**.
 
-Cada dado tem um botão **Copiar**. Os mesmos dados, e os próximos passos, ficam no arquivo **`DADOS-DA-INSTALACAO.txt`**, dentro de `C:\CampusPet`. O link **Abrir o arquivo** abre esse arquivo. Ele não tem senhas: guarde uma cópia junto com os seus documentos. O backup e o suporte usam esses dados.
+Cada dado tem um botão **Copiar**. Os mesmos dados, e os próximos passos, ficam no arquivo **`DADOS-DA-INSTALACAO.txt`**, dentro de `C:\CampusPet`. O link **Abrir o arquivo** abre esse arquivo. Ele não tem senhas, e o e-mail do gestor aparece só em parte (como `ma***@exemplo.org`), para o arquivo não guardar o endereço de uma pessoa: anote o e-mail completo no gerenciador de senhas, junto com a senha de gestor. Guarde uma cópia do arquivo junto com os seus documentos. O backup e o suporte usam esses dados.
 
 **O instalador sai das contas sozinho.** Para instalar, você entrou no Supabase e na Cloudflare, e esse acesso fica guardado no computador. Enquanto ele estiver lá, quem usar este computador, ou um programa malicioso que rode nele, consegue ver e apagar os dados da instituição sem digitar senha nenhuma. Por isso, ao terminar, o instalador apaga esse acesso, e a tela final avisa nos **Próximos passos**. O sistema continua funcionando normalmente: isso não muda nada no site nem no banco. Na próxima atualização, o atualizador pede para você entrar de novo.
 

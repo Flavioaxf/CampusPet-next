@@ -275,8 +275,11 @@ function Get-EstadoValor($Estado, [string]$Nome) {
 }
 
 # Guarda só o que não é segredo, para o instalador e a atualização preencherem a janela.
-function Save-Estado([hashtable]$Dados) {
+# Com -SemGestor (depois que o convite sai), o nome e o e-mail do gestor deixam o arquivo: só
+# serviam para uma nova tentativa antes do convite.
+function Save-Estado([hashtable]$Dados, [switch]$SemGestor) {
   $permitidos = 'ref', 'projeto', 'site', 'endereco', 'gmail', 'remetente', 'gestor_nome', 'gestor_email'
+  if ($SemGestor) { $permitidos = @($permitidos | Where-Object { $_ -notlike 'gestor_*' }) }
   $saida = [ordered]@{}
   foreach ($k in $permitidos) { if ($Dados.ContainsKey($k) -and $Dados[$k]) { $saida[$k] = $Dados[$k] } }
   [pscustomobject]$saida | ConvertTo-Json | Set-Content -Path $script:ArquivoEstado -Encoding UTF8
@@ -734,6 +737,15 @@ function Get-VersaoSistema {
 }
 
 # Arquivo de texto com o que a pessoa precisa guardar. Não tem senhas nem chaves.
+# Mostra só o começo do e-mail, para o arquivo de dados não guardar o endereço inteiro de uma
+# pessoa: "maria.silva@exemplo.org" vira "ma***@exemplo.org". Dá para reconhecer a conta sem expô-la.
+function Get-EmailMascarado([string]$Email) {
+  $partes = $Email.Split('@')
+  if ($partes.Count -ne 2) { return '***' }
+  $n = [Math]::Min(2, [Math]::Max(1, $partes[0].Length - 1))
+  return $partes[0].Substring(0, $n) + '***@' + $partes[1]
+}
+
 function Save-DadosInstalacao([hashtable]$D, [string]$NomeSistema, [string[]]$Pendentes = @()) {
   $agora = Get-Date -Format 'dd/MM/yyyy HH:mm'
   $backup = ''
@@ -753,7 +765,7 @@ Projeto no Supabase: $($D.projeto) (ref $($D.ref))
 Painel do Supabase: https://supabase.com/dashboard/project/$($D.ref)
 Projeto do site na Cloudflare: $($D.site)
 E-mail que envia as mensagens do sistema: $($D.gmail)
-Primeiro gestor: $($D.gestor_nome) <$($D.gestor_email)>
+Primeiro gestor: $(Get-EmailMascarado $D.gestor_email) (e-mail do convite, mostrado em parte)
 
 Senhas (não estão aqui; guarde no gerenciador de senhas):
 - a senha da conta Google do sistema e a senha de app criada para ele;
@@ -761,8 +773,8 @@ Senhas (não estão aqui; guarde no gerenciador de senhas):
 - a senha de gestor, escolhida por você ao abrir o convite.
 
 Próximos passos:
-1. Abra o e-mail de convite enviado para $($D.gestor_email). Se não estiver na caixa
-   de entrada, confira o spam. Clique no link e escolha a sua senha.
+1. Abra o e-mail de convite enviado para $(Get-EmailMascarado $D.gestor_email). Se não estiver
+   na caixa de entrada, confira o spam. Clique no link e escolha a sua senha.
 2. Entre no sistema e siga a parte "Primeiro acesso" do manual para configurar a instituição.
 $backup
 Para fazer um backup: dê dois cliques em Backup.cmd, nesta pasta (docs/20-manual-backup.md).

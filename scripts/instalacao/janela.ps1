@@ -292,7 +292,7 @@ function Start-Tela([string]$Subtitulo, [object[]]$Etapas) {
     if ($d.TextLength -gt 400000) { $d.Text = $d.Text.Substring($d.TextLength - 200000) }
     $d.AppendText($Texto + "`r`n")
   }
-  $t.Acao = { param($Texto) $script:Tela.RotuloAcao.Text = $Texto }
+  $t.Acao = { param($Texto) $script:Tela.RotuloAcao.Text = $Texto; $script:Tela.RotuloInstrucao.Text = '' }
   $t.Instrucao = { param($Texto) $script:Tela.RotuloInstrucao.Text = $Texto }
   $t.Etapa = {
     param($Id, $Estado)

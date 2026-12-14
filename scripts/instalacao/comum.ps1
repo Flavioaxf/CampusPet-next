@@ -470,7 +470,7 @@ function Set-VariaveisFuncoes([string]$Ref, [string]$Endereco) {
   Show-Ok 'variáveis das funções gravadas.'
 }
 
-# Configuração de login e e-mail do projeto (antes, Partes 2.2, 3, 6.2 e 6.3 do manual), gravada
+# Configuração da API, do login e do e-mail do projeto (antes, Partes 2.2, 3, 6.2 e 6.3 do manual), gravada
 # pelo CLI a partir de um arquivo temporário. A senha de app vai só no ambiente do CLI.
 # O limite de e-mails por hora fica no padrão do Supabase para SMTP próprio (decisão de 14/12/2026).
 function Set-ConfigLogin([string]$Ref, [string]$Endereco, [string]$Gmail, [string]$Remetente, [string]$SenhaApp) {
@@ -486,6 +486,12 @@ function Set-ConfigLogin([string]$Ref, [string]$Endereco, [string]$Gmail, [strin
   $remetenteToml = ConvertTo-TomlTexto $Remetente.Trim()
   $config = @"
 project_id = "campuspet-instalacao"
+
+[api]
+enabled = true
+schemas = ["public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
 
 [realtime]
 enabled = false

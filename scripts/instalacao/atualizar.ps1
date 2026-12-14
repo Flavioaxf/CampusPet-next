@@ -70,5 +70,8 @@ Write-Host ''
 Write-Host '=== Atualização concluída ===' -ForegroundColor Green
 Write-Host "Abra https://$Site.pages.dev e recarregue a página. Se aparecer Nova versão disponível, toque em Atualizar."
 if (-not $SemJanela -and -not $script:Simular) {
-  Show-JanelaFim "Atualização concluída.`n`nAbra https://$Site.pages.dev e recarregue a página. Se aparecer Nova versão disponível, toque em Atualizar."
+  Show-JanelaFim -Titulo 'Atualização concluída' -Endereco "https://$Site.pages.dev" -Proximos @(
+    'Abra o site e recarregue a página',
+    'Se aparecer Nova versão disponível, toque em Atualizar'
+  )
 }

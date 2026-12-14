@@ -144,5 +144,11 @@ Write-Host '  - Parte 7: primeira pessoa gestora;'
 Write-Host '  - Parte 8: primeiro acesso.'
 Write-Host 'A pasta .wrangler criada aqui pode ser apagada.'
 if (-not $SemJanela -and -not $script:Simular) {
-  Show-JanelaFim "A parte automática terminou.`n`nSite: $enderecoSite`n`nAgora siga o manual, no painel do Supabase: Parte 3 (antes de criar qualquer conta), 6.2, 6.3, 7 e 8."
+  Show-JanelaFim -Titulo 'Instalação: parte automática concluída' -Endereco $enderecoSite -Proximos @(
+    'Parte 3: login e segurança das contas (antes de criar qualquer conta)',
+    'Parte 6.2: endereços do login',
+    'Parte 6.3: e-mail (SMTP)',
+    'Parte 7: primeira pessoa gestora',
+    'Parte 8: primeiro acesso'
+  )
 }

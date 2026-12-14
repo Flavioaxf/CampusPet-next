@@ -112,7 +112,7 @@ Envie este texto ao participante antes do teste. Ele o deixa aberto ao lado do m
 
 > **Quando parar de compartilhar a tela**
 >
-> A chamada está sendo gravada. Em alguns momentos, aparecem na sua tela senhas, códigos e dados que só você pode ver. Nesses momentos:
+> Em alguns momentos, aparecem na sua tela senhas, códigos e dados que só você pode ver. Mesmo que a chamada não seja gravada, ninguém além de você deve vê-los. Nesses momentos:
 >
 > 1. Diga "vou pausar" e **pare de compartilhar a tela** (no Meet, clique em **Parar apresentação**).
 > 2. Faça o passo e guarde o que for preciso no gerenciador de senhas.

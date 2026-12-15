@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Alert, Badge, Card, Spinner } from '@/components/ui/feedback';
 import { Field, Input, Select } from '@/components/ui/form';
+import { ActionRow, DetailList, ItemHeader, PageHeader } from '@/components/ui/layout';
+import { ScrollTabs } from '@/components/ui/tabs';
 import { formatDate, formatDateTime, institutionToday } from '@/features/animals/labels';
 import { useClampPage, useIntentKey } from '@/features/approvals/api';
 import { Pager } from '@/features/approvals/ApprovalsPage';
@@ -50,44 +52,42 @@ export function FinancePage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Financeiro</h1>
-          <p className="text-sm text-slate-600">
-            {isManager
-              ? 'Doações e despesas confirmadas. Pendências e doações materiais não entram no saldo.'
-              : 'Lançamentos que você registrou e foram confirmados. Propostas aguardando decisão ficam em Pendências.'}
-          </p>
-        </div>
-        <Button onClick={() => setCreating(true)}>Novo lançamento</Button>
-      </div>
+      <PageHeader
+        title="Financeiro"
+        actions={<Button onClick={() => setCreating(true)}>Novo lançamento</Button>}
+        help={
+          isManager ? (
+            <>
+              <p>Aqui ficam as doações e despesas já confirmadas.</p>
+              <p>
+                Os totais valem para o período inteiro, não só para a página da lista. Um estorno conta na data do
+                estorno.
+              </p>
+              <p>
+                Lançamentos aguardando aprovação (em Pendências) e doações materiais não entram no saldo. O saldo começa
+                no primeiro registro do sistema, sem valor anterior.
+              </p>
+            </>
+          ) : (
+            <p>
+              Aqui ficam os lançamentos que você registrou e que já foram confirmados. Propostas aguardando decisão
+              ficam em Pendências.
+            </p>
+          )
+        }
+      />
 
       {feedback && <Alert tone={feedback.tone}>{feedback.text}</Alert>}
 
       {tabs.length > 1 && (
-        <div
-          role="tablist"
-          aria-label="Seções do financeiro"
-          className="flex flex-wrap gap-1 border-b border-slate-200"
-        >
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              id={`fin-tab-${t.id}`}
-              aria-selected={tab === t.id}
-              aria-controls={`fin-panel-${t.id}`}
-              onClick={() => setTab(t.id)}
-              className={cn(
-                'min-h-11 rounded-t-md px-4 text-sm font-medium',
-                tab === t.id ? 'border-b-2 border-brand-700 text-brand-800' : 'text-slate-600 hover:bg-slate-100',
-              )}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+        <ScrollTabs
+          label="Seções do financeiro"
+          idPrefix="fin-tab"
+          panelPrefix="fin-panel"
+          tabs={tabs}
+          active={tab}
+          onChange={setTab}
+        />
       )}
 
       <div role={tabs.length > 1 ? 'tabpanel' : undefined} id={`fin-panel-${tab}`} aria-labelledby={`fin-tab-${tab}`}>
@@ -110,44 +110,91 @@ export function FinancePage() {
 // ---- Lançamentos ------------------------------------------------------------------------------
 
 function EntriesSection({ isManager, onFeedback }: { isManager: boolean; onFeedback: (f: Feedback) => void }) {
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  // Gestor: período explícito (início do mês até hoje), o mesmo para a lista e para os totais; início
+  // vazio = todo o histórico até a data final. Voluntário: datas opcionais, só para filtrar a lista.
+  const [from, setFrom] = useState(() => (isManager ? monthStart(institutionToday()) : ''));
+  const [to, setTo] = useState(() => (isManager ? institutionToday() : ''));
   const [kind, setKind] = useState<EntryKind | ''>('');
   const [page, setPage] = useState(0);
   const [reversing, setReversing] = useState<EntryRow | null>(null);
   const [attachmentsOf, setAttachmentsOf] = useState<EntryRow | null>(null);
-  const list = useEntries({ from, to, kind, page });
+  const periodError = isManager ? managerPeriodError(from, to) : undefined;
+  const list = useEntries({ from, to, kind, page }, !periodError);
   useClampPage(page, setPage, list);
+  const today = institutionToday();
+  const isCurrentMonth = from === monthStart(today) && to === today;
+  const isAllHistory = from === '' && to === today;
+
+  function setPeriod(nextFrom: string, nextTo: string) {
+    setFrom(nextFrom);
+    setTo(nextTo);
+    setPage(0);
+  }
 
   return (
     <div className="space-y-4">
-      <Card className="grid gap-4 sm:grid-cols-3">
-        <Field label="De">
-          {(p) => (
-            <Input
-              {...p}
-              type="date"
-              value={from}
-              onChange={(e) => {
-                setFrom(e.target.value);
-                setPage(0);
-              }}
-            />
-          )}
-        </Field>
-        <Field label="Até">
-          {(p) => (
-            <Input
-              {...p}
-              type="date"
-              value={to}
-              onChange={(e) => {
-                setTo(e.target.value);
-                setPage(0);
-              }}
-            />
-          )}
-        </Field>
+      <Card className="space-y-3">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field
+            label={isManager ? 'Início do período' : 'De'}
+            hint={isManager && !from ? 'Sem data inicial: desde o primeiro registro.' : undefined}
+          >
+            {(p) => (
+              <Input
+                {...p}
+                type="date"
+                value={from}
+                onChange={(e) => {
+                  setFrom(e.target.value);
+                  setPage(0);
+                }}
+              />
+            )}
+          </Field>
+          <Field label={isManager ? 'Fim do período' : 'Até'} required={isManager} error={periodError}>
+            {(p) => (
+              <Input
+                {...p}
+                type="date"
+                value={to}
+                onChange={(e) => {
+                  setTo(e.target.value);
+                  setPage(0);
+                }}
+              />
+            )}
+          </Field>
+        </div>
+        {isManager && (
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Atalhos de período">
+            <Button
+              variant="outline"
+              size="sm"
+              className={PRESSED}
+              aria-pressed={isCurrentMonth}
+              onClick={() => setPeriod(monthStart(today), today)}
+            >
+              Mês atual
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className={PRESSED}
+              aria-pressed={isAllHistory}
+              onClick={() => setPeriod('', today)}
+            >
+              Todo o histórico
+            </Button>
+          </div>
+        )}
+      </Card>
+
+      {isManager && !periodError && <PeriodTotals from={from} to={to} />}
+
+      {/* B-42: o filtro Tipo fica no cabeçalho da lista, então a posição já mostra que ele só muda a
+          lista; os totais acima continuam com todos os tipos. */}
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(9rem,12rem)] items-end gap-3">
+        <h2 className="pb-2.5 font-semibold">{isManager ? 'Lançamentos do período' : 'Seus lançamentos'}</h2>
         <Field label="Tipo">
           {(p) => (
             <Select
@@ -167,9 +214,9 @@ function EntriesSection({ isManager, onFeedback }: { isManager: boolean; onFeedb
             </Select>
           )}
         </Field>
-      </Card>
+      </div>
 
-      {list.isPending ? (
+      {periodError ? null : list.isPending ? (
         <Spinner label="Carregando lançamentos…" />
       ) : list.isError ? (
         <Alert tone="error">{toAppError(list.error).message}</Alert>
@@ -177,12 +224,23 @@ function EntriesSection({ isManager, onFeedback }: { isManager: boolean; onFeedb
         <Card>Nenhum lançamento confirmado encontrado.</Card>
       ) : (
         <>
-          <ul className="space-y-3" aria-label="Lançamentos">
+          {/* Enquanto a lista do novo filtro carrega, a anterior fica visível, mas sem ações. */}
+          {list.isPlaceholderData && (
+            <p role="status" className="text-sm text-slate-700">
+              Atualizando a lista para o período e o tipo escolhidos…
+            </p>
+          )}
+          <ul
+            className={cn('space-y-3', list.isPlaceholderData && 'opacity-60')}
+            aria-label="Lançamentos"
+            aria-busy={list.isPlaceholderData || undefined}
+          >
             {list.data.rows.map((row) => (
               <li key={row.id}>
                 <EntryCard
                   row={row}
                   isManager={isManager}
+                  stale={list.isPlaceholderData}
                   onReverse={() => setReversing(row)}
                   onAttachments={() => setAttachmentsOf(row)}
                 />
@@ -219,11 +277,14 @@ function EntriesSection({ isManager, onFeedback }: { isManager: boolean; onFeedb
 function EntryCard({
   row,
   isManager,
+  stale,
   onReverse,
   onAttachments,
 }: {
   row: EntryRow;
   isManager: boolean;
+  /** Linha de um filtro anterior, exibida enquanto o novo carrega: ações desativadas. */
+  stale: boolean;
   onReverse: () => void;
   onAttachments: () => void;
 }) {
@@ -234,98 +295,73 @@ function EntryCard({
       ? [row.material_quantity, row.material_unit].filter(Boolean).join(' ') || 'Doação material'
       : formatBRL(row.amount);
   return (
-    <Card className="space-y-2 p-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="space-y-1">
-          <p className="font-medium">
-            {ENTRY_KIND_LABEL[kind]} · {row.category_name}
-          </p>
-          <p className="text-sm text-slate-700">{row.description}</p>
-        </div>
-        <div className="text-right">
-          <p
-            className={cn(
-              'text-lg font-semibold tabular-nums',
-              reversed && 'text-slate-500 line-through',
-              !reversed && kind === 'expense' && 'text-red-800',
-              !reversed && kind === 'monetary_donation' && 'text-emerald-800',
-            )}
-          >
-            {kind === 'expense' ? '− ' : ''}
-            {value}
-          </p>
-          {reversed && <Badge tone="danger">Estornado</Badge>}
-        </div>
-      </div>
-      <dl className="grid gap-x-4 gap-y-1 text-sm text-slate-600 sm:grid-cols-2">
-        <div>
-          <dt className="inline">Data: </dt>
-          <dd className="inline">{formatDate(row.effective_on)}</dd>
-        </div>
-        {row.method && (
-          <div>
-            <dt className="inline">Forma: </dt>
-            <dd className="inline">{METHOD_LABEL[row.method] ?? row.method}</dd>
-          </div>
-        )}
-        {kind === 'material_donation' && row.estimated_value && (
-          <div>
-            <dt className="inline">Valor estimado (fora do saldo): </dt>
-            <dd className="inline">{formatBRL(row.estimated_value)}</dd>
-          </div>
-        )}
-        {row.animal_id && (
-          <div>
-            <dt className="inline">Animal: </dt>
-            <dd className="inline">
+    <Card className="space-y-3 p-4">
+      <ItemHeader
+        // B-34: a doação em dinheiro não tem categoria; o título passa a ser a descrição.
+        title={row.category_name ?? row.description}
+        subtitle={row.category_name ? row.description : undefined}
+        aside={
+          <>
+            <p
+              className={cn(
+                'text-lg leading-tight font-semibold whitespace-nowrap tabular-nums',
+                reversed && 'text-slate-500 line-through',
+                !reversed && kind === 'expense' && 'text-red-800',
+                !reversed && kind === 'monetary_donation' && 'text-emerald-800',
+              )}
+            >
+              {kind === 'expense' ? '− ' : ''}
+              {value}
+            </p>
+            <span className="text-xs text-slate-600">{ENTRY_KIND_LABEL[kind]}</span>
+            {reversed && <Badge tone="danger">Estornado</Badge>}
+          </>
+        }
+      />
+      <DetailList
+        items={[
+          { label: 'Data', value: formatDate(row.effective_on) },
+          row.method && { label: 'Forma', value: METHOD_LABEL[row.method] ?? row.method },
+          kind === 'material_donation' &&
+            row.estimated_value && {
+              label: 'Valor estimado',
+              value: `${formatBRL(row.estimated_value)} (fora do saldo)`,
+            },
+          row.animal_id && {
+            label: 'Animal',
+            value: (
               <Link to={`/app/animais/${row.animal_id}`} className="text-brand-700 underline underline-offset-4">
                 {row.animal_name}
               </Link>
-            </dd>
-          </div>
-        )}
-        {row.donor_name && (
-          <div>
-            <dt className="inline">Doador: </dt>
-            <dd className="inline">{row.donor_name}</dd>
-          </div>
-        )}
-        <div className="sm:col-span-2">
-          <dt className="inline">Registro: </dt>
-          <dd className="inline">
-            {row.from_approval
-              ? `Registrado por ${row.created_by_name}, confirmado por ${row.confirmed_by_name} em ${formatDateTime(row.confirmed_at)}`
-              : `Confirmado por ${row.confirmed_by_name} em ${formatDateTime(row.confirmed_at)}`}
-          </dd>
-        </div>
-        {reversed && (
-          <div className="sm:col-span-2">
-            <dt className="inline">Estorno: </dt>
-            <dd className="inline">
-              {formatDate(row.reversed_on)} por {row.reversed_by_name} — {row.reversal_reason}
-            </dd>
-          </div>
-        )}
-      </dl>
-      <div className="flex flex-wrap justify-end gap-2">
+            ),
+          },
+          row.donor_name && { label: 'Doador', value: row.donor_name },
+          row.from_approval && { label: 'Registrado por', value: row.created_by_name },
+          { label: 'Confirmado por', value: row.confirmed_by_name },
+          { label: 'Confirmado em', value: formatDateTime(row.confirmed_at) },
+          reversed && { label: 'Estornado em', value: `${formatDate(row.reversed_on)} por ${row.reversed_by_name}` },
+          reversed && { label: 'Motivo do estorno', value: row.reversal_reason },
+        ]}
+      />
+      <ActionRow>
         {row.attachment_count > 0 && (
-          <Button variant="outline" size="sm" onClick={onAttachments}>
+          <Button variant="outline" size="sm" disabled={stale} onClick={onAttachments}>
             Comprovantes ({row.attachment_count})
           </Button>
         )}
         {isManager && !reversed && (
-          <Button variant="outline" size="sm" onClick={onReverse}>
+          <Button variant="outline" size="sm" disabled={stale} onClick={onReverse}>
             Estornar
           </Button>
         )}
-      </div>
+      </ActionRow>
     </Card>
   );
 }
 
 function ReverseDialog({ entry, onClose, onDone }: { entry: EntryRow; onClose: () => void; onDone: () => void }) {
   const reverse = useReverseEntry();
-  const intent = useIntentKey();
+  const intent = useIntentKey('finance.reverse');
   const today = institutionToday();
   const [effectiveOn, setEffectiveOn] = useState(today);
   const [reason, setReason] = useState('');
@@ -400,6 +436,54 @@ function ReverseDialog({ entry, onClose, onDone }: { entry: EntryRow; onClose: (
   );
 }
 
+// ---- Totais do período acima da lista do gestor (RN-12) ----------------------------------------
+
+/** Atalho de período escolhido: destaque visual além do estado anunciado (aria-pressed). */
+const PRESSED = 'aria-pressed:border-brand-700 aria-pressed:bg-slate-100 aria-pressed:text-brand-800';
+
+/** Data usada no resumo quando o início está vazio (todo o histórico); não há lançamento anterior a ela. */
+const HISTORY_START = '0001-01-01';
+
+function managerPeriodError(from: string, to: string) {
+  if (!to) return 'Informe o fim do período.';
+  if (!from) return undefined;
+  if (to < from) return 'O fim não pode ser anterior ao início.';
+  return undefined;
+}
+
+/**
+ * Mesmos totais do Resumo (`finance_summary`), calculados pelo banco para o período inteiro, e não
+ * pela página carregada nem pelo filtro Tipo. Estornos contam na data do estorno; pendências e
+ * doações materiais ficam fora.
+ */
+function PeriodTotals({ from, to }: { from: string; to: string }) {
+  const summary = useSummary(from || HISTORY_START, to, true);
+  const s = summary.data;
+  return (
+    <section aria-labelledby="fin-period-totals" className="space-y-2">
+      <h2 id="fin-period-totals" className="font-semibold">
+        {from
+          ? `Totais de ${formatDate(from)} a ${formatDate(to)}`
+          : `Totais de todo o histórico até ${formatDate(to)}`}
+      </h2>
+      {summary.isPending ? (
+        <Spinner label="Calculando totais…" />
+      ) : summary.isError ? (
+        <Alert tone="error">{toAppError(summary.error).message}</Alert>
+      ) : (
+        s && (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Metric label="Entradas" value={formatBRL(s.income)} />
+            <Metric label="Despesas líquidas" value={formatBRL(s.expenses)} />
+            <Metric label="Resultado do período" value={formatBRL(s.result)} />
+            <Metric label={`Saldo das movimentações até ${formatDate(to)}`} value={formatBRL(s.balance_until_to)} />
+          </div>
+        )
+      )}
+    </section>
+  );
+}
+
 // ---- Resumo (RN-12) -----------------------------------------------------------------------------
 
 function SummarySection() {
@@ -434,7 +518,7 @@ function SummarySection() {
               <Metric
                 label="Saldo das movimentações registradas"
                 value={formatBRL(s.balance_until_to)}
-                hint={`Acumulado até ${formatDate(to)}. Não inclui saldo anterior ao sistema.`}
+                hint={`Acumulado até ${formatDate(to)}.`}
               />
             </div>
             <Card className="space-y-1 text-sm">
@@ -464,6 +548,12 @@ function Metric({ label, value, hint }: { label: string; value: string; hint?: s
 
 // ---- Categorias ---------------------------------------------------------------------------------
 
+// B-35 (5): a quais lançamentos cada grupo se aplica (RF-10). B-34: a doação em dinheiro não tem categoria.
+const CATEGORY_KIND_HINT: Record<CategoryKind, string> = {
+  donation: 'Usadas nas doações materiais.',
+  expense: 'Usadas nas despesas.',
+};
+
 function CategoriesSection({ onFeedback }: { onFeedback: (f: Feedback) => void }) {
   const list = useCategories(undefined, true);
   const create = useCreateCategory();
@@ -476,7 +566,7 @@ function CategoriesSection({ onFeedback }: { onFeedback: (f: Feedback) => void }
     <div className="space-y-4">
       <Card>
         <form
-          className="grid gap-4 sm:grid-cols-[1fr_2fr_auto] sm:items-end"
+          className="grid gap-4 sm:grid-cols-[1fr_2fr_auto] sm:items-start"
           noValidate
           onSubmit={(event) => {
             event.preventDefault();
@@ -511,9 +601,13 @@ function CategoriesSection({ onFeedback }: { onFeedback: (f: Feedback) => void }
           <Field label="Nova categoria" error={error ?? undefined}>
             {(p) => <Input {...p} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />}
           </Field>
-          <Button type="submit" disabled={create.isPending}>
-            Adicionar
-          </Button>
+          {/* B-35: o botão fica na altura do campo (abaixo do espaço do rótulo) e não sobe quando aparece
+              uma mensagem de erro sob o campo ao lado. */}
+          <div className="sm:pt-6">
+            <Button type="submit" className="w-full sm:w-auto" disabled={create.isPending}>
+              Adicionar
+            </Button>
+          </div>
         </form>
       </Card>
       {list.isPending ? (
@@ -524,18 +618,18 @@ function CategoriesSection({ onFeedback }: { onFeedback: (f: Feedback) => void }
         (['donation', 'expense'] as const).map((k) => (
           <section key={k} className="space-y-2" aria-label={`Categorias de ${CATEGORY_KIND_LABEL[k].toLowerCase()}`}>
             <h2 className="font-semibold">{CATEGORY_KIND_LABEL[k]}</h2>
+            <p className="text-sm text-slate-600">{CATEGORY_KIND_HINT[k]}</p>
             <ul className="space-y-2">
               {list.data
                 .filter((c) => c.kind === k)
                 .map((c) => (
                   <li key={c.id}>
-                    <Card className="flex flex-wrap items-center justify-between gap-2 p-3">
-                      <span className="flex items-center gap-2">
-                        {c.name}
-                        {!c.active && <Badge>Inativa</Badge>}
-                      </span>
-                      <Button variant="outline" size="sm" onClick={() => setEditing(c)}>
-                        Editar {c.name}
+                    <Card className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 p-3">
+                      <span className="min-w-0 break-words">{c.name}</span>
+                      {c.active ? <span /> : <Badge>Inativa</Badge>}
+                      {/* B-35: só "Editar" visível; o nome acessível começa pelo texto visível. */}
+                      <Button variant="outline" size="sm" aria-label={`Editar ${c.name}`} onClick={() => setEditing(c)}>
+                        Editar
                       </Button>
                     </Card>
                   </li>
@@ -600,7 +694,7 @@ function CategoryDialog({
           {(p) => <Input {...p} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />}
         </Field>
         <label className="flex min-h-11 items-center gap-2 text-sm">
-          <input type="checkbox" className="size-4" checked={active} onChange={(e) => setActive(e.target.checked)} />
+          <input type="checkbox" className="size-6" checked={active} onChange={(e) => setActive(e.target.checked)} />
           Categoria ativa
         </label>
         {error && <Alert tone="error">{error}</Alert>}

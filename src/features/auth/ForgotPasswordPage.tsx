@@ -7,6 +7,7 @@ import { Alert } from '@/components/ui/feedback';
 import { Field, Input } from '@/components/ui/form';
 import { supabase } from '@/lib/supabase';
 import { AuthLayout } from './AuthLayout';
+import { isTechnicalFailure } from './auth-errors';
 import { emailSchema, type EmailInput } from './schemas';
 
 export function ForgotPasswordPage() {
@@ -19,9 +20,15 @@ export function ForgotPasswordPage() {
     const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${window.location.origin}/redefinir-senha`,
     });
-    // A resposta é a mesma para e-mails existentes ou não (RF-01); só limites de envio são informados.
+    // A resposta é a mesma para e-mails existentes ou não (RF-01). Só são informados o limite de envio
+    // e a falha técnica (rede, chave recusada, servidor), que o Auth devolve igual para qualquer e-mail;
+    // os demais erros continuam com a mensagem genérica para não revelar contas.
     if (resetError?.status === 429) {
       setError('Muitas solicitações. Aguarde alguns minutos e tente novamente.');
+      return;
+    }
+    if (resetError && isTechnicalFailure(resetError.status)) {
+      setError('Não foi possível enviar o pedido agora. Verifique sua conexão e tente novamente.');
       return;
     }
     setSent(true);

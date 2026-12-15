@@ -14,6 +14,9 @@ export default tseslint.config(
       'test-results',
       'supabase/functions/**',
       'src/types/database.ts',
+      // Cópias locais de trabalho (worktrees e instância isolada de testes), fora do Git.
+      '.claude/worktrees/**',
+      '.claude/iso/**',
     ],
   },
   {

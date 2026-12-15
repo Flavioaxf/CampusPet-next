@@ -2,6 +2,7 @@ import { Navigate, Outlet, useLocation } from 'react-router';
 import { Alert, Spinner } from '@/components/ui/feedback';
 import { useAuth } from './AuthProvider';
 import { useProfile, type Role } from './profile';
+import { useOnline } from '@/pwa/pwa-state';
 
 /**
  * Guarda de rota: exige sessão e perfil ativo validado no backend. Ocultar rotas
@@ -12,6 +13,11 @@ export function RequireAuth({ roles }: { roles?: Role[] }) {
   const location = useLocation();
   const profile = useProfile();
 
+  const online = useOnline();
+
+  // Sem conexão, a verificação no servidor fica em espera até a rede voltar:
+  // mostra o motivo em vez de um carregamento sem fim. Nada é liberado sem ela.
+  if (!online && (!initialized || (session && profile.isPending))) return <WaitingForConnection />;
   if (!initialized) return <Spinner label="Verificando sessão…" />;
   if (!session) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   if (profile.isPending) return <Spinner label="Verificando acesso…" />;
@@ -24,4 +30,15 @@ export function RequireAuth({ roles }: { roles?: Role[] }) {
     );
   }
   return <Outlet />;
+}
+
+function WaitingForConnection() {
+  return (
+    <div className="mx-auto max-w-md p-6">
+      <Alert>
+        <strong className="font-semibold">Sem conexão.</strong> O acesso é conferido no servidor, por isso nenhum dado
+        aparece agora. A tela abre sozinha quando a conexão voltar.
+      </Alert>
+    </div>
+  );
 }

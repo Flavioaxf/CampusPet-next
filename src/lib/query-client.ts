@@ -20,14 +20,26 @@ export function createQueryClient(onSessionInvalid: SessionInvalidHandler) {
         refetchOnWindowFocus: true,
         staleTime: 30_000,
       },
-      mutations: { retry: false },
+      // Sem fila local (05 §8): sem conexão, a operação é tentada na hora e falha com aviso, em vez
+      // de ficar pausada e ser enviada sozinha quando a rede voltar. Só aparece como concluída
+      // depois da confirmação do servidor.
+      mutations: { retry: false, networkMode: 'always' },
     },
   });
 }
 
-/** Cancela consultas pendentes e remove todo o cache (logout, troca de usuário, sessão inválida). */
+/**
+ * Cancela consultas pendentes e remove todo o cache (logout, troca de usuário, sessão inválida).
+ * A remoção é síncrona: esperar o cancelamento antes de limpar deixava uma brecha em que a tela
+ * seguinte (ex.: o painel logo após o login) iniciava uma consulta que em seguida era apagada,
+ * e a tela ficava em "Carregando…" para sempre.
+ */
 export async function resetQueryCache(client: QueryClient) {
-  await client.cancelQueries();
+  const cancelled = client
+    .getQueryCache()
+    .getAll()
+    .map((query) => query.cancel({ revert: true }));
   client.getMutationCache().clear();
   client.clear();
+  await Promise.all(cancelled);
 }

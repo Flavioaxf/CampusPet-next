@@ -26,3 +26,8 @@ Thumbs.db
 
 # Credenciais fictícias geradas por npm run demo:seed (somente local)
 .demo-credentials.local
+
+# Dados da instalação feita pelo instalador (sem segredos), guardados só no computador que instalou.
+.instalacao.json
+DADOS-DA-INSTALACAO.txt
+.wrangler/

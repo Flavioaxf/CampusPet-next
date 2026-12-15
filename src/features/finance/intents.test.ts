@@ -1,5 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { contentHash, intentKeyFor, resetIntentsForTests, settleIntent, uploadOnce } from './intents';
+import {
+  contentHash,
+  intentGeneration,
+  intentKeyFor,
+  renewIntentKey,
+  resetIntentsForTests,
+  settleIntent,
+  uploadOnce,
+} from './intents';
 
 beforeEach(() => resetIntentsForTests());
 
@@ -19,6 +27,85 @@ describe('intenções de lançamento', () => {
     const key = intentKeyFor(a);
     settleIntent(a, []);
     expect(intentKeyFor(a)).not.toBe(key);
+  });
+
+  it('renovar dá chave nova ao mesmo conteúdo e a mantém para a retomada seguinte (B-24)', () => {
+    const a = { kind: 'expense', amount: '10.00' };
+    const old = intentKeyFor(a);
+    const renewed = renewIntentKey(a, old);
+    expect(renewed).not.toBe(old);
+    expect(intentKeyFor({ kind: 'expense', amount: '10.00' })).toBe(renewed);
+  });
+
+  it('retomadas simultâneas da mesma chave encerrada recebem a mesma sucessora, mesmo depois da conclusão de uma delas', () => {
+    const a = { kind: 'expense', amount: '10.00' };
+    const old = intentKeyFor(a);
+    const first = renewIntentKey(a, old);
+    expect(renewIntentKey(a, old)).toBe(first);
+    // Uma retomada concluiu (resultado recebido); a outra, atrasada, renova a mesma chave antiga.
+    settleIntent(a, []);
+    expect(renewIntentKey(a, old)).toBe(first);
+    // A sucessora encerrada também tem uma única sucessora.
+    const second = renewIntentKey(a, first);
+    expect(second).not.toBe(first);
+    expect(renewIntentKey(a, first)).toBe(second);
+  });
+
+  it('resposta atrasada de uma tentativa anterior não encerra a tentativa mais recente', async () => {
+    const a = { kind: 'expense', amount: '10.00' };
+    const k1 = intentKeyFor(a);
+    const k2 = renewIntentKey(a, k1);
+    const k3 = renewIntentKey(a, k2);
+    let uploads = 0;
+    await uploadOnce('hash-1', async () => `arquivo-${++uploads}`);
+    // Chega a confirmação de K2 depois de K3 registrada (e com a confirmação de K3 perdida).
+    settleIntent(a, ['hash-1'], k2);
+    expect(intentKeyFor(a)).toBe(k3);
+    // O comprovante continua o mesmo para a retomada de K3.
+    await expect(uploadOnce('hash-1', async () => `arquivo-${++uploads}`)).resolves.toBe('arquivo-1');
+    // A confirmação de K3 encerra a intenção.
+    settleIntent(a, ['hash-1'], k3);
+    expect(intentKeyFor(a)).not.toBe(k3);
+  });
+
+  it('retomada que renova depois de outra concluir reutiliza o comprovante e a chave sucessora', async () => {
+    let uploads = 0;
+    const upload = async () => `arquivo-${++uploads}`;
+    const a1 = await uploadOnce('hash-1', upload);
+    const payload = { kind: 'expense', amount: '10.00', attachment_ids: [a1] };
+    const k1 = intentKeyFor(payload);
+    // Retomada 1 recebe `pending` de K1 e conclui: chave e comprovante liberados.
+    settleIntent(payload, ['hash-1'], k1);
+    // O gestor rejeita K1; a retomada 2 reencontra K1 encerrada e renova, criando K2 no servidor,
+    // mas a confirmação de K2 se perde.
+    const k2 = renewIntentKey(payload, k1, [{ hash: 'hash-1', id: a1 }]);
+    // Novo envio do mesmo arquivo: mesmo comprovante, mesmo conteúdo e, logo, K2.
+    const again = await uploadOnce('hash-1', upload);
+    expect(again).toBe(a1);
+    expect(uploads).toBe(1);
+    expect(intentKeyFor({ kind: 'expense', amount: '10.00', attachment_ids: [again] })).toBe(k2);
+  });
+
+  it('envio iniciado antes da troca de usuário não usa nem repovoa os comprovantes da conta atual', async () => {
+    const before = intentGeneration();
+    resetIntentsForTests();
+    let uploads = 0;
+    await expect(uploadOnce('hash-1', async () => `arquivo-${++uploads}`, before)).rejects.toMatchObject({
+      code: 'not_authenticated',
+    });
+    expect(uploads).toBe(0);
+    // A nova conta envia o mesmo arquivo como um comprovante seu.
+    await expect(uploadOnce('hash-1', async () => `arquivo-${++uploads}`, intentGeneration())).resolves.toBe(
+      'arquivo-1',
+    );
+  });
+
+  it('troca de usuário descarta as sucessoras', () => {
+    const a = { kind: 'expense', amount: '10.00' };
+    const old = intentKeyFor(a);
+    const first = renewIntentKey(a, old);
+    resetIntentsForTests();
+    expect(renewIntentKey(a, old)).not.toBe(first);
   });
 
   it('comprovante é reconhecido pelo conteúdo, não pelos metadados', async () => {

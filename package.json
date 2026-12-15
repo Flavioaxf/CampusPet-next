@@ -16,13 +16,18 @@
     "format:check": "prettier --check .",
     "test": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
-    "test:db": "supabase db reset --local && supabase test db",
+    "test:db": "node scripts/test/reset-protegido.mjs && supabase test db",
     "test:e2e": "playwright test",
+    "test:e2e:pwa": "playwright test -c playwright.pwa.config.ts",
+    "pwa:icons": "node scripts/pwa/gerar-icones.mjs",
     "db:start": "supabase start",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset --local",
     "db:types": "supabase gen types typescript --local --schema public > src/types/database.ts",
     "admin:bootstrap": "node scripts/admin/bootstrap-manager.mjs",
+    "admin:storage-cleanup": "node scripts/admin/storage-cleanup.mjs",
+    "admin:storage-audit": "node scripts/admin/storage-audit.mjs",
+    "admin:pilot-seed": "node scripts/admin/pilot-seed.mjs",
     "demo:seed": "node scripts/demo/seed-demo.mjs"
   },
   "dependencies": {
@@ -40,6 +45,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.65.2",
     "@tailwindcss/vite": "4.3.5",

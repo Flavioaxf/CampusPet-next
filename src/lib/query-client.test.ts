@@ -24,6 +24,23 @@ describe('query client', () => {
     expect(client.getQueryData(['team'])).toBeUndefined();
   });
 
+  it('consulta iniciada durante o reset não é apagada (tela seguinte não fica carregando)', async () => {
+    const client = createQueryClient(() => {});
+    void client
+      .fetchQuery({
+        queryKey: ['antiga'],
+        queryFn: ({ signal }) => new Promise((_r, reject) => signal.addEventListener('abort', reject)),
+      })
+      .catch(() => {});
+    const reset = resetQueryCache(client);
+    // A tela seguinte começa a consultar antes de o cancelamento terminar.
+    const next = client.fetchQuery({ queryKey: ['painel'], queryFn: async () => 'dados do novo usuário' });
+    await reset;
+    await expect(next).resolves.toBe('dados do novo usuário');
+    expect(client.getQueryData(['painel'])).toBe('dados do novo usuário');
+    expect(client.getQueryData(['antiga'])).toBeUndefined();
+  });
+
   it('invalida a sessão em erro de autorização e não repete a consulta', async () => {
     const onInvalid = vi.fn();
     const client = createQueryClient(onInvalid);

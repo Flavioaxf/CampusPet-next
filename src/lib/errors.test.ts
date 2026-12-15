@@ -13,6 +13,21 @@ describe('toAppError', () => {
     expect(isAuthorizationError(error)).toBe(true);
   });
 
+  it('falha de rede vira aviso de conexão: transitória e sem confirmação', () => {
+    for (const raw of [
+      { message: 'TypeError: Failed to fetch', code: '' }, // PostgREST no Chrome
+      { message: 'TypeError: NetworkError when attempting to fetch resource.' }, // Firefox
+      { message: 'TypeError: Load failed' }, // Safari
+      { name: 'FunctionsFetchError', message: 'Failed to send a request to the Edge Function' },
+      { name: 'AuthRetryableFetchError', message: '' },
+    ]) {
+      const error = toAppError(raw);
+      expect(error.code).toBe('unavailable');
+      expect(error.message).toMatch(/Sem conexão com o servidor\. A operação não foi confirmada/);
+      expect(isAuthorizationError(error)).toBe(false);
+    }
+  });
+
   it('não expõe mensagens internas desconhecidas', () => {
     const error = toAppError({ message: 'duplicate key value violates unique constraint "profiles_pkey"' });
     expect(error.code).toBe('unexpected');

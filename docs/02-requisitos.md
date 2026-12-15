@@ -68,6 +68,7 @@ Permitir cadastrar, consultar, editar e filtrar animais, armazenando dados de id
 - Um animal pode ser criado com identificação e informações mínimas definidas nas regras de negócio; dados desconhecidos não precisam ser inventados.
 - A lista permite pesquisa por nome/identificação e filtros básicos por espécie e situação.
 - Fotografias válidas podem ser associadas ao cadastro; arquivos inválidos ou acima do limite configurado são recusados.
+- Somente o gestor ativo retira uma fotografia interna, com justificativa obrigatória (B-36, aprovada em 12/12/2026): a foto sai da ficha, de publicação fora da vitrine e da capa do portal, e o arquivo é apagado; a auditoria preserva que a foto existiu, quem a retirou, quando e o motivo, sem a imagem. Foto em publicação vigente não é retirada: antes, retira-se a publicação ou publica-se de novo sem ela.
 - Gestores e voluntários autorizados atualizam informações internas diretamente, com autoria registrada; alterações públicas seguem RF-06 e RF-12.
 - Um animal em tratamento pode manter uma situação de acolhimento independente de seu estado de saúde.
 
@@ -144,7 +145,7 @@ Permitir registrar a adoção efetiva, associando o animal, data e dados necess�
 
 **Ator:** Gestor.
 
-Permitir manter categorias de doações e despesas e consultar a estrutura financeira da instituição. Para o MVP, propõe-se um controle monetário consolidado, com registro do meio de recebimento/pagamento, sem gestão de múltiplas contas e transferências entre elas.
+Permitir manter categorias de doações materiais e de despesas e consultar a estrutura financeira da instituição. Para o MVP, propõe-se um controle monetário consolidado, com registro do meio de recebimento/pagamento, sem gestão de múltiplas contas e transferências entre elas.
 
 **Critérios de aceite:**
 - O gestor pode cadastrar e desativar categorias utilizadas nos lançamentos.
@@ -155,10 +156,11 @@ Permitir manter categorias de doações e despesas e consultar a estrutura finan
 
 **Atores:** Gestor, Voluntário.
 
-Permitir registrar manualmente doações monetárias e materiais, com data, categoria, descrição, responsável e dados opcionais do doador, conforme necessidade institucional. Doações monetárias possuem valor e meio de recebimento; materiais podem possuir descrição, quantidade/unidade e valor estimado opcional, sem gestão de estoque.
+Permitir registrar manualmente doações monetárias e materiais, com data, descrição, responsável e dados opcionais do doador, conforme necessidade institucional. Doações monetárias possuem valor e meio de recebimento e não têm categoria: são recurso geral da instituição, identificado pela descrição e pelo meio de recebimento (B-34). Doações materiais têm categoria e podem possuir quantidade/unidade e valor estimado opcional, sem gestão de estoque.
 
 **Critérios de aceite:**
-- Uma doação monetária aceita somente valor monetário positivo e válido.
+- Uma doação monetária aceita somente valor monetário positivo e válido e não aceita categoria; doações monetárias confirmadas antes da B-34 conservam a categoria com que foram registradas.
+- Uma doação material exige categoria ativa de doação material.
 - Uma doação material pode ser registrada sem valor monetário estimado; eventual estimativa não compõe o saldo de caixa.
 - Lançamento do voluntário permanece pendente até aprovação; lançamento confirmado entra nos relatórios pertinentes uma única vez.
 - Identificação do doador e comprovantes não são publicados automaticamente.
@@ -237,7 +239,7 @@ Disponibilizar relatórios de animais por situação/espécie, adoções, receit
 
 **Ator:** Gestor.
 
-Permitir alterar nome, logotipo, cores, descrição, contatos, redes sociais e informações para doações. Habilitar/desabilitar o portal e suas seções, inclusive vitrine, formulário, WhatsApp e transparência, respeitando dependências. Aplicar identidade às interfaces e à experiência PWA na medida suportada pelo navegador.
+Permitir alterar nome, logotipo, cores, descrição, contatos, redes sociais e informações para doações. Habilitar/desabilitar o portal e suas seções, inclusive vitrine, formulário, WhatsApp e transparência, respeitando dependências. Aplicar identidade às interfaces e à experiência PWA na medida suportada pelo navegador. Escolher a aparência do portal público (B-23): modelo da capa (Clássico, padrão; Foto em destaque; Compacto), frase de abertura opcional, capa (padrão, sem foto ou uma foto já pública da vitrine) e enquadramento vertical da foto, conferindo a prévia no celular e no computador antes de publicar, sem rascunho salvo.
 
 **Critérios de aceite:**
 - O gestor altera os campos previstos sem modificar o código-fonte.
@@ -245,6 +247,7 @@ Permitir alterar nome, logotipo, cores, descrição, contatos, redes sociais e i
 - Seção desabilitada não oferece acesso público aos respectivos dados ou ações via API; desabilitar vitrine impede novos interesses pelo formulário associado.
 - Voluntário e público não podem alterar configurações.
 - Desabilitar o portal não impede o acesso autenticado ao painel administrativo.
+- Publicar a aparência não ativa um portal desligado; com o portal desligado, a entrada continua neutra. A aparência vale só para o portal público, e a capa escolhida só aparece enquanto a foto continuar pública na vitrine (RN-18).
 
 #### RF-17 — Disponibilizar portal e vitrine de adoção
 

@@ -1,9 +1,12 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
-import { Button } from '@/components/ui/button';
+import { Link, useSearchParams } from 'react-router';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Alert, Badge, Card, Spinner } from '@/components/ui/feedback';
 import { Field, Input, Select } from '@/components/ui/form';
+import { DetailList, ItemHeader, PageHeader } from '@/components/ui/layout';
+import { MoreActions } from '@/components/ui/more-actions';
+import { ScrollTabs } from '@/components/ui/tabs';
 import { useProfile } from '@/features/auth/profile';
 import { formatDate, formatDateTime } from '@/features/animals/labels';
 import { toAppError } from '@/lib/errors';
@@ -13,7 +16,8 @@ import {
   ADOPTION_STATUS_LABEL,
   REQUEST_STATUS_LABEL,
   requestTransitions,
-  TRANSITION_ACTION_LABEL,
+  transitionActionLabel,
+  transitionConsequence,
   transitionNeedsReason,
 } from './labels';
 
@@ -21,47 +25,57 @@ type Feedback = { tone: 'success' | 'error'; text: string } | null;
 
 /** Solicitações de interesse (RF-07, RN-08) e adoções efetivadas (RF-08). */
 export function AdoptionsPage() {
+  // Atalhos do painel abrem a lista já filtrada (ex.: ?status=received).
+  const [params] = useSearchParams();
+  const linked = params.get('status');
+  const initialStatus = linked && linked in REQUEST_STATUS_LABEL ? linked : undefined;
   const [view, setView] = useState<'requests' | 'adoptions'>('requests');
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Adoções</h1>
-        <p className="text-sm text-slate-600">
-          Acompanhe as solicitações de interesse e as adoções efetivadas. A efetivação é feita na página do animal.
-        </p>
+      <PageHeader
+        title="Adoções"
+        help={
+          <p>
+            Aqui você acompanha os pedidos de interesse recebidos pelo portal e as adoções já efetivadas. A adoção em si
+            é efetivada na ficha do animal.
+          </p>
+        }
+      />
+      <ScrollTabs
+        label="Seções de adoção"
+        idPrefix="adoc-tab"
+        panelPrefix="adoc-panel"
+        tabs={[
+          { id: 'requests', label: 'Solicitações de interesse' },
+          { id: 'adoptions', label: 'Adoções efetivadas' },
+        ]}
+        active={view}
+        onChange={setView}
+      />
+      <div role="tabpanel" id={`adoc-panel-${view}`} aria-labelledby={`adoc-tab-${view}`}>
+        {view === 'requests' ? <RequestsView initialStatus={initialStatus} /> : <AdoptionsView />}
       </div>
-      <div role="tablist" aria-label="Seções de adoção" className="flex flex-wrap gap-1 border-b border-slate-200">
-        {(
-          [
-            ['requests', 'Solicitações de interesse'],
-            ['adoptions', 'Adoções efetivadas'],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={view === id}
-            onClick={() => setView(id)}
-            className={
-              view === id
-                ? 'min-h-11 border-b-2 border-brand-700 px-4 text-sm font-medium text-brand-800'
-                : 'min-h-11 px-4 text-sm text-slate-700 hover:text-slate-900'
-            }
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      <div role="tabpanel">{view === 'requests' ? <RequestsView /> : <AdoptionsView />}</div>
     </div>
   );
 }
 
-export function RequestsView({ animalId }: { animalId?: string }) {
+/**
+ * Pedidos de interesse. No pedido aprovado, a ação principal é registrar a adoção com aquela pessoa
+ * (gestor) ou enviá-la para aprovação (voluntário): na ficha do animal, `onAdopt` abre o formulário
+ * já vinculado ao pedido; fora dela, o botão leva à ficha com o pedido escolhido.
+ */
+export function RequestsView({
+  animalId,
+  onAdopt,
+  initialStatus,
+}: {
+  animalId?: string;
+  onAdopt?: (row: AdoptionRequestRow) => void;
+  initialStatus?: string;
+}) {
   const { data: profile } = useProfile();
   const isManager = profile?.role === 'manager';
-  const [status, setStatus] = useState(animalId ? '' : 'received');
+  const [status, setStatus] = useState(initialStatus ?? (animalId ? '' : 'received'));
   const [page, setPage] = useState(0);
   const [intent, setIntent] = useState<{ row: AdoptionRequestRow; to: string } | null>(null);
   const [feedback, setFeedback] = useState<Feedback>(null);
@@ -103,41 +117,50 @@ export function RequestsView({ animalId }: { animalId?: string }) {
           <ul className="space-y-3" aria-label="Solicitações de interesse">
             {list.data.rows.map((row) => (
               <li key={row.id}>
-                <Card className="space-y-2 p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="font-medium">
-                      {row.contact_name ?? 'Contato removido'}
-                      {!animalId && (
-                        <>
-                          {' · '}
-                          <Link
-                            to={`/app/animais/${row.animal_id}`}
-                            className="text-brand-700 underline underline-offset-4"
-                          >
-                            {row.animal_name}
-                          </Link>
-                        </>
-                      )}
+                <Card className="space-y-3 p-4">
+                  <ItemHeader
+                    title={row.contact_name ?? 'Contato removido'}
+                    subtitle={
+                      !animalId && (
+                        <Link
+                          to={`/app/animais/${row.animal_id}`}
+                          className="text-brand-700 underline underline-offset-4"
+                        >
+                          {row.animal_name}
+                        </Link>
+                      )
+                    }
+                    aside={
+                      <Badge
+                        tone={row.status === 'approved' ? 'success' : row.status === 'rejected' ? 'danger' : 'neutral'}
+                      >
+                        {REQUEST_STATUS_LABEL[row.status]}
+                      </Badge>
+                    }
+                  />
+                  <DetailList
+                    items={[
+                      { label: 'E-mail', value: row.email || '—' },
+                      { label: 'Telefone', value: row.phone || '—' },
+                      { label: 'Recebida em', value: formatDateTime(row.created_at) },
+                      row.message && {
+                        label: 'Mensagem',
+                        value: <span className="whitespace-pre-wrap">{row.message}</span>,
+                      },
+                      row.decision_reason && { label: 'Motivo', value: row.decision_reason },
+                    ]}
+                  />
+                  {row.status === 'approved' && (
+                    <p className="text-sm text-slate-700">
+                      Pedido aprovado. O animal continua na vitrine até a adoção ser registrada.
                     </p>
-                    <Badge
-                      tone={row.status === 'approved' ? 'success' : row.status === 'rejected' ? 'danger' : 'neutral'}
-                    >
-                      {REQUEST_STATUS_LABEL[row.status]}
-                    </Badge>
-                  </div>
-                  <p className="text-sm text-slate-700">
-                    {[row.email, row.phone].filter(Boolean).join(' · ') || 'Sem contato'} · recebida em{' '}
-                    {formatDateTime(row.created_at)}
-                  </p>
-                  {row.message && <p className="whitespace-pre-wrap text-sm">{row.message}</p>}
-                  {row.decision_reason && <p className="text-sm text-slate-600">Motivo: {row.decision_reason}</p>}
-                  <div className="flex flex-wrap gap-2">
-                    {requestTransitions(row.status, isManager).map((to) => (
-                      <Button key={to} size="sm" variant="outline" onClick={() => setIntent({ row, to })}>
-                        {TRANSITION_ACTION_LABEL[to]}
-                      </Button>
-                    ))}
-                  </div>
+                  )}
+                  <RequestActions
+                    row={row}
+                    isManager={isManager}
+                    onAdopt={onAdopt}
+                    onTransition={(to) => setIntent({ row, to })}
+                  />
                 </Card>
               </li>
             ))}
@@ -156,6 +179,68 @@ export function RequestsView({ animalId }: { animalId?: string }) {
   );
 }
 
+/**
+ * Ações do pedido em lugares fixos (B-42): a principal ocupa o espaço maior à esquerda, "Rejeitar
+ * pedido" fica ao lado, e as demais (encerrar, voltar à análise) ficam no menu "Mais".
+ */
+export function RequestActions({
+  row,
+  isManager,
+  onAdopt,
+  onTransition,
+}: {
+  row: AdoptionRequestRow;
+  isManager: boolean;
+  onAdopt?: (row: AdoptionRequestRow) => void;
+  onTransition: (to: string) => void;
+}) {
+  const transitions = requestTransitions(row.status, isManager);
+  const adopt = row.status === 'approved';
+  const primary = adopt ? null : (transitions.find((to) => to !== 'rejected' && to !== 'closed') ?? null);
+  const reject = transitions.includes('rejected') ? 'rejected' : null;
+  const rest = transitions.filter((to) => to !== primary && to !== reject);
+  if (!adopt && !primary && !reject && rest.length === 0) return null;
+  return (
+    <div className="flex items-start gap-2">
+      {adopt &&
+        (onAdopt ? (
+          <Button size="sm" className="flex-1" onClick={() => onAdopt(row)}>
+            {adoptLabel(isManager)}
+          </Button>
+        ) : (
+          <Link
+            to={`/app/animais/${row.animal_id}`}
+            state={{ tab: 'situacao', adoptRequestId: row.id }}
+            className={buttonVariants({ size: 'sm', className: 'flex-1' })}
+          >
+            {adoptLabel(isManager)}
+          </Link>
+        ))}
+      {primary && (
+        <Button size="sm" className="flex-1" onClick={() => onTransition(primary)}>
+          {transitionActionLabel(row.status, primary)}
+        </Button>
+      )}
+      {reject && (
+        <Button size="sm" variant="outline" className="flex-1" onClick={() => onTransition(reject)}>
+          {transitionActionLabel(row.status, reject)}
+        </Button>
+      )}
+      <MoreActions
+        accessibleLabel={`Mais ações do pedido de ${row.contact_name ?? 'contato removido'}`}
+        actions={rest.map((to) => ({
+          key: to,
+          label: transitionActionLabel(row.status, to),
+          onSelect: () => onTransition(to),
+        }))}
+      />
+    </div>
+  );
+}
+
+const adoptLabel = (isManager: boolean) =>
+  isManager ? 'Registrar adoção com esta pessoa' : 'Enviar adoção para aprovação';
+
 function TransitionDialog({
   intent,
   onClose,
@@ -173,8 +258,8 @@ function TransitionDialog({
   return (
     <Dialog
       open
-      title={TRANSITION_ACTION_LABEL[to] ?? 'Alterar solicitação'}
-      description={`Solicitação de ${row.contact_name ?? 'contato removido'}: ${REQUEST_STATUS_LABEL[row.status]} → ${REQUEST_STATUS_LABEL[to]}.`}
+      title={transitionActionLabel(row.status, to)}
+      description={`Pedido de ${row.contact_name ?? 'contato removido'}: ${REQUEST_STATUS_LABEL[row.status]} → ${REQUEST_STATUS_LABEL[to]}. ${transitionConsequence(row.status, to)}`}
       onClose={onClose}
     >
       <form
@@ -227,32 +312,30 @@ export function AdoptionsView({ animalId }: { animalId?: string }) {
       <ul className="space-y-3" aria-label="Adoções efetivadas">
         {list.data.rows.map((row) => (
           <li key={row.id}>
-            <Card className="space-y-1 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-medium">
+            <Card className="space-y-3 p-4">
+              <ItemHeader
+                title={
                   <Link to={`/app/animais/${row.animal_id}`} className="text-brand-700 underline underline-offset-4">
                     {row.animal_name}
-                  </Link>{' '}
-                  · efetivada em {formatDate(row.effective_on)}
-                </p>
-                <Badge tone="success">{ADOPTION_STATUS_LABEL[row.status] ?? row.status}</Badge>
-              </div>
-              {/* Dados do adotante: somente o gestor os recebe do backend. */}
-              {row.adopter_name !== null && (
-                <p className="text-sm">
-                  Adotante: {row.adopter_name}
-                  {row.adopter_contact && <> · {row.adopter_contact}</>}
-                </p>
-              )}
-              <p className="text-sm text-slate-600">
-                Registrada por {row.created_by_name} · confirmada por {row.confirmed_by_name}
-                {/* Origem: só o gestor a recebe (o voluntário poderia correlacioná-la ao interessado). */}
-                {row.from_request === null
-                  ? ''
-                  : row.from_request
-                    ? ' · a partir de solicitação de interesse'
-                    : ' · adoção externa ao portal'}
-              </p>
+                  </Link>
+                }
+                aside={<Badge tone="success">{ADOPTION_STATUS_LABEL[row.status] ?? row.status}</Badge>}
+              />
+              <DetailList
+                items={[
+                  { label: 'Efetivada em', value: formatDate(row.effective_on) },
+                  // Dados do adotante: somente o gestor os recebe do backend.
+                  row.adopter_name !== null && { label: 'Adotante', value: row.adopter_name },
+                  row.adopter_name !== null && row.adopter_contact && { label: 'Contato', value: row.adopter_contact },
+                  { label: 'Registrada por', value: row.created_by_name },
+                  { label: 'Confirmada por', value: row.confirmed_by_name },
+                  // Origem: só o gestor a recebe (o voluntário poderia correlacioná-la ao interessado).
+                  row.from_request !== null && {
+                    label: 'Origem',
+                    value: row.from_request ? 'Solicitação de interesse' : 'Adoção externa ao portal',
+                  },
+                ]}
+              />
             </Card>
           </li>
         ))}

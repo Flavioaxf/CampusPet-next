@@ -1,21 +1,4 @@
 import { Link } from 'react-router';
-import { Card } from '@/components/ui/feedback';
-import { ROLE_LABEL, useProfile } from '@/features/auth/profile';
-
-export function DashboardPage() {
-  const { data: profile } = useProfile();
-  return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Visão geral</h1>
-      {profile && (
-        <Card>
-          <p className="text-lg">Olá, {profile.displayName}.</p>
-          <p className="text-slate-700">Perfil: {ROLE_LABEL[profile.role]}</p>
-        </Card>
-      )}
-    </div>
-  );
-}
 
 export function NotFoundPage() {
   return (

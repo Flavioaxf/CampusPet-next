@@ -11,12 +11,16 @@ import { AdoptionsPage } from '@/features/approvals/AdoptionsPage';
 import { ApprovalsPage } from '@/features/approvals/ApprovalsPage';
 import { AuditPage } from '@/features/audit/AuditPage';
 import { FinancePage } from '@/features/finance/FinancePage';
+import { ManualPage } from '@/features/help/ManualPage';
 import { PortalLayout } from '@/features/portal/PortalLayout';
 import { AboutPage, HelpPage, PortalHome, TransparencyPage } from '@/features/portal/PortalPages';
 import { AnimalProfilePage, ShowcasePage } from '@/features/portal/ShowcasePages';
 import { SettingsPage } from '@/features/settings/SettingsPage';
 import { TeamPage } from '@/features/team/TeamPage';
-import { DashboardPage, NotFoundPage } from './pages';
+import { DashboardPage } from '@/features/dashboard/DashboardPage';
+import { ReportsPage } from '@/features/reports/ReportsPage';
+import { NotFoundPage } from './pages';
+import { AboutAppPage } from './AboutAppPage';
 
 export const router = createBrowserRouter([
   {
@@ -56,6 +60,11 @@ export const router = createBrowserRouter([
           { path: 'adocoes', element: <AdoptionsPage /> },
           { path: 'financeiro', element: <FinancePage /> },
           {
+            path: 'relatorios',
+            element: <RequireAuth roles={['manager']} />,
+            children: [{ index: true, element: <ReportsPage /> }],
+          },
+          {
             path: 'equipe',
             element: <RequireAuth roles={['manager']} />,
             children: [{ index: true, element: <TeamPage /> }],
@@ -70,6 +79,8 @@ export const router = createBrowserRouter([
             element: <RequireAuth roles={['manager']} />,
             children: [{ index: true, element: <SettingsPage /> }],
           },
+          { path: 'ajuda', element: <ManualPage /> },
+          { path: 'sobre', element: <AboutAppPage /> },
         ],
       },
     ],

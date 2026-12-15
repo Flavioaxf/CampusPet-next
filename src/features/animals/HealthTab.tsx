@@ -4,6 +4,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Alert, Badge, Card, Spinner } from '@/components/ui/feedback';
+import { DetailList, HelpToggle, ItemHeader, type Detail } from '@/components/ui/layout';
 import { Field, Input, Select, Textarea } from '@/components/ui/form';
 import { toAppError } from '@/lib/errors';
 import { useCreateHealthEvent, useHealthEvents, useReviseHealthEvent, type HealthEventRow } from './api';
@@ -69,6 +70,39 @@ function summary(e: HealthEventRow) {
   }
 }
 
+/** Dados do evento em rótulo e valor (B-42): cada tipo tem os seus campos, sempre na mesma ordem. */
+function eventDetailItems(e: HealthEventRow): Detail[] {
+  const d = (e.details ?? {}) as Record<string, unknown>;
+  switch (e.event_type) {
+    case 'vaccination':
+      return [
+        { label: 'Vacina', value: str(d.vaccine_name) },
+        d.next_dose_on ? { label: 'Próxima dose', value: formatDate(str(d.next_dose_on)) } : null,
+      ];
+    case 'deworming':
+      return [
+        { label: 'Produto', value: str(d.product_or_procedure) },
+        d.next_application_on ? { label: 'Próxima aplicação', value: formatDate(str(d.next_application_on)) } : null,
+      ];
+    case 'weight':
+      return [{ label: 'Peso', value: `${String(d.weight_kg).replace('.', ',')} kg` }];
+    case 'neutering':
+      return [
+        { label: 'Castração', value: d.performed ? 'Realizada' : 'Não realizada' },
+        d.notes ? { label: 'Observações', value: str(d.notes) } : null,
+      ];
+    case 'consultation':
+      return [
+        { label: 'Motivo da consulta', value: str(d.reason) },
+        d.professional ? { label: 'Profissional', value: str(d.professional) } : null,
+      ];
+    case 'treatment':
+      return [{ label: 'Término', value: d.end_on ? formatDate(str(d.end_on)) : 'Em andamento ou não informado' }];
+    default:
+      return [];
+  }
+}
+
 export function HealthTab({ animalId, archived }: { animalId: string; archived: boolean }) {
   const events = useHealthEvents(animalId);
   const [creating, setCreating] = useState(false);
@@ -78,11 +112,18 @@ export function HealthTab({ animalId, archived }: { animalId: string; archived: 
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-slate-600">
-          Registros de cuidados realizados. O sistema não diagnostica nem prescreve; o prontuário não é publicado.
-        </p>
-        {!archived && <Button onClick={() => setCreating(true)}>Registrar evento</Button>}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+        <HelpToggle>
+          <p>
+            Aqui ficam os cuidados feitos pela equipe. O sistema não diagnostica nem prescreve, e o prontuário nunca é
+            publicado.
+          </p>
+        </HelpToggle>
+        {!archived && (
+          <div className="flex justify-end">
+            <Button onClick={() => setCreating(true)}>Registrar evento</Button>
+          </div>
+        )}
       </div>
       {feedback && <Alert tone="success">{feedback}</Alert>}
 
@@ -101,28 +142,38 @@ export function HealthTab({ animalId, archived }: { animalId: string; archived: 
               return (
                 <li key={e.id}>
                   <Card className="space-y-2 p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-medium">{HEALTH_EVENT_LABEL[e.event_type as HealthEventType]}</span>
-                        <span className="text-sm text-slate-600">
-                          {e.event_type === 'treatment' ? 'Início ' : ''}
+                    <ItemHeader
+                      title={HEALTH_EVENT_LABEL[e.event_type as HealthEventType]}
+                      subtitle={
+                        <>
+                          {e.event_type === 'treatment' ? 'Início em ' : ''}
                           {e.occurred_on ? formatDate(e.occurred_on) : 'Data não informada'}
-                        </span>
-                        {versions.length > 0 && <Badge tone="warning">Corrigido</Badge>}
-                      </div>
-                      {e.can_revise && (
-                        <Button variant="outline" size="sm" onClick={() => setRevising(e)}>
-                          Corrigir
-                          <span className="sr-only"> {HEALTH_EVENT_LABEL[e.event_type as HealthEventType]}</span>
-                        </Button>
-                      )}
-                    </div>
-                    <p className="text-sm">{summary(e)}</p>
-                    {e.description && <p className="whitespace-pre-wrap text-sm">{e.description}</p>}
-                    {e.reason && <p className="text-sm">Motivo da correção: {e.reason}</p>}
-                    <p className="text-xs text-slate-600">
-                      {e.author_name} · registrado em {formatDateTime(e.created_at)}
-                    </p>
+                        </>
+                      }
+                      aside={
+                        <>
+                          {e.can_revise && (
+                            <Button variant="outline" size="sm" onClick={() => setRevising(e)}>
+                              Corrigir
+                              <span className="sr-only"> {HEALTH_EVENT_LABEL[e.event_type as HealthEventType]}</span>
+                            </Button>
+                          )}
+                          {versions.length > 0 && <Badge tone="warning">Corrigido</Badge>}
+                        </>
+                      }
+                    />
+                    <DetailList
+                      items={[
+                        ...eventDetailItems(e),
+                        e.description && {
+                          label: 'Descrição',
+                          value: <span className="whitespace-pre-wrap">{e.description}</span>,
+                        },
+                        e.reason && { label: 'Motivo da correção', value: e.reason },
+                        { label: 'Registrado por', value: e.author_name },
+                        { label: 'Registrado em', value: formatDateTime(e.created_at) },
+                      ]}
+                    />
                     {versions.length > 0 && (
                       <div>
                         <Button
@@ -135,10 +186,19 @@ export function HealthTab({ animalId, archived }: { animalId: string; archived: 
                         {showVersions === e.root_id && (
                           <ul className="mt-2 space-y-2 border-l-2 border-slate-200 pl-3">
                             {versions.map((v) => (
-                              <li key={v.id} className="text-sm text-slate-700">
-                                {v.occurred_on ? formatDate(v.occurred_on) : 'Data não informada'} · {summary(v)}
-                                {v.reason ? ` · motivo: ${v.reason}` : ' · registro original'} — {v.author_name},{' '}
-                                {formatDateTime(v.created_at)}
+                              <li key={v.id}>
+                                <DetailList
+                                  className="text-slate-700"
+                                  items={[
+                                    {
+                                      label: 'Data',
+                                      value: v.occurred_on ? formatDate(v.occurred_on) : 'Data não informada',
+                                    },
+                                    { label: 'Registro', value: summary(v) },
+                                    { label: 'Motivo', value: v.reason ?? 'Registro original' },
+                                    { label: 'Por', value: `${v.author_name}, ${formatDateTime(v.created_at)}` },
+                                  ]}
+                                />
                               </li>
                             ))}
                           </ul>
@@ -235,7 +295,7 @@ function HealthEventDialog({
           label={type === 'treatment' ? 'Data de início' : 'Data'}
           required={type !== 'neutering'}
           error={errors.occurredOn?.message}
-          hint={type === 'neutering' ? 'Opcional, se desconhecida.' : undefined}
+          hint={type === 'neutering' ? 'Deixe em branco se não souber.' : undefined}
         >
           {(p) => <Input {...p} type="date" {...form.register('occurredOn')} />}
         </Field>
@@ -251,11 +311,7 @@ function HealthEventDialog({
           </Field>
         )}
         {(type === 'vaccination' || type === 'deworming') && (
-          <Field
-            label={type === 'vaccination' ? 'Próxima dose' : 'Próxima aplicação'}
-            error={errors.nextOn?.message}
-            hint="Opcional."
-          >
+          <Field label={type === 'vaccination' ? 'Próxima dose' : 'Próxima aplicação'} error={errors.nextOn?.message}>
             {(p) => <Input {...p} type="date" {...form.register('nextOn')} />}
           </Field>
         )}
@@ -284,13 +340,13 @@ function HealthEventDialog({
             <Field label="Motivo ou registro do atendimento" required error={errors.consultationReason?.message}>
               {(p) => <Input {...p} {...form.register('consultationReason')} />}
             </Field>
-            <Field label="Profissional" error={errors.professional?.message} hint="Opcional.">
+            <Field label="Profissional" error={errors.professional?.message}>
               {(p) => <Input {...p} {...form.register('professional')} />}
             </Field>
           </>
         )}
         {type === 'treatment' && (
-          <Field label="Término" error={errors.endOn?.message} hint="Opcional; não anterior ao início.">
+          <Field label="Término" error={errors.endOn?.message} hint="Não pode ser anterior ao início.">
             {(p) => <Input {...p} type="date" {...form.register('endOn')} />}
           </Field>
         )}

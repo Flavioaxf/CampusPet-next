@@ -5,9 +5,16 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { beforeAll, describe, expect, inject, it } from 'vitest';
 import { makeJpeg, makePng } from '../support/images';
+import { cleanReceiptImage } from '../../src/lib/receipt-image';
 import { localSql } from '../support/local-sql';
 import { makePdf } from '../support/pdf';
-import { createAuthUser, signedInClient, syntheticEmail, syntheticPassword } from '../support/local-supabase';
+import {
+  anonClient,
+  createAuthUser,
+  signedInClient,
+  syntheticEmail,
+  syntheticPassword,
+} from '../support/local-supabase';
 
 const env = inject('localEnv');
 const managerCreds = inject('manager');
@@ -55,9 +62,9 @@ const expense = (extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
+// B-34: a doação em dinheiro não tem categoria; `categories.donation` é de doação material.
 const donation = (extra: Record<string, unknown> = {}) => ({
   kind: 'monetary_donation',
-  category_id: categories.donation,
   effective_on: today,
   description: 'Doação fictícia',
   amount: '10.00',
@@ -87,6 +94,7 @@ async function submit(actor: Actor, payload: Record<string, unknown>, requestKey
 type Entry = {
   id: string;
   kind: string;
+  category_name: string | null;
   amount: string | null;
   donor_name: string | null;
   created_by_name: string;
@@ -198,6 +206,11 @@ describe('categorias', () => {
     expect(inactiveUse.error?.message).toBe('category_inactive');
     const wrongKind = await direct(expense({ category_id: categories.donation }));
     expect(wrongKind.error?.message).toBe('invalid_category');
+    // B-34: doação em dinheiro não aceita categoria, nem do gestor nem do voluntário.
+    expect((await direct(donation({ category_id: categories.donation }))).error?.message).toBe('invalid_category');
+    expect((await submit(vol1, donation({ category_id: categories.donation }))).error?.message).toBe(
+      'invalid_category',
+    );
   });
 });
 
@@ -323,6 +336,8 @@ describe('pendências financeiras (central da E3)', () => {
     const mine = (await entries(vol1)).find((r) => r.amount === '120.50')!;
     expect(mine.created_by_name).toBe('Voluntária Financeiro E4');
     expect(mine.from_approval).toBe(true);
+    // B-34: a doação em dinheiro aprovada não tem categoria e aparece na lista mesmo assim.
+    expect(mine.category_name).toBeNull();
     // Doador é dado do gestor (05 §2.1): oculto na listagem e no detalhe já decidido do voluntário.
     expect(mine.donor_name).toBeNull();
     const asManager = (await entries(manager)).find((r) => r.id === mine.id)!;
@@ -336,6 +351,41 @@ describe('pendências financeiras (central da E3)', () => {
     expect(
       localSql("select count(*) from app_private.audit_events where changes::text like '%Doador Fictício E4%';"),
     ).toBe('0');
+  });
+
+  it('lista da central traz tipo, valor e categoria só para quem já vê o detalhe (B-16)', async () => {
+    const { data: approvalId, error } = await submit(
+      vol1,
+      expense({ amount: '1234567890.12', description: 'Consulta fictícia B-16' }),
+    );
+    expect(error).toBeNull();
+    type Row = {
+      id: string;
+      entry_kind: string | null;
+      entry_amount: string | null;
+      entry_estimated_value: string | null;
+      entry_category_name: string | null;
+    };
+    const list = async (actor: Actor) => {
+      const r = await actor.client.rpc('approval_list', { p_operation_type: 'financial_entry', p_limit: 200 });
+      if (r.error) throw r.error;
+      return r.data as Row[];
+    };
+    const expected = {
+      entry_kind: 'expense',
+      entry_amount: '1234567890.12',
+      entry_estimated_value: null,
+      entry_category_name: 'Alimentação',
+    };
+    expect((await list(manager)).find((r) => r.id === approvalId)).toMatchObject(expected);
+    expect((await list(vol1)).find((r) => r.id === approvalId)).toMatchObject(expected);
+    // Outro voluntário não vê a linha (nem, portanto, o valor); anônimo não executa a função.
+    expect((await list(vol2)).some((r) => r.id === approvalId)).toBe(false);
+    expect((await anonClient(env).rpc('approval_list', {})).error).not.toBeNull();
+    // Pendências que não são financeiras não trazem esses campos.
+    const others = await manager.client.rpc('approval_list', { p_operation_type: 'death', p_limit: 200 });
+    expect((others.data as Row[]).every((r) => r.entry_kind === null && r.entry_amount === null)).toBe(true);
+    await manager.client.rpc('approval_cancel', { p_approval_id: approvalId, p_reason: 'Teste B-16 (fictício)' });
   });
 
   it('categoria inativada depois do envio impede a aprovação, sem efetivar nem apagar a pendência', async () => {
@@ -496,6 +546,41 @@ describe('comprovantes', () => {
     expect((await upload(vol1, makePng(4, 3), 'image/png')).status).toBe(200);
   });
 
+  it('envio direto com metadados é recusado sem deixar registro; a cópia limpa é aceita e armazenada igual', async () => {
+    const count = () =>
+      localSql(
+        "select (select count(*) from app_private.financial_attachments) || ',' || (select count(*) from storage.objects where bucket_id = 'financial-attachments');",
+      );
+    const exif = new Uint8Array([0x45, 0x78, 0x69, 0x66, 0, 0, 0x4d, 0x4d, 0, 0x2a, 0, 0, 0, 8, 0, 0]);
+    const text = new TextEncoder().encode('Comment\0local ficticio');
+    const dirty = [
+      { bytes: makeJpeg(4, 3, true), type: 'image/jpeg' },
+      { bytes: makePng(4, 3, [['tEXt', text]]), type: 'image/png' },
+      { bytes: makePng(4, 3, [['eXIf', exif]]), type: 'image/png' },
+    ];
+    const before = count();
+    for (const item of dirty) {
+      const r = await upload(vol1, item.bytes, item.type);
+      expect(r.status).toBe(400);
+      expect(r.body.error).toBe('attachment_metadata_present');
+    }
+    expect(count()).toBe(before);
+    // Nova tentativa com a cópia preparada pelo navegador (caminho sem perdas da limpeza).
+    for (const item of dirty) {
+      // Caminho sem perdas; a leitura pelo navegador é simulada pelas dimensões do cabeçalho.
+      const cleaned = await cleanReceiptImage(new Blob([Buffer.from(item.bytes)], { type: item.type }), {
+        decode: async () => ({ width: 4, height: 3 }),
+        reencode: () => Promise.reject(new Error('sem redesenho: caminho sem perdas')),
+      });
+      const bytes = new Uint8Array(await cleaned.blob.arrayBuffer());
+      const id = await uploadOk(vol1, bytes);
+      const stored = new Uint8Array(await (await download(vol1, id)).arrayBuffer());
+      expect(stored).toEqual(bytes);
+    }
+    const [rows, objects] = before.split(',').map(Number);
+    expect(count()).toBe(`${rows! + 3},${objects! + 3}`);
+  });
+
   it('acesso só do gestor e do autor; sempre como anexo; sem leitura direta do bucket', async () => {
     const id = await uploadOk(vol1);
     const own = await download(vol1, id);
@@ -548,5 +633,254 @@ describe('comprovantes', () => {
     expect(() =>
       localSql(`update app_private.financial_attachments set entry_id = null where id = '${a1}';`),
     ).toThrow();
+  });
+});
+
+describe('envio com intenção da proposta financeira (B-24)', () => {
+  type Intent = { approval_id: string; replayed: boolean; status: string };
+  async function intent(actor: Actor, payload: Record<string, unknown>, requestKey: string) {
+    const { data, error } = await actor.client.rpc('approval_submit_intent', {
+      p_operation_type: 'financial_entry',
+      p_animal_id: null as unknown as string,
+      p_payload: payload,
+      p_request_key: requestKey,
+    });
+    if (error) throw error;
+    return (data as Intent[])[0]!;
+  }
+
+  it('rejeitada: a chave antiga a reencontra encerrada; chave nova com o mesmo comprovante cria nova pendência', async () => {
+    const a1 = await uploadOk(vol1);
+    const payload = expense({ amount: '31.00', description: 'B-24 rejeitada (fictícia)', attachment_ids: [a1] });
+    const k1 = key();
+    const first = await intent(vol1, payload, k1);
+    expect(first).toMatchObject({ replayed: false, status: 'pending' });
+    expect(await intent(vol1, payload, k1)).toEqual({ ...first, replayed: true });
+    const rejected = await manager.client.rpc('approval_decide', {
+      p_approval_id: first.approval_id,
+      p_approve: false,
+      p_reason: 'Comprovante ilegível (fictício)',
+    });
+    expect(rejected.error).toBeNull();
+    // Confirmação perdida e reenvio depois da rejeição: a resposta diz que a proposta está encerrada.
+    expect(await intent(vol1, payload, k1)).toEqual({
+      approval_id: first.approval_id,
+      replayed: true,
+      status: 'rejected',
+    });
+    // Chave nova: o comprovante, liberado pela rejeição, vai para a nova pendência.
+    const second = await intent(vol1, payload, key());
+    expect(second).toMatchObject({ replayed: false, status: 'pending' });
+    expect(second.approval_id).not.toBe(first.approval_id);
+    const files = await manager.client.rpc('finance_attachment_list', { p_approval_id: second.approval_id });
+    expect((files.data as unknown[]).length).toBe(1);
+  });
+
+  it('cancelada: a chave antiga a reencontra encerrada, sem criar pendência', async () => {
+    const payload = expense({ amount: '32.00', description: 'B-24 cancelada (fictícia)' });
+    const k = key();
+    const first = await intent(vol1, payload, k);
+    const cancelled = await manager.client.rpc('approval_cancel', {
+      p_approval_id: first.approval_id,
+      p_reason: 'Teste B-24 (fictício)',
+    });
+    expect(cancelled.error).toBeNull();
+    const before = localSql(
+      `select count(*) from app_private.approvals where submitted_by = '${vol1.id}' and payload ->> 'amount' = '32.00';`,
+    ).trim();
+    expect(await intent(vol1, payload, k)).toEqual({
+      approval_id: first.approval_id,
+      replayed: true,
+      status: 'cancelled',
+    });
+    const after = localSql(
+      `select count(*) from app_private.approvals where submitted_by = '${vol1.id}' and payload ->> 'amount' = '32.00';`,
+    ).trim();
+    expect(after).toBe(before);
+  });
+
+  it('aprovada: a chave antiga a reencontra aprovada e o lançamento não é duplicado', async () => {
+    const payload = expense({ amount: '33.00', description: 'B-24 aprovada (fictícia)' });
+    const k = key();
+    const first = await intent(vol1, payload, k);
+    expect(
+      (await manager.client.rpc('approval_decide', { p_approval_id: first.approval_id, p_approve: true })).error,
+    ).toBeNull();
+    expect(await intent(vol1, payload, k)).toEqual({
+      approval_id: first.approval_id,
+      replayed: true,
+      status: 'approved',
+    });
+    expect((await entries(manager)).filter((r) => r.amount === '33.00')).toHaveLength(1);
+  });
+
+  it('outra pessoa não reencontra a proposta pela chave', async () => {
+    const payload = expense({ amount: '34.00', description: 'B-24 chave de outra pessoa (fictícia)' });
+    const k = key();
+    const mine = await intent(vol1, payload, k);
+    const theirs = await intent(vol2, payload, k);
+    expect(theirs.approval_id).not.toBe(mine.approval_id);
+    expect(theirs.replayed).toBe(false);
+  });
+});
+
+describe('repetição depois da janela pública de 24 h (T06, 07 §5)', () => {
+  /**
+   * Envelhece em 25 h a chave e os registros desta operação, como se a janela pública já tivesse
+   * passado. Os gatilhos de imutabilidade recusam essa alteração (append_only, immutable_field);
+   * por isso ela roda só nesta sessão de teste do isolado, com `session_replication_role = replica`.
+   */
+  function ageBy25h(requestKey: string, extra = '') {
+    // Devolve "chaves/pendências" envelhecidas (e, em seguida, o resultado de `extra`): o teste
+    // confere que as linhas certas mudaram, e não um UPDATE que não atingiu nada.
+    return localSql(`set session_replication_role = replica;
+              with k as (update app_private.idempotency_keys set created_at = created_at - interval '25 hours'
+                           where request_key = '${requestKey}' returning 1),
+                   a as (update app_private.approvals set submitted_at = submitted_at - interval '25 hours',
+                           decided_at = decided_at - interval '25 hours'
+                           where request_key = '${requestKey}' returning 1)
+              select (select count(*) from k) || '/' || (select count(*) from a);
+              ${extra}`);
+  }
+
+  it('gestor: o mesmo envio depois de 24 h devolve o mesmo lançamento; um novo lançamento igual é aceito', async () => {
+    const k = key();
+    const payload = expense({ amount: '71.71', description: 'Repetição após 24 h' });
+    const first = await direct(payload, k);
+    expect(first.error).toBeNull();
+    expect(
+      ageBy25h(
+        k,
+        `with e as (update app_private.financial_entries set confirmed_at = confirmed_at - interval '25 hours'
+                      where id = '${first.data}' returning 1) select count(*) from e;`,
+      ),
+    ).toBe('1/0\n1');
+
+    // Reenvio da mesma solicitação: mesma chave e mesmo conteúdo.
+    const again = await direct(payload, k);
+    expect(again.error).toBeNull();
+    expect(again.data).toBe(first.data);
+    // Mesma chave com outro conteúdo continua recusada.
+    expect((await direct({ ...payload, amount: '71.72' }, k)).error?.message).toBe('idempotency_key_reused');
+    expect((await entries(manager)).filter((r) => r.amount === '71.71')).toHaveLength(1);
+
+    // Novo lançamento legítimo, com valor e descrição iguais: chave nova, lançamento novo.
+    const legit = await direct(payload, key());
+    expect(legit.error).toBeNull();
+    expect(legit.data).not.toBe(first.data);
+    expect((await entries(manager)).filter((r) => r.amount === '71.71')).toHaveLength(2);
+  });
+
+  it('voluntário: a mesma proposta depois de 24 h devolve a mesma pendência; uma proposta igual nova cria outra', async () => {
+    const k = key();
+    const payload = expense({ amount: '72.72', description: 'Proposta repetida após 24 h' });
+    const first = await submit(vol1, payload, k);
+    expect(first.error).toBeNull();
+    expect(ageBy25h(k)).toBe('0/1');
+
+    const again = await submit(vol1, payload, k);
+    expect(again.error).toBeNull();
+    expect(again.data).toBe(first.data);
+    expect((await submit(vol1, { ...payload, amount: '72.73' }, k)).error?.message).toBe('idempotency_key_reused');
+
+    const legit = await submit(vol1, payload, key());
+    expect(legit.error).toBeNull();
+    expect(legit.data).not.toBe(first.data);
+    expect(
+      localSql(`select count(*) from app_private.approvals
+                where operation_type = 'financial_entry' and payload ->> 'amount' = '72.72'`),
+    ).toBe('2');
+  });
+
+  it('pendência aprovada há mais de 24 h: o reenvio não gera segundo lançamento', async () => {
+    const k = key();
+    const payload = expense({ amount: '73.73', description: 'Aprovada e repetida após 24 h' });
+    const { data: approvalId, error } = await submit(vol1, payload, k);
+    expect(error).toBeNull();
+    const decided = await manager.client.rpc('approval_decide', {
+      p_approval_id: approvalId as string,
+      p_approve: true,
+    });
+    expect(decided.error).toBeNull();
+    expect(ageBy25h(k)).toBe('0/1');
+
+    const again = await submit(vol1, payload, k);
+    expect(again.error).toBeNull();
+    expect(again.data).toBe(approvalId);
+    expect((await entries(manager)).filter((r) => r.amount === '73.73')).toHaveLength(1);
+  });
+
+  it('estorno direto repetido depois de 24 h não gera segundo estorno', async () => {
+    const entryId = await directOk(expense({ amount: '74.74', description: 'Estorno repetido após 24 h' }));
+    const k = key();
+    const first = await reverse(entryId, today, manager.client, k);
+    expect(first.error).toBeNull();
+    expect(
+      ageBy25h(
+        k,
+        `with r as (update app_private.financial_reversals set created_at = created_at - interval '25 hours'
+                      where id = '${first.data}' returning 1) select count(*) from r;`,
+      ),
+    ).toBe('1/0\n1');
+
+    const again = await reverse(entryId, today, manager.client, k);
+    expect(again.error).toBeNull();
+    expect(again.data).toBe(first.data);
+    expect(localSql(`select count(*) from app_private.financial_reversals where entry_id = '${entryId}'`)).toBe('1');
+    // Outra chave para o mesmo lançamento: o estorno é único.
+    expect((await reverse(entryId, today, manager.client, key())).error).not.toBeNull();
+  });
+});
+
+describe('paginação da lista de lançamentos (A-10)', () => {
+  it('as páginas trazem exatamente os lançamentos criados, na ordem do contrato, sem sobreposição', async () => {
+    // Animal só deste teste: o filtro isola um conjunto conhecido, montado sem depender da RPC.
+    const animalId = await createAnimal('Paginação A-10');
+    const daysAgo = (n: number) => {
+      const d = new Date(`${today}T12:00:00Z`);
+      d.setUTCDate(d.getUTCDate() - n);
+      return d.toISOString().slice(0, 10);
+    };
+    // Datas de efeito fora da ordem de criação, para exercitar as três chaves do contrato.
+    const offsets = [0, 2, 1, 0, 1, 2, 0];
+    const fixtures: Array<{ id: string; effectiveOn: string; confirmedAt: string }> = [];
+    for (const [i, n] of offsets.entries()) {
+      const id = await directOk(
+        expense({ amount: '81.81', description: `Paginação ${i}`, animal_id: animalId, effective_on: daysAgo(n) }),
+      );
+      // Confirmação controlada: crescente na criação, mas os três lançamentos de hoje empatam
+      // (desempate só pelo id), e o empate cai na fronteira entre a 1ª e a 2ª página.
+      fixtures.push({
+        id,
+        effectiveOn: daysAgo(n),
+        confirmedAt: n === 0 ? '2026-01-01 10:00:00+00' : `2026-01-01 09:0${i}:00+00`,
+      });
+    }
+    localSql(`set session_replication_role = replica;
+      ${fixtures.map((f) => `update app_private.financial_entries set confirmed_at = '${f.confirmedAt}' where id = '${f.id}';`).join('\n')}`);
+
+    // Contrato: data de efeito desc, confirmação desc, id asc.
+    const expected = [...fixtures]
+      .sort(
+        (a, b) =>
+          b.effectiveOn.localeCompare(a.effectiveOn) ||
+          b.confirmedAt.localeCompare(a.confirmedAt) ||
+          (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+      )
+      .map((f) => f.id);
+    const size = 2;
+    const pages: string[][] = [];
+    for (let offset = 0; offset < expected.length + size; offset += size) {
+      const { data, error } = await manager.client.rpc('finance_entry_list', {
+        p_animal_id: animalId,
+        p_limit: size,
+        p_offset: offset,
+      });
+      expect(error).toBeNull();
+      const rows = data as Array<{ id: string; total_count: number }>;
+      expect(rows.every((r) => Number(r.total_count) === expected.length)).toBe(true);
+      pages.push(rows.map((r) => r.id));
+    }
+    expect(pages).toEqual([expected.slice(0, 2), expected.slice(2, 4), expected.slice(4, 6), expected.slice(6, 7), []]);
   });
 });

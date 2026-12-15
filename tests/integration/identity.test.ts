@@ -2,6 +2,7 @@
 // com o token de cada papel. Invariantes internos do banco ficam no pgTAP (sem duplicação).
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { beforeAll, describe, expect, inject, it } from 'vitest';
+import { localSql } from '../support/local-sql';
 import {
   adminClient,
   anonClient,
@@ -205,6 +206,34 @@ describe('desativação com sessão aberta', () => {
     expect(on.error).toBeNull();
     const again = await signedInClient(env, creds.email, creds.password);
     expect((await again.client.rpc('get_my_profile')).error).toBeNull();
+  });
+
+  it('motivo fica só no histórico; a auditoria o referencia e a lista do gestor o mostra (B-13)', async () => {
+    const creds = await newMember('volunteer');
+    const off = await setActive(creds.id, false, (await member(creds.id)).version, 'Motivo fictício B-13');
+    expect(off.error).toBeNull();
+    const { data, error } = await manager.rpc('audit_list', { p_entity_id: creds.id, p_entity_type: 'profile' });
+    expect(error).toBeNull();
+    const row = (data as Array<{ action: string; reason: string | null; changes: Record<string, unknown> }>).find(
+      (r) => r.action === 'team.member_deactivated',
+    )!;
+    expect(row.reason).toBe('Motivo fictício B-13');
+    expect(row.changes).toEqual({ active: false, history_id: expect.any(String) });
+    // Gravado só no histórico: a auditoria não guarda cópia do motivo.
+    const stored = localSql(
+      `select coalesce(reason, '<nulo>') from app_private.audit_events where entity_id = '${creds.id}' and action = 'team.member_deactivated';`,
+    );
+    expect(stored).toBe('<nulo>');
+    // O histórico não é acessível pela API, nem pelo próprio membro, nem por outro papel.
+    expect((await manager.from('profile_status_history').select('*')).error).not.toBeNull();
+    expect(
+      (
+        await manager
+          .schema('app_private' as never)
+          .from('profile_status_history')
+          .select('*')
+      ).error,
+    ).not.toBeNull();
   });
 
   it('após reativação, sessões anteriores à desativação continuam revogadas', async () => {

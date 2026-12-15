@@ -164,3 +164,65 @@ export function useLogoUrl(audience: 'staff' | 'public', enabled: boolean, stamp
   }, [audience, enabled, key]);
   return enabled && loaded?.key === key ? loaded.url : null;
 }
+
+// Aparência do portal (B-23) ----------------------------------------------------------------------
+
+export type AppearanceRow = Fn['portal_appearance_get']['Returns'][number];
+export type CoverCandidate = Fn['portal_cover_candidates']['Returns'][number];
+
+/** Escolha enviada ao servidor; a foto leva a versão da publicação vista na lista de candidatas. */
+export type AppearanceInput = {
+  model: 'classic' | 'photo' | 'compact';
+  headline: string | null;
+  focus_y: number;
+  cover_mode: 'default' | 'none' | 'photo';
+  cover_publication_id?: string;
+  cover_publication_version?: number;
+  cover_photo_id?: string;
+};
+
+const appearanceKeys = {
+  appearance: ['institution', 'appearance'] as const,
+  candidates: ['institution', 'cover-candidates'] as const,
+};
+
+export function useAppearance() {
+  return useQuery({
+    queryKey: appearanceKeys.appearance,
+    queryFn: async ({ signal }) => {
+      const { data, error } = await supabase.rpc('portal_appearance_get').abortSignal(signal);
+      if (error) throw toAppError(error);
+      const row = data?.[0];
+      if (!row) throw new AppError('unexpected');
+      return row;
+    },
+  });
+}
+
+/** Fotos aprovadas de animais publicados e elegíveis agora (só o gestor consulta). */
+export function useCoverCandidates() {
+  return useQuery({
+    queryKey: appearanceKeys.candidates,
+    queryFn: async ({ signal }) => {
+      const { data, error } = await supabase.rpc('portal_cover_candidates').abortSignal(signal);
+      if (error) throw toAppError(error);
+      return data ?? [];
+    },
+  });
+}
+
+/** Publica a aparência. Não altera as seções do portal: um portal desligado continua desligado. */
+export function useUpdateAppearance() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { version: number; appearance: AppearanceInput }) => {
+      const { data, error } = await supabase.rpc('portal_appearance_update', {
+        p_expected_version: v.version,
+        p_appearance: v.appearance as unknown as Json,
+      });
+      if (error) throw toAppError(error);
+      return data;
+    },
+    onSettled: () => invalidateInstitution(queryClient),
+  });
+}

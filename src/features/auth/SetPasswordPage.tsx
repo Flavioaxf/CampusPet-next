@@ -46,10 +46,19 @@ export function SetPasswordPage({ mode }: { mode: 'invite' | 'reset' }) {
     return (
       <AuthLayout title={title}>
         <div className="space-y-4">
-          <Alert tone="error">O link é inválido ou expirou. Solicite um novo link.</Alert>
-          <Link to="/recuperar-senha" className="text-sm text-brand-700 underline underline-offset-4">
-            Solicitar novo link
-          </Link>
+          {/* B-39: inclui o link já usado; o texto é o mesmo em qualquer caso, sem revelar se a conta existe. */}
+          <Alert tone="error">
+            Este link é inválido, expirou ou já foi usado. Se você já definiu sua senha, entre normalmente. Se não,
+            solicite um novo link.
+          </Alert>
+          <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+            <Link to="/login" className="text-brand-700 underline underline-offset-4">
+              Entrar
+            </Link>
+            <Link to="/recuperar-senha" className="text-brand-700 underline underline-offset-4">
+              Solicitar novo link
+            </Link>
+          </div>
         </div>
       </AuthLayout>
     );

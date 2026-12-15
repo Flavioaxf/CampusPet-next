@@ -1,10 +1,14 @@
 import { useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router';
+import { useLocation, useParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Alert, Badge, Card, Spinner } from '@/components/ui/feedback';
 import { Field, Input } from '@/components/ui/form';
+import { ActionRow, BackLink, PageHeader } from '@/components/ui/layout';
+import { ScrollTabs } from '@/components/ui/tabs';
 import { useProfile } from '@/features/auth/profile';
+import { usePublication } from '@/features/approvals/api';
+import { usePortalConfig } from '@/features/portal/api';
 import { toAppError } from '@/lib/errors';
 import { AnimalForm } from './AnimalForm';
 import { useAnimal, useSetArchived, useUpdateAnimal, type AnimalDetail } from './api';
@@ -67,7 +71,13 @@ export function AnimalDetailPage() {
   const location = useLocation();
   const animal = useAnimal(id);
   const { data: profile } = useProfile();
-  const [tab, setTab] = useState<TabId>('dados');
+  // Aba inicial pedida pela navegação: Fotos depois de "Cadastrar e adicionar fotos"; Situação e
+  // adoção a partir de um pedido aprovado (com o pedido já escolhido) ou de uma suspensão a revisar
+  // no painel; Saúde a partir de um alerta de condição grave no painel.
+  const navState = location.state as { tab?: TabId; adoptRequestId?: string } | null;
+  const [tab, setTab] = useState<TabId>(
+    navState?.tab === 'fotos' || navState?.tab === 'situacao' || navState?.tab === 'saude' ? navState.tab : 'dados',
+  );
   // Rascunho e versão capturados juntos ao abrir a edição: uma atualização da consulta em segundo
   // plano não pode fazer valores antigos serem enviados com a versão nova.
   const [editing, setEditing] = useState<{ version: number; values: AnimalFormInput } | null>(null);
@@ -84,9 +94,7 @@ export function AnimalDetailPage() {
     return (
       <div className="space-y-4">
         <Alert tone="error">{toAppError(animal.error).message}</Alert>
-        <Link to="/app/animais" className="text-sm text-brand-700 underline underline-offset-4">
-          Voltar para animais
-        </Link>
+        <BackLink to="/app/animais">Voltar para animais</BackLink>
       </div>
     );
   }
@@ -98,65 +106,45 @@ export function AnimalDetailPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <Link to="/app/animais" className="text-sm text-brand-700 underline underline-offset-4">
-          Voltar para animais
-        </Link>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-semibold">{a.name}</h1>
-            <p className="text-sm text-slate-600">{SPECIES_LABEL[a.species as Species]}</p>
-          </div>
-          {isManager && (
-            <Button
-              variant={archived ? 'outline' : 'destructive'}
-              onClick={() => setArchiveIntent({ archive: !archived, version: a.version })}
-            >
-              {archived ? 'Restaurar' : 'Arquivar'}
-            </Button>
-          )}
-        </div>
-        {/* Saúde, situação e disponibilidade aparecem separadamente (06 §4). */}
-        <div className="flex flex-wrap gap-2" aria-label="Situação atual">
-          <Badge>Situação: {CARE_STATUS_LABEL[a.care_status as CareStatus]}</Badge>
-          <Badge>Acolhimento: {CARE_MODE_LABEL[a.care_mode as CareMode]}</Badge>
-          <Badge
-            tone={
-              a.health_condition === 'critical' ? 'danger' : a.health_condition === 'treatment' ? 'warning' : 'neutral'
-            }
-          >
-            Saúde: {HEALTH_LABEL[a.health_condition as HealthCondition]}
-          </Badge>
-          <Badge tone={a.adoption_available ? 'success' : 'neutral'}>
-            {a.adoption_available ? 'Disponível para adoção' : 'Indisponível para adoção'}
-          </Badge>
-          {a.publication_suspended && <Badge tone="warning">Exposição suspensa</Badge>}
-          {archived && <Badge tone="warning">Arquivado</Badge>}
-        </div>
+        <BackLink to="/app/animais">Voltar para animais</BackLink>
+        {/* B-42: a ação principal do registro fica no canto superior direito. Com o registro ativo, é
+            editar os dados; arquivado, o gestor vê ali a restauração. Arquivar fica no fim da aba Dados. */}
+        <PageHeader
+          title={a.name}
+          description={SPECIES_LABEL[a.species as Species]}
+          actions={
+            !archived ? (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setTab('dados');
+                  setEditing({ version: a.version, values: toForm(a) });
+                }}
+                disabled={editing !== null}
+              >
+                Editar dados
+              </Button>
+            ) : isManager ? (
+              <Button variant="outline" onClick={() => setArchiveIntent({ archive: false, version: a.version })}>
+                Restaurar do arquivo
+              </Button>
+            ) : null
+          }
+        />
+        <StatusSummary animal={a} />
       </div>
 
       {feedback && <Alert tone={feedback.tone}>{feedback.text}</Alert>}
       {archived && <Alert>Registro arquivado: consulta permitida; alterações exigem restauração pelo gestor.</Alert>}
 
-      <div role="tablist" aria-label="Seções do animal" className="flex flex-wrap gap-1 border-b border-slate-200">
-        {TABS.filter((t) => !('managerOnly' in t) || isManager).map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            id={`tab-${t.id}`}
-            aria-selected={tab === t.id}
-            aria-controls={`panel-${t.id}`}
-            onClick={() => setTab(t.id)}
-            className={
-              tab === t.id
-                ? 'min-h-11 border-b-2 border-brand-700 px-4 text-sm font-medium text-brand-800'
-                : 'min-h-11 px-4 text-sm text-slate-700 hover:text-slate-900'
-            }
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <ScrollTabs
+        label="Seções do animal"
+        idPrefix="tab"
+        panelPrefix="panel"
+        tabs={TABS.filter((t) => !('managerOnly' in t) || isManager)}
+        active={tab}
+        onChange={setTab}
+      />
 
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
         {tab === 'dados' &&
@@ -198,15 +186,27 @@ export function AnimalDetailPage() {
                 <Item label="Cadastrado por" value={`${a.created_by_name} em ${formatDateTime(a.created_at)}`} />
                 <Item label="Última alteração" value={`${a.updated_by_name} em ${formatDateTime(a.updated_at)}`} />
               </dl>
-              {!archived && (
-                <Button onClick={() => setEditing({ version: a.version, values: toForm(a) })}>Editar dados</Button>
+              {isManager && !archived && (
+                <div className="border-t border-slate-200 pt-4">
+                  <ActionRow>
+                    <Button
+                      variant="outline"
+                      className="border-red-300 text-red-800 hover:bg-red-50"
+                      onClick={() => setArchiveIntent({ archive: true, version: a.version })}
+                    >
+                      Arquivar registro
+                    </Button>
+                  </ActionRow>
+                </div>
               )}
             </Card>
           ))}
         {tab === 'saude' && <HealthTab animalId={id} archived={archived} />}
-        {tab === 'fotos' && <PhotosTab animalId={id} archived={archived} />}
+        {tab === 'fotos' && <PhotosTab animalId={id} archived={archived} canRetire={isManager} />}
         {tab === 'publicacao' && <PublicationTab animal={a} isManager={isManager} />}
-        {tab === 'situacao' && <SituationTab animal={a} isManager={isManager} />}
+        {tab === 'situacao' && (
+          <SituationTab animal={a} isManager={isManager} adoptRequestId={navState?.adoptRequestId} />
+        )}
         {tab === 'historico' && <HistoryTab animalId={id} />}
         {tab === 'custos' && isManager && <AnimalCostsTab animalId={id} />}
       </div>
@@ -220,6 +220,76 @@ export function AnimalDetailPage() {
         />
       )}
     </div>
+  );
+}
+
+/**
+ * Situação, disponibilidade e visibilidade efetiva aparecem separadas (06 §4): o animal pode estar
+ * em acompanhamento e disponível, mas fora da vitrine (não publicado ou inelegível).
+ */
+function StatusSummary({ animal: a }: { animal: AnimalDetail }) {
+  const pub = usePublication(a.id);
+  // A vitrine pública também depende das chaves do portal e da vitrine (portal_showcase).
+  const portal = usePortalConfig();
+  const archived = a.archived_at !== null;
+  const reasons = [
+    archived && 'registro arquivado',
+    a.care_status !== 'in_care' && CARE_STATUS_LABEL[a.care_status as CareStatus].toLowerCase(),
+    !a.adoption_available && 'indisponível para adoção',
+    a.health_condition === 'critical' && 'saúde em estado crítico',
+    a.publication_suspended && 'exposição suspensa',
+  ].filter(Boolean) as string[];
+  const published = pub.data?.published ?? false;
+  const eligible = published && pub.data?.exposable === true;
+  const portalOn = portal.data?.portal_enabled === true && portal.data.sections.showcase;
+  const visible = eligible && portalOn;
+  return (
+    <dl className="grid gap-3 sm:grid-cols-3" aria-label="Situação atual">
+      <div className="rounded-xl border border-slate-200 bg-surface p-3">
+        <dt className="text-xs font-bold uppercase tracking-wide text-slate-600">Situação</dt>
+        <dd className="space-y-1">
+          <span className="block font-semibold">
+            {archived ? 'Arquivado' : CARE_STATUS_LABEL[a.care_status as CareStatus]}
+          </span>
+          <span className="block text-sm text-slate-700">{CARE_MODE_LABEL[a.care_mode as CareMode]}</span>
+          <span className="block text-sm text-slate-700">
+            Saúde: {HEALTH_LABEL[a.health_condition as HealthCondition]}
+          </span>
+          {a.publication_suspended && <Badge tone="warning">Exposição suspensa</Badge>}
+        </dd>
+      </div>
+      <div className="rounded-xl border border-slate-200 bg-surface p-3">
+        <dt className="text-xs font-bold uppercase tracking-wide text-slate-600">Disponibilidade</dt>
+        <dd>
+          <Badge tone={a.adoption_available ? 'success' : 'neutral'}>
+            {a.adoption_available ? 'Disponível para adoção' : 'Indisponível para adoção'}
+          </Badge>
+        </dd>
+      </div>
+      <div className="rounded-xl border border-slate-200 bg-surface p-3">
+        <dt className="text-xs font-bold uppercase tracking-wide text-slate-600">Visibilidade no portal</dt>
+        <dd className="space-y-1">
+          {pub.isPending || (eligible && portal.isPending) ? (
+            <span className="text-sm text-slate-600">Carregando…</span>
+          ) : pub.isError || (eligible && portal.isError) ? (
+            <span className="text-sm text-slate-700">Não foi possível carregar.</span>
+          ) : (
+            <>
+              <Badge tone={visible ? 'success' : 'neutral'}>{visible ? 'Na vitrine' : 'Fora da vitrine'}</Badge>
+              <span className="block text-sm text-slate-700">
+                {visible
+                  ? 'Visitantes podem ver este animal na vitrine.'
+                  : eligible
+                    ? 'Publicado, mas o portal ou a vitrine está desligado.'
+                    : !published
+                      ? 'Não publicado.'
+                      : `Motivo: ${reasons.join(', ') || 'não elegível'}.`}
+              </span>
+            </>
+          )}
+        </dd>
+      </div>
+    </dl>
   );
 }
 
@@ -254,8 +324,8 @@ function ArchiveDialog({
       title={archive ? 'Arquivar animal' : 'Restaurar animal'}
       description={
         archive
-          ? 'O registro sai do fluxo operacional sem ser apagado; o histórico é preservado.'
-          : 'Restaurar não altera a situação do animal nem o republica.'
+          ? 'Arquivar tira o registro do fluxo de trabalho, sem apagar nada: o histórico é preservado e o animal sai da vitrine. Não registra óbito nem adoção; para isso, use a aba Situação e adoção.'
+          : 'Restaurar devolve o registro ao fluxo de trabalho. Não altera a situação do animal nem o republica.'
       }
       onClose={onClose}
     >

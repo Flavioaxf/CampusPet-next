@@ -1,4 +1,4 @@
-import type { HTMLAttributes, ReactNode } from 'react';
+import { useEffect, useState, type HTMLAttributes, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 const alertTones = {
@@ -16,18 +16,28 @@ export function Alert({
   children: ReactNode;
   className?: string;
 }) {
+  // B-05: leitores de tela só acompanham mudanças em regiões vivas que já existiam. Uma região
+  // role="status" inserida já preenchida costuma ser ignorada; por isso o quadro de confirmação entra
+  // vazio e recebe o texto no quadro seguinte, e textos novos no mesmo quadro também são lidos.
+  // Erros usam role="alert", lido mesmo quando inserido já preenchido.
+  const [ready, setReady] = useState(tone === 'error');
+  useEffect(() => {
+    if (ready) return;
+    const frame = requestAnimationFrame(() => setReady(true));
+    return () => cancelAnimationFrame(frame);
+  }, [ready]);
   return (
     <div
       role={tone === 'error' ? 'alert' : 'status'}
       className={cn('rounded-md border px-4 py-3 text-sm', alertTones[tone], className)}
     >
-      {children}
+      {ready ? children : null}
     </div>
   );
 }
 
 export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('rounded-lg border border-slate-200 bg-white p-6 shadow-sm', className)} {...props} />;
+  return <div className={cn('rounded-lg border border-slate-200 bg-surface p-6 shadow-sm', className)} {...props} />;
 }
 
 const badgeTones = {
@@ -39,7 +49,12 @@ const badgeTones = {
 
 export function Badge({ tone = 'neutral', children }: { tone?: keyof typeof badgeTones; children: ReactNode }) {
   return (
-    <span className={cn('inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium', badgeTones[tone])}>
+    <span
+      className={cn(
+        'inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap',
+        badgeTones[tone],
+      )}
+    >
       {children}
     </span>
   );

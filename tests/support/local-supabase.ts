@@ -1,12 +1,15 @@
 import { execSync } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { assertResetAllowed, readResetTarget, type ResetTarget } from './reset-guard';
 
 export type LocalEnv = {
   apiUrl: string;
   publishableKey: string;
   serviceKey: string;
   mailpitUrl: string;
+  /** Segredo legado do stack local, só para testes de expiração de token (nunca impresso). */
+  jwtSecret?: string;
 };
 
 /** Lê a configuração do stack LOCAL. Recusa qualquer destino que não seja 127.0.0.1/localhost. */
@@ -26,11 +29,19 @@ export function readLocalEnv(): LocalEnv {
   if (!apiUrl || !publishableKey || !serviceKey) throw new Error('Stack local do Supabase indisponível.');
   const host = new URL(apiUrl).hostname;
   if (host !== '127.0.0.1' && host !== 'localhost') throw new Error('Testes só rodam contra o stack local.');
-  return { apiUrl, publishableKey, serviceKey, mailpitUrl };
+  return { apiUrl, publishableKey, serviceKey, mailpitUrl, jwtSecret: env.JWT_SECRET };
 }
 
-export function resetLocalDatabase() {
-  execSync('npx supabase db reset --local', { stdio: ['ignore', 'ignore', 'inherit'] });
+/**
+ * Zera o banco local para os testes, só depois de a proteção confirmar que o destino é o Supabase
+ * de testes (isolado), também no CI. Ver `reset-guard.ts`.
+ */
+export function resetLocalDatabase(
+  target: ResetTarget = readResetTarget(),
+  run: (command: string) => void = (command) => execSync(command, { stdio: ['ignore', 'ignore', 'inherit'] }),
+) {
+  assertResetAllowed(target);
+  run('npx supabase db reset --local');
 }
 
 const noPersist = { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false };

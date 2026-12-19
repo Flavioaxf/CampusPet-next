@@ -9,6 +9,7 @@ import { applyBrandTheme } from '@/lib/institution';
 import { SkipLink } from '@/components/layout/SkipLink';
 import { PRODUCT_NAME, ProductLogo } from '@/lib/product';
 import { cn } from '@/lib/utils';
+import { formatPhone } from '@/lib/phone';
 import { usePortalConfig } from './api';
 import { PORTAL_SECTIONS, PortalContext, type EnabledConfig } from './context';
 
@@ -254,7 +255,7 @@ function PortalFooter({
                   </a>
                 </li>
               )}
-              {contacts.phone && <li className="min-h-9 content-center">{contacts.phone}</li>}
+              {contacts.phone && <li className="min-h-9 content-center">{formatPhone(contacts.phone)}</li>}
               {social.map((l) => (
                 <li key={l.url}>
                   <a

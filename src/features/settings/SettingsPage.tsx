@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Globe, Plus, Trash2 } from 'lucide-react';
+import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Alert, Card, Spinner } from '@/components/ui/feedback';
 import { Field, Input, Select, Textarea } from '@/components/ui/form';
+import { PhoneInput } from '@/components/ui/phone-input';
 import { toAppError } from '@/lib/errors';
 import { ImagePrepError, prepareImage } from '@/lib/image-resize';
+import { parsePhone, phoneError, toInternational } from '@/lib/phone';
 import { cn } from '@/lib/utils';
 import { AppearanceCard } from './AppearanceCard';
 import { SAVE_BAR_SCROLL_MARGIN, SaveBar, type Feedback } from './SaveBar';
@@ -121,7 +124,8 @@ function toInput(row: SettingsRow): SettingsInput {
     primary_color: row.primary_color,
     secondary_color: row.secondary_color,
     general_contacts: { email: contacts.email ?? '', phone: contacts.phone ?? '', address: contacts.address ?? '' },
-    whatsapp_number: row.whatsapp_number,
+    // Guardado só com dígitos e sempre com DDI; o formulário usa "+".
+    whatsapp_number: row.whatsapp_number ? `+${row.whatsapp_number}` : null,
     social_links: links,
     donation_info: row.donation_info,
     timezone: row.timezone,
@@ -138,6 +142,14 @@ function toInput(row: SettingsRow): SettingsInput {
 
 const blankToNull = (v: string | null | undefined) => (v && v.trim() !== '' ? v.trim() : null);
 
+/** "+DDI número". Um telefone antigo sem DDI e fora do formato brasileiro segue como está. */
+function canonicalPhone(value: string | null | undefined) {
+  const text = blankToNull(value);
+  if (!text) return null;
+  const phone = parsePhone(text);
+  return phone.country === 'other' && !text.startsWith('+') ? text : toInternational(phone) || null;
+}
+
 /** O que de fato é enviado; também serve para comparar o formulário com o que está salvo. */
 function normalize(form: SettingsInput): SettingsInput {
   return {
@@ -148,10 +160,16 @@ function normalize(form: SettingsInput): SettingsInput {
     secondary_color: form.secondary_color.toLowerCase(),
     general_contacts: Object.fromEntries(
       (['email', 'phone', 'address'] as const)
-        .map((k) => [k, blankToNull(form.general_contacts[k])] as const)
+        .map(
+          (k) =>
+            [
+              k,
+              k === 'phone' ? canonicalPhone(form.general_contacts.phone) : blankToNull(form.general_contacts[k]),
+            ] as const,
+        )
         .filter(([, v]) => v !== null),
     ),
-    whatsapp_number: blankToNull(form.whatsapp_number),
+    whatsapp_number: canonicalPhone(form.whatsapp_number),
     donation_info: blankToNull(form.donation_info),
     social_links: form.social_links.map((l) => ({ label: l.label.trim(), url: l.url.trim() })),
   };
@@ -383,10 +401,20 @@ function GeneralSettings({
     for (const key of ['primary_color', 'secondary_color'] as const) {
       if (!isValidHexColor(form[key])) e[key] = 'Use uma cor no formato #RRGGBB.';
       else if (contrastWithWhite(form[key]) < MIN_CONTRAST)
-        e[key] = `Contraste insuficiente com o branco (mínimo ${MIN_CONTRAST}:1).`;
+        e[key] = 'Escolha um tom mais escuro: o texto branco dos botões não ficaria legível nesta cor.';
     }
-    if (form.whatsapp_enabled && !blankToNull(form.whatsapp_number))
-      e.whatsapp_number = 'Informe o número para ativar o WhatsApp de adoção.';
+    // Um telefone salvo antes do campo com país não impede salvar o resto: só é conferido se mudar.
+    const phone = canonicalPhone(form.general_contacts.phone);
+    if (phone !== (base.general_contacts.phone ?? null)) {
+      const problem = phoneError(phone);
+      if (problem) e.phone = problem;
+    }
+    const whatsapp = canonicalPhone(form.whatsapp_number);
+    if (form.whatsapp_enabled && !whatsapp) e.whatsapp_number = 'Informe o número para ativar o WhatsApp de adoção.';
+    else if (whatsapp !== base.whatsapp_number) {
+      const problem = phoneError(whatsapp, { mobileApp: true });
+      if (problem) e.whatsapp_number = problem;
+    }
     if (form.donations_enabled && !blankToNull(form.donation_info))
       e.donation_info = 'Preencha as informações para ativar a seção Como ajudar.';
     form.social_links.forEach((l, i) => {
@@ -501,13 +529,13 @@ function GeneralSettings({
                   />
                 )}
               </Field>
-              <Field label="Telefone geral">
+              <Field label="Telefone geral" error={errors.phone}>
                 {(p) => (
-                  <Input
+                  <PhoneInput
                     {...p}
-                    inputMode="tel"
+                    label="Telefone geral"
                     value={form.general_contacts.phone ?? ''}
-                    onChange={(e) => set('general_contacts', { ...form.general_contacts, phone: e.target.value })}
+                    onChange={(phone) => set('general_contacts', { ...form.general_contacts, phone })}
                   />
                 )}
               </Field>
@@ -525,14 +553,14 @@ function GeneralSettings({
             <Field
               label="WhatsApp de adoção"
               error={errors.whatsapp_number}
-              hint="Número específico de adoção, com DDI e DDD (ex.: 55 84 99999-0000). Distinto dos contatos gerais."
+              hint="Número que atende os interessados em adotar, com DDD. Distinto dos contatos gerais."
             >
               {(p) => (
-                <Input
+                <PhoneInput
                   {...p}
-                  inputMode="tel"
+                  label="WhatsApp de adoção"
                   value={form.whatsapp_number ?? ''}
-                  onChange={(e) => set('whatsapp_number', e.target.value)}
+                  onChange={(number) => set('whatsapp_number', number)}
                 />
               )}
             </Field>
@@ -607,15 +635,18 @@ function GeneralSettings({
 
           <Card className="space-y-5">
             <h2 className="text-lg font-semibold">Preferências e seções públicas</h2>
-            <Field label="Fuso horário institucional" hint="Define a data de hoje para validar datas e períodos.">
+            <Field
+              label="Fuso horário institucional"
+              hint="Escolha a linha do seu estado. Define a data de hoje para validar datas e períodos."
+            >
               {(p) => (
                 <Select {...p} value={form.timezone} onChange={(e) => set('timezone', e.target.value)}>
-                  {!TIMEZONE_OPTIONS.includes(form.timezone as (typeof TIMEZONE_OPTIONS)[number]) && (
+                  {!TIMEZONE_OPTIONS.some((tz) => tz.value === form.timezone) && (
                     <option value={form.timezone}>{form.timezone}</option>
                   )}
                   {TIMEZONE_OPTIONS.map((tz) => (
-                    <option key={tz} value={tz}>
-                      {tz.replace('America/', '').replace('_', ' ')}
+                    <option key={tz.value} value={tz.value}>
+                      {tz.label}
                     </option>
                   ))}
                 </Select>
@@ -624,7 +655,7 @@ function GeneralSettings({
 
             <div
               className={cn(
-                'flex gap-3 rounded-lg border p-4',
+                'flex flex-wrap gap-x-3 rounded-lg border p-4 sm:flex-nowrap',
                 portalOn ? 'border-emerald-300 bg-emerald-50' : 'border-slate-300 bg-slate-50',
               )}
             >
@@ -635,7 +666,7 @@ function GeneralSettings({
                 checked={portalOn}
                 onChange={(e) => set('portal_enabled', e.target.checked)}
               />
-              <label htmlFor="flag-portal_enabled" className="text-sm">
+              <label htmlFor="flag-portal_enabled" className="min-w-0 flex-1 text-sm">
                 <span className="block text-base font-semibold text-slate-900">
                   {PORTAL_FLAG.label}{' '}
                   <span className={cn('text-sm font-medium', portalOn ? 'text-emerald-800' : 'text-slate-700')}>
@@ -644,6 +675,16 @@ function GeneralSettings({
                 </span>
                 <span className="block text-slate-700">{PORTAL_FLAG.hint}</span>
               </label>
+              {/* Só com o portal ligado e salvo: antes disso, o visitante ainda não o vê. */}
+              {base.portal_enabled && (
+                <Link
+                  to="/"
+                  className="ml-9 inline-flex min-h-11 basis-full items-center gap-2 text-sm sm:ml-auto sm:shrink-0 sm:basis-auto sm:self-center text-brand-700 underline underline-offset-4"
+                >
+                  <Globe className="size-4" aria-hidden="true" />
+                  Ver o portal
+                </Link>
+              )}
             </div>
 
             <fieldset className="space-y-3">

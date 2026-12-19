@@ -1,10 +1,10 @@
 # 19 — Manual de instalação e atualização (para quem não é técnico)
 
-**Versão:** 0.4, 14/12/2026 (B-41), em revisão: ajustada a cada teste de instalação do zero.  
+**Versão:** 0.5, 19/12/2026 (B-41, B-53), corrigida com o que apareceu nos testes de instalação com participantes.  
 **Para quem:** uma pessoa da instituição, sem formação técnica, que vai instalar e manter a própria instância do CampusPet.  
 **Base:** o piloto de 11 e 12/12/2026 (docs/16, Parte 15) e o teste de instalação do zero de 14/12/2026, feitos só com dados fictícios. O guia técnico, para quem mantém o código, continua sendo o [08](08-guia-instalacao.md), e o roteiro completo do piloto é o [18](18-roteiro-piloto.md).
 
-> **Situação.** Este manual descreve o caminho testado com dados fictícios. O sistema ainda **não foi liberado para uso com dados reais**. Antes disso, é preciso a validação do responsável pelo projeto, a análise de privacidade (LGPD) da instituição e a publicação do código com licença. Hoje o repositório é privado: para baixar o código, você precisa de acesso concedido pelo responsável.
+> **Situação.** Este manual descreve o caminho testado com dados fictícios. O sistema ainda **não foi liberado para uso com dados reais**. Antes disso, é preciso a validação do responsável pelo projeto, a análise de privacidade (LGPD) da instituição e a publicação do código com licença.
 
 ## Como usar este manual
 
@@ -15,11 +15,11 @@ A instalação tem quatro partes, nesta ordem:
 3. **Baixar o sistema** (Parte 3): dois comandos. Uns 5 minutos.
 4. **Instalar** (Parte 4): dois cliques no arquivo `Instalar.cmd`. Uma janela faz o resto e mostra o que fazer em cada momento. De 15 a 30 minutos.
 
-Depois vêm o **primeiro acesso** (Parte 5) e a **atualização** (Parte 6). O backup e a restauração ficam no [manual 20](20-manual-backup.md).
+Depois vêm o **primeiro acesso** (Parte 5) e a **atualização** (Parte 6). A Parte 7 explica como **desinstalar**. O backup e a restauração ficam no [manual 20](20-manual-backup.md).
 
-- **Computador:** Windows 11. O instalador foi conferido nele.
+- **Computador:** Windows 10 ou 11.
 - **Serviços:** só os testados. Supabase (plano gratuito, região São Paulo) para o banco e as contas, Cloudflare Pages para o site e Gmail para os e-mails. Outros provedores podem funcionar, mas não foram testados. Nesse caso, peça ajuda a alguém técnico.
-- **Telas em inglês:** os sites do Supabase, da Cloudflare e do GitHub são em inglês. O manual escreve os nomes dos botões como aparecem na tela. Se um nome estiver diferente, procure um parecido no mesmo lugar: esses sites mudam com frequência.
+- **Telas em inglês:** os sites do Supabase e da Cloudflare são em inglês. O manual escreve os nomes dos botões como aparecem na tela. Se um nome estiver diferente, procure um parecido no mesmo lugar: esses sites mudam com frequência.
 
 ### As senhas: qual é qual
 
@@ -30,7 +30,7 @@ No teste de 14/12/2026, a maior confusão foi entre senhas. São várias, e **ca
 | Senha do Gmail do sistema | entra na caixa de e-mail do sistema | você cria, na Parte 1.1 | só para abrir o Gmail |
 | **Senha de app** (16 letras) | deixa o sistema enviar e-mails pelo Gmail | Conta Google, na Parte 1.1 | só no campo **Senha de app** da janela do instalador |
 | Senha do banco | protege o banco de dados | o Supabase gera, na Parte 2 | o instalador **não** pede. Guarde para o backup e a restauração |
-| Senhas das contas Supabase, Cloudflare e GitHub | entram nesses sites | você cria, na Parte 1.2 | quando o navegador pedir, durante a instalação |
+| Senhas das contas Supabase e Cloudflare | entram nesses sites | você cria, na Parte 1.2 | quando o navegador pedir, durante a instalação |
 | **Token de acesso** do Supabase (começa com `sbp_`) | deixa o instalador trabalhar na sua conta | você gera na página de tokens do Supabase, durante a instalação (Parte 4.2) | só no campo **Token de acesso** da janela. Apague-o no fim (Parte 4.3) |
 | Sua senha no sistema | entra no CampusPet | você escolhe ao abrir o convite, na Parte 5 | todos os dias, para usar o sistema |
 | Senha do pacote de backup | tranca o arquivo do backup | você escolhe, no backup ([manual 20](20-manual-backup.md)) | só para abrir um backup |
@@ -49,7 +49,7 @@ O instalador lê sozinho as chaves técnicas do projeto (a chave publicável e a
 
 Crie uma conta Gmail **só para o sistema**. É ela que envia os convites e as recuperações de senha.
 
-1. Crie a conta em gmail.com. Use um nome que a equipe reconheça, como o da instituição.
+1. Crie a conta em gmail.com. Use um nome que a equipe reconheça, como o da instituição. O Google pode mostrar um **código QR** para confirmar que você é uma pessoa: aponte a câmera do celular para ele, siga os passos no celular e volte ao computador. Ele pode pedir também um número de telefone. Se não der certo, crie a conta pelo aplicativo do Gmail no celular e depois entre nela no computador.
 2. Ligue a **verificação em duas etapas**: em myaccount.google.com, no menu, abra **Segurança e login** e clique em **Verificação em duas etapas**. Sem ela, o Google não deixa criar a senha de app.
 3. Abra **myaccount.google.com/apppasswords**, entrando com a conta do sistema. O Google pode mostrar **Confirme que é você** e pedir a senha ou outra verificação, mesmo com a conta já aberta: é normal. Abre a página **Senhas de app**.
 4. Em **Nome do app**, digite `CampusPet` e clique em **Criar**.
@@ -62,21 +62,20 @@ Atenção: o Gmail limita quantos e-mails a conta envia por dia. Para uma instit
 
 ### 1.2 Contas nos serviços
 
-Crie as contas abaixo, com a verificação em duas etapas ligada em todas:
+Crie as contas abaixo, com a verificação em duas etapas ligada nas duas. **Já tem conta em algum deles?** Pode usar a sua. Confira só o limite de projetos do Supabase, logo abaixo. Para baixar o sistema, não é preciso ter conta no GitHub.
 
-- **GitHub** (github.com), para baixar o sistema. O responsável pelo projeto precisa liberar o seu acesso ao repositório. Guarde os códigos de recuperação.
 - **Supabase** (supabase.com), no plano gratuito. É onde ficam o banco de dados e as contas da equipe. Logo depois do cadastro, o Supabase pede para criar uma organização, que agrupa os projetos (tela **Create a new organization**):
   - **Name**: o nome da instituição;
   - **Plan**: deixe **Free - $0/month**;
   - as perguntas de **Help improve Supabase** são opcionais;
-  - clique em **Create organization**.
+  - clique em **Create organization**. O Supabase já abre a tela **Create a new project**: deixe essa aba aberta, crie a conta da Cloudflare em outra aba e volte a ela na Parte 2.
 
   O plano gratuito permite **2 projetos ativos por conta**, somando todas as organizações. Se a conta já tiver 2, o Supabase não deixa criar o projeto da Parte 2.
 - **Cloudflare** (cloudflare.com), no plano gratuito. É onde fica o site.
 
 ## Parte 2 — Projeto no Supabase
 
-1. Entre no Supabase. A primeira tela, **Your organizations**, lista as organizações: clique na sua. Na tela **Projects**, clique em **New project**. Abre a tela **Create a new project**.
+1. **Se a tela Create a new project já estiver aberta**, vá para o passo 2. Se não, entre no Supabase. A primeira tela, **Your organizations**, lista as organizações: clique na sua. Na tela **Projects**, clique em **New project**. Abre a tela **Create a new project**.
 2. Preencha:
 
    | Campo | O que colocar |
@@ -121,7 +120,7 @@ O sistema precisa ficar numa pasta **fora do OneDrive**. Este manual usa `C:\Cam
    git clone https://github.com/Flavioaxf/CampusPet-next.git C:\CampusPet
    ```
 
-   O navegador pode abrir para você entrar no GitHub. Entre e autorize. No fim, o PowerShell volta a mostrar o cursor, sem mensagem de erro.
+   Não é preciso entrar no GitHub. No fim, o PowerShell volta a mostrar o cursor, sem mensagem de erro.
 5. Feche o PowerShell. Você não vai precisar mais dele para instalar.
 
 ## Parte 4 — Instalar
@@ -138,7 +137,7 @@ _(imagens das telas do instalador a incluir)_
 
 ### 4.2 As etapas
 
-**1. Programas do computador.** O instalador confere o Node.js, o Git e os programas do backup (Docker Desktop, rclone e 7-Zip) e instala o que faltar. Para cada um, abre uma janela preta: se ela perguntar se você aceita os termos, digite `Y` e tecle Enter. O Windows pode pedir permissão de administrador: clique em **Sim**. Se o instalador pedir para **reiniciar o computador**, reinicie e dê dois cliques em `Instalar.cmd` de novo: ele continua de onde parou.
+**1. Programas do computador.** O instalador confere o Node.js, o Git e os programas do backup (Docker Desktop, rclone e 7-Zip) e instala o que faltar. Para cada um, abre uma janela preta: se ela perguntar se você aceita os termos, digite `Y` e tecle Enter. O Windows pode pedir permissão de administrador: clique em **Sim**. **Se nada aparecer, procure um ícone piscando na barra de tarefas**: o pedido pode estar escondido atrás de outra janela. O Docker Desktop é grande (cerca de 600 MB) e pode levar vários minutos. Se o computador já tiver um **Node.js antigo**, o instalador pergunta se pode atualizá-lo. Se você não usa o Node.js para outra coisa, clique em **Confirmar e continuar**. Se o instalador pedir para **reiniciar o computador**, reinicie e dê dois cliques em `Instalar.cmd` de novo: ele continua de onde parou.
 
 **2. Bibliotecas do sistema.** O instalador baixa as partes do sistema. Leva alguns minutos e não pede nada.
 
@@ -158,7 +157,7 @@ _(imagens das telas do instalador a incluir)_
 
   _(imagens da página de tokens a incluir)_
 
-- **Cloudflare:** o navegador abre na página da Cloudflare. Entre na sua conta e clique em **Allow**. A página deve pedir **só três permissões**: conta, usuário e Pages. Se pedir dezenas, clique em **Deny** e peça ajuda. Depois de clicar em **Allow**, volte à janela do instalador: ela continua sozinha.
+- **Cloudflare:** na primeira vez, o instalador baixa a ferramenta da Cloudflare, o que pode levar alguns minutos. Depois, o navegador abre na página da Cloudflare. Se não abrir, clique em **A página não abriu? Clique aqui**, no pé da janela do instalador. Entre na sua conta e clique em **Allow**. A página deve pedir **só três permissões**: conta, usuário e Pages. Se pedir dezenas, clique em **Deny** e peça ajuda. Depois de clicar em **Allow**, volte à janela do instalador: ela continua sozinha.
 
 **4. Seus dados.** Abre um formulário. Os dados são conferidos antes de qualquer mudança:
 
@@ -205,11 +204,11 @@ cd C:\CampusPet
 ```
 
 ```powershell
-npx supabase logout
+npx.cmd supabase logout
 ```
 
 ```powershell
-npx wrangler logout
+npx.cmd wrangler@4.173.1 logout
 ```
 
 ### 4.4 Se a instalação parar
@@ -218,7 +217,7 @@ A janela mostra **A instalação parou** e o motivo, em português.
 
 - **Tentar de novo:** o que já foi feito fica salvo. O instalador confere cada etapa e continua de onde parou. Se o problema estava num dado do formulário, ele mostra o formulário de novo.
 - **Copiar detalhes:** copia o registro da instalação, para enviar a quem ajuda você. O registro não tem senhas nem chaves.
-- **Fechar:** fecha o instalador e sai das contas neste computador. Para continuar depois, dê dois cliques em `Instalar.cmd` de novo: ele pede para entrar nas contas outra vez e continua de onde parou.
+- **Fechar:** fecha a janela na hora e sai das contas neste computador. Para continuar depois, dê dois cliques em `Instalar.cmd` de novo: ele pede para entrar nas contas outra vez e continua de onde parou.
 
 ### 4.5 O que o instalador configura
 
@@ -248,6 +247,8 @@ _(fotos das telas do sistema a incluir)_
 3. Crie a sua senha: no mínimo 10 caracteres, com letras e números. Digite a mesma senha em **Confirmar senha**.
 4. Clique em **Salvar senha**. Você entra direto no painel.
 
+Se você fechar a página sem criar a senha, abra o sistema de novo no mesmo navegador: ele volta para ela.
+
 O link do convite vale uma vez só. Se ele disser que é inválido ou que expirou, e você ainda não criou a senha, peça a quem fez a instalação para reenviar o convite (veja **Problemas comuns**).
 
 ### 5.2 Configurar a instituição
@@ -256,9 +257,9 @@ No menu, abra **Configurações**. A tela tem duas abas: **Configurações gerai
 
 Na aba **Configurações gerais**:
 
-1. **Nome da instituição**, **Descrição** e as cores (**Cor principal** e **Cor secundária**).
-2. **Fuso horário institucional**: o fuso da cidade da instituição. Ele define a data de hoje para o sistema.
-3. **Contatos e doações**: **E-mail geral**, **Telefone geral**, **Endereço ou região de atuação**, **WhatsApp de adoção** e **Informações para doações**.
+1. **Nome da instituição**, **Descrição** e as cores (**Cor principal** e **Cor secundária**). O sistema recusa cores claras, porque o texto branco dos botões ficaria ilegível: escolha um tom mais escuro.
+2. **Fuso horário institucional**: escolha a linha com o seu estado. O Rio Grande do Norte, por exemplo, está em **Fortaleza**. O fuso define a data de hoje para o sistema.
+3. **Contatos e doações**: **E-mail geral**, **Telefone geral**, **Endereço ou região de atuação**, **WhatsApp de adoção** e **Informações para doações**. Nos telefones, o Brasil já vem escolhido, com a bandeira: digite só o DDD e o número. Para um número de fora, troque o país na lista.
 4. Clique em **Salvar configurações gerais**, no fim da tela.
 5. **Logotipo**: em **Enviar novo logotipo**, escolha uma imagem JPEG ou PNG de até 5 MB. Ele é salvo na hora.
 
@@ -273,10 +274,10 @@ O manual dentro do sistema (**Ajuda**, no fim do menu) explica cada tela, com im
 O portal público começa **desligado**. Antes de ligar, confira:
 
 1. **Convite:** em **Equipe**, convide uma segunda pessoa (pode ser outro e-mail seu) e confira se o convite chega.
-2. **Recuperação de senha:** na tela de entrada, use **Esqueci a senha** e confira se o e-mail chega.
+2. **Recuperação de senha:** na tela de entrada, use **Esqueci minha senha** e confira se o e-mail chega. Confira o e-mail digitado e peça uma vez só: há um limite de pedidos por hora, e pedidos para um e-mail errado também contam.
 3. **Animal de teste:** cadastre um animal, com uma foto, e veja se a foto abre.
 
-Com tudo certo, em **Configurações**, na parte **Preferências e seções públicas**, marque **Portal público** e as seções que os visitantes vão ver. Depois clique em **Salvar configurações gerais**. Antes de ligar, arquive o animal de teste: abra o animal e, no fim da aba **Dados**, clique em **Arquivar registro**. O sistema não apaga animais, para preservar o histórico.
+Com tudo certo, em **Configurações**, na parte **Preferências e seções públicas**, marque **Portal público** e as seções que os visitantes vão ver. Depois clique em **Salvar configurações gerais**. Para ver o portal, clique em **Ver o portal**, ao lado da opção ou no topo da **Visão geral**. O endereço para divulgar aos visitantes é o do sistema, sem o `/app` e o que vier depois. Antes de ligar, arquive o animal de teste: abra o animal e, no fim da aba **Dados**, clique em **Arquivar registro**. O sistema não apaga animais, para preservar o histórico.
 
 ### 5.4 No celular
 
@@ -301,15 +302,34 @@ O atualizador confere o Node.js e o Git e instala de novo o que tiver sido desin
 
 No fim, o atualizador sai das contas sozinho, pelo mesmo motivo da instalação (Parte 4.3). Depois abra o sistema e recarregue a página. Se aparecer **Nova versão disponível**, toque em **Atualizar**, e peça à equipe que faça o mesmo.
 
+## Parte 7 — Desinstalar
+
+Serve para tirar do computador o que veio com o sistema, por exemplo quando outra pessoa passa a cuidar dele em outro computador. **O site e os dados continuam no ar.**
+
+1. Se tiver backups na pasta do sistema, copie-os para outro lugar, junto com o arquivo `DADOS-DA-INSTALACAO.txt`.
+2. Em `C:\CampusPet`, dê dois cliques em **Desinstalar.cmd**.
+3. Escolha o que remover. Vem marcado só o que o instalador colocou no computador. O que já existia antes aparece desmarcado, e o que não tem registro também. **Desmarque o que você usa para outra coisa.** Remover o Docker Desktop apaga tudo o que foi criado nele, inclusive de outros projetos.
+4. Clique em **Continuar**, confira a lista e clique em **Confirmar e continuar**. O Windows pode pedir permissão para cada programa.
+5. No fim, clique em **Abrir a pasta**, volte um nível e apague a pasta do sistema, se não for mais usá-la. O desinstalador não apaga a pasta sozinho, porque ela pode ter backups.
+
+**Para apagar também o site e os dados**, o que não pode ser desfeito, faça um backup antes e apague cada um no painel dele, conferindo o nome:
+
+- **Supabase:** abra o projeto, depois **Project Settings**, **General** e, no fim da página, **Delete project**.
+- **Cloudflare:** em **Workers & Pages**, abra o projeto do site, depois **Settings** e, no fim da página, **Delete project**.
+
 ## Problemas comuns
 
 | O que aparece | Causa provável | O que fazer |
 |---|---|---|
 | O instalador diz que o projeto já tem o sistema | o projeto escolhido é de outra instalação | escolha o projeto criado na Parte 2 e clique em **Tentar de novo** |
 | O instalador pede para reiniciar o computador | programas recém-instalados que o Windows ainda não reconhece | reinicie e dê dois cliques em `Instalar.cmd` de novo |
+| O instalador diz que precisa do Node.js 26 | o computador tem outra versão do Node.js | aceite a atualização. Se não der certo, desinstale o Node.js em **Configurações → Aplicativos** do Windows e abra o `Instalar.cmd` de novo |
+| A página da Cloudflare não abre | o navegador não respondeu ao instalador | clique em **A página não abriu? Clique aqui**, na janela do instalador. Se passar de 5 minutos, ele para: clique em **Tentar de novo** |
+| O PowerShell diz que a execução de scripts está desabilitada | o comando foi digitado como `npx` | use `npx.cmd` no lugar de `npx`. Não mude a configuração do Windows |
+| "Muitas solicitações" ao recuperar a senha | limite de pedidos por hora, que conta também os feitos para um e-mail errado | espere até uma hora, confira o e-mail e peça uma vez só |
 | O projeto não aparece na lista do instalador | projeto pausado, ou ainda iniciando | no painel do Supabase, clique em **Restore**, ou espere ficar pronto |
-| Convite ou "Esqueci a senha" não chegam | e-mail no spam, ou senha de app errada | confira o spam. Se não estiver lá, crie outra senha de app (Parte 1.1) e rode o `Instalar.cmd` de novo, com os mesmos dados e a senha nova |
-| Link do convite diz "inválido, expirou ou já foi usado" | o link já foi usado, ou um convite novo invalidou o anterior | se já criou a senha, entre normalmente; senão, use **Esqueci a senha** na tela de entrada |
+| Convite ou "Esqueci minha senha" não chegam | e-mail no spam, ou senha de app errada | confira o spam. Se não estiver lá, crie outra senha de app (Parte 1.1) e rode o `Instalar.cmd` de novo, com os mesmos dados e a senha nova |
+| Link do convite diz "inválido, expirou ou já foi usado" | o link já foi usado, ou um convite novo invalidou o anterior | se já criou a senha, entre normalmente; senão, use **Esqueci minha senha** na tela de entrada |
 | Projeto pausado no Supabase | plano gratuito sem uso | entre no painel e clique em **Restore** |
 | Uma senha ou chave foi parar num comando, mensagem ou captura | — | troque-a no lugar onde ela nasceu |
 

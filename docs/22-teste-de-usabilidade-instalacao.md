@@ -1,6 +1,6 @@
 # Teste de usabilidade da instalação
 
-Versão 0.3 — 14/12/2026. Roteiro para uma pessoa de fora instalar o CampusPet do zero, no próprio computador, seguindo só o [manual de instalação (19)](19-manual-instalacao.md). O responsável acompanha a distância, por uma chamada no Google Meet com a tela do participante compartilhada e gravada. Antes do dia, o participante responde um pré-questionário, com o perfil dele e as autorizações; no fim, um pós-questionário, com o que achou.
+Versão 0.4 — 19/12/2026. Roteiro para uma pessoa de fora instalar o CampusPet do zero, no próprio computador, seguindo só o [manual de instalação (19)](19-manual-instalacao.md). O responsável acompanha a distância, por uma chamada no Google Meet com a tela do participante compartilhada e gravada. Antes do dia, o participante responde um pré-questionário, com o perfil dele e as autorizações; no fim, um pós-questionário, com o que achou.
 
 O teste mede se o manual e o instalador bastam para quem não conhece o sistema, quanto tempo leva, onde a pessoa trava e o que ela achou. Ele também cobre o que ainda não foi testado (docs/16, P15.26): instalação dos programas do zero, o Docker na primeira vez, o login do GitHub no `git clone` e o token restrito ao projeto.
 
@@ -120,7 +120,7 @@ Envie este texto ao participante antes do teste. Ele o deixa aberto ao lado do m
 >
 > | Momento | Parte do manual | Pause antes de | Volte depois de |
 > |---|---|---|---|
-> | 1. Criar o Gmail do sistema | 1.1, passo 1 | digitar o seu telefone e o código que chega por SMS | entrar no Gmail novo |
+> | 1. Criar o Gmail do sistema | 1.1, passo 1 | apontar o celular para o código QR do Google, ou digitar o seu telefone e o código que chega por SMS | entrar no Gmail novo |
 > | 2. Verificação em duas etapas | 1.1, passo 2, e 1.2 (cada conta) | ligar a verificação | guardar os códigos de recuperação, se o site mostrar |
 > | 3. Senha de app | 1.1, passos 4 a 6 | clicar em **Criar** | guardar as 16 letras e clicar em **Concluído** |
 > | 4. Senha do banco | 2, passo 2 | clicar em **Generate a password** | clicar em **Copy** e guardar no gerenciador |

@@ -5,7 +5,12 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Alert, Spinner } from '@/components/ui/feedback';
 import { Field, Input } from '@/components/ui/form';
-import { authCallbackFor, consumeAuthCallback, isAuthCallbackConfirmed } from '@/lib/auth-callback';
+import {
+  authCallbackFor,
+  consumeAuthCallback,
+  isAuthCallbackConfirmed,
+  pendingInviteUserId,
+} from '@/lib/auth-callback';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from './AuthProvider';
 import { AuthLayout } from './AuthLayout';
@@ -15,6 +20,7 @@ import { newPasswordSchema, type NewPasswordInput } from './schemas';
  * Definição de senha a partir do link de convite (`/convite`) ou de recuperação
  * (`/redefinir-senha`). A sessão temporária vem do link enviado pelo Supabase Auth; o formulário
  * só aparece se a sessão atual for exatamente a produzida por esse link (não uma sessão já aberta).
+ * Exceção (B-53): no convite, quem saiu desta página sem criar a senha volta a ela com a mesma conta.
  */
 export function SetPasswordPage({ mode }: { mode: 'invite' | 'reset' }) {
   const { initialized, session } = useAuth();
@@ -39,7 +45,12 @@ export function SetPasswordPage({ mode }: { mode: 'invite' | 'reset' }) {
     isAuthCallbackConfirmed() &&
     session?.access_token === callback.accessToken,
   );
-  const currentValidated = validatedUserId ?? (installedFromLink ? (session?.user.id ?? null) : null);
+  const resumedInvite =
+    mode === 'invite' &&
+    Boolean(session) &&
+    session?.user.id === pendingInviteUserId() &&
+    (!callback || callback.userId === session?.user.id);
+  const currentValidated = validatedUserId ?? (installedFromLink || resumedInvite ? (session?.user.id ?? null) : null);
   if (currentValidated && currentValidated !== validatedUserId) setValidatedUserId(currentValidated);
   const linkValid = Boolean(currentValidated && session?.user.id === currentValidated);
   if (!linkValid) {

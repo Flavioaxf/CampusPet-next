@@ -426,3 +426,54 @@ describe('SettingsPage em abas', () => {
     expect(screen.queryByText(/foi ocultada do portal/)).not.toBeInTheDocument();
   });
 });
+
+describe('contatos, cor e portal nas configurações gerais (B-53)', () => {
+  const salvar = () => fireEvent.click(screen.getByRole('button', { name: 'Salvar configurações gerais' }));
+
+  it('envia telefone com código do país e recusa número incompleto', async () => {
+    renderPage();
+    const phone = screen.getByRole('textbox', { name: 'Telefone geral' });
+    fireEvent.change(phone, { target: { value: '8499' } });
+    salvar();
+    expect(await screen.findByText(/Confira o número: DDD/)).toBeInTheDocument();
+    expect(updateSettings).not.toHaveBeenCalled();
+    fireEvent.change(phone, { target: { value: '84999990000' } });
+    salvar();
+    await screen.findByText('Alteração salva: telefone geral.');
+    expect(updateSettings.mock.calls[0]![0].settings.general_contacts).toMatchObject({ phone: '+5584999990000' });
+  });
+
+  it('um telefone antigo fora do formato não impede salvar o resto', async () => {
+    state.settings = { ...state.settings, general_contacts: { phone: '351912345678' } } as SettingsRow;
+    renderPage();
+    expect(tab(/Configurações gerais/)).not.toHaveAccessibleName(/Alterações pendentes/);
+    fireEvent.click(screen.getByRole('checkbox', { name: /Como ajudar/ }));
+    salvar();
+    await waitFor(() => expect(updateSettings).toHaveBeenCalledTimes(1));
+    expect(updateSettings.mock.calls[0]![0].settings.general_contacts).toEqual({ phone: '351912345678' });
+  });
+
+  it('explica por que a cor foi recusada', async () => {
+    renderPage();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Cor principal' }), { target: { value: '#ff7b00' } });
+    salvar();
+    expect(await screen.findByText(/Escolha um tom mais escuro/)).toBeInTheDocument();
+    expect(updateSettings).not.toHaveBeenCalled();
+  });
+
+  it('a lista de fusos mostra os estados', () => {
+    renderPage();
+    expect(screen.getByRole('option', { name: /Fortaleza: CE, RN/ })).toBeInTheDocument();
+  });
+
+  it('"Ver o portal" só aparece com o portal ligado e salvo', () => {
+    state.settings = { ...state.settings, portal_enabled: false };
+    const { unmount } = renderPage();
+    fireEvent.click(document.getElementById('flag-portal_enabled')!);
+    expect(screen.queryByRole('link', { name: 'Ver o portal' })).not.toBeInTheDocument();
+    unmount();
+    state.settings = { ...state.settings, portal_enabled: true };
+    renderPage();
+    expect(screen.getByRole('link', { name: 'Ver o portal' })).toHaveAttribute('href', '/');
+  });
+});

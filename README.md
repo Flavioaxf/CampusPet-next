@@ -64,6 +64,7 @@ Atualizado em 19/12/2026.
 
 - **Apresentação do repositório:** nova abertura do README, com banner e logo provisória (cão envolvendo gato) e resumo do produto, na `main` desde 08/12/2026. Os ícones da PWA já usam a nova logo; o nome segue provisório.
 - **Validação com uma instituição:** pendente. Até lá, o sistema usa somente dados fictícios.
+- **Continuidade:** o que falta para uso por uma instituição real está, em ordem, nos [próximos passos](docs/registro-continuidade.md#próximos-passos-do-sistema-atual-ao-uso-por-uma-instituição-real).
 - **Primeira entrega:** prevista para 20/12/2026, sujeita à confirmação da professora.
 - Pendências e limitações conhecidas estão no [registro de continuidade](docs/registro-continuidade.md).
 

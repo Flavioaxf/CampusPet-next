@@ -73,10 +73,11 @@ test('gestor configura identidade e seções públicas', async ({ page }) => {
   await page.getByLabel('Nome da instituição').fill(institution);
   await page.getByLabel('Cor principal', { exact: true }).fill('#ffff00');
   await page.getByRole('button', { name: 'Salvar configurações gerais' }).click();
-  await expect(page.getByText('Contraste insuficiente com o branco', { exact: false })).toBeVisible();
+  await expect(page.getByText('Escolha um tom mais escuro', { exact: false })).toBeVisible();
   await page.getByLabel('Cor principal', { exact: true }).fill('#1d4ed8');
 
-  await page.getByLabel('WhatsApp de adoção', { exact: true }).fill('55 84 99999-0000');
+  await page.getByLabel('WhatsApp de adoção', { exact: true }).fill('84999990000');
+  await expect(page.getByLabel('WhatsApp de adoção', { exact: true })).toHaveValue('(84) 99999-0000');
   for (const label of [
     'Portal público',
     'Sobre a instituição',

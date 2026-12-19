@@ -1703,3 +1703,36 @@ Uma tentativa de revisão comum (`review`) foi interrompida pelo serviço por um
 - O instalador, a atualização e o backup funcionam só no Windows (B-50). Usar o sistema funciona em qualquer navegador.
 
 **Pendências para o responsável:** autorizar o push e o PR para a `develop`; o teste do zero numa máquina limpa; as imagens das telas do instalador e do backup nos manuais.
+
+## P15.27 Correções dos testes de instalação e desinstalador, B-53 (19/12/2026)
+
+**Origem:** os testes de instalação com participantes de 17 e 18/12/2026 (B-52), em que a entrada na Cloudflare travou em computadores que nunca tinham usado a ferramenta dela, e pedidos do responsável: desinstalador com escolha (18/12) e contato da instituição em formato definido, com país (19/12). O responsável encerrou a rodada sem o terceiro teste.
+
+**Causa da trava na Cloudflare, reproduzida:** com o cache do npm vazio, o `npx` pergunta se pode baixar o pacote. Num console escondido, ninguém vê a pergunta, e ele espera para sempre. O computador de desenvolvimento já tinha o pacote, por isso o defeito não aparecia.
+
+**Entregas:**
+- **Instalador:** `npm_config_yes` nos comandos; tempo-limite na Cloudflare e link para abrir a página à mão; fechar a janela a esconde na hora; atualização do Node.js antigo pelo `winget`, com confirmação; aviso sobre o pedido de permissão escondido na barra de tarefas.
+- **`Desinstalar.cmd`:** caixas de seleção; vem marcado só o que o instalador registrou ter instalado (`.programas.json`, fora do Git); confirmação; saída das contas. Não apaga a pasta do sistema, o projeto no Supabase nem o site na Cloudflare.
+- **Contatos:** país com bandeira (Brasil como padrão) e máscara no telefone geral e no WhatsApp de adoção. Migração `20261219000100`: o telefone geral conserva o `+`. Os telefones já salvos continuam válidos.
+- **Configurações e Ajuda:** fusos com os estados; motivo da recusa de cor clara; **Ver o portal** ao lado da opção; mensagem do limite de recuperação de senha; 20 figuras da Ajuda refeitas.
+- **Convite:** quem abre o convite e sai sem criar a senha volta para a página de senha, no mesmo navegador. É a explicação mais provável para um caso visto no teste, sem confirmação.
+- **Documentos:** manual 19, com a Parte 7 (desinstalar); cartão de pausas (22); 04 e 06.
+
+**Testes executados:**
+
+| Conferência | Resultado |
+|---|---|
+| Unitários | 497 de 497 |
+| Banco (pgTAP), na instância isolada | 476 de 476 |
+| Integração, na instância isolada | 152 aprovados, 1 ignorado e 1 falha por queda de conexão (`fetch failed`); o arquivo dela, repetido, passou (7 de 7) |
+| Navegador (E2E), na instância isolada | 59 de 59. Na primeira rodada, 3 falharam porque o contêiner das funções estava parado |
+| Instalador com ferramentas simuladas | 46 conferências, sem falhas; instalar, backup e atualizar pela janela terminaram com código 0 |
+| Desinstalador, atualização do Node.js e tempo-limite, com ferramentas simuladas | aprovados |
+
+**Revisão do Codex (19/12/2026):** um ciclo, sobre todo o diff contra a `develop`; aprovado, sem apontamentos. Nenhuma correção pendente de revisão.
+
+**Não verificado:**
+- Instalação do zero numa máquina limpa com o instalador corrigido; login real na Cloudflare; instalação, atualização e remoção reais pelo `winget`.
+- A migração nova não foi aplicada no piloto nem em outro ambiente remoto.
+
+**Limitação:** o `winget` instala a versão LTS do Node.js, hoje a 26. Quando a LTS mudar, o instalador vai precisar de ajuste.

@@ -12,6 +12,7 @@ $script:Raiz = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $script:Wrangler = 'wrangler@4.173.1'
 $script:ArquivoEstado = Join-Path $script:Raiz '.instalacao.json'
 $script:ArquivoDados = Join-Path $script:Raiz 'DADOS-DA-INSTALACAO.txt'
+$script:ArquivoProgramas = Join-Path $script:Raiz '.programas.json'
 $script:FuncoesEquipe = @('team-admin', 'animal-photos', 'financial-attachments')
 # Só estas três recebem visitantes sem conta e por isso vão sem verificação de JWT.
 $script:FuncoesPortal = @('portal-interest', 'portal-photos', 'institution-brand')
@@ -80,8 +81,8 @@ function Stop-Instalacao([string]$Texto, [switch]$Reiniciar) {
   throw $erro
 }
 
-function Confirm-Pergunta([string]$Pergunta, [string]$Detalhe = '') {
-  if ($script:Tela) { return [bool](& $script:Tela.Confirmar $Pergunta $Detalhe) }
+function Confirm-Pergunta([string]$Pergunta, [string]$Detalhe = '', [string]$Aviso = 'Confira o nome do projeto. Se não for o projeto criado para o sistema, clique em Cancelar.') {
+  if ($script:Tela) { return [bool](& $script:Tela.Confirmar $Pergunta $Detalhe $Aviso) }
   if ($Detalhe) { Write-Host $Detalhe }
   $resposta = Read-Host "$Pergunta (S/N)"
   return ($resposta.Trim() -match '^[sS]')
@@ -118,8 +119,10 @@ function Stop-ArvoreProcesso([int]$Id) {
 #   -Visivel: abre o programa na própria janela preta, para a pessoa interagir (logins, winget).
 #   -Silencioso: não mostra a saída (usado quando ela contém chaves).
 #   -Ambiente: variáveis só para esse programa; nunca vão para a linha de comando.
+#   -Limite: segundos até o programa ser encerrado; devolve o código 1460. Sem ele, não há limite.
+#   -AoAndar: chamado a cada volta com a saída recebida até ali (não vale com -Visivel).
 function Invoke-Processo {
-  param([string]$Programa, [string[]]$Argumentos = @(), [hashtable]$Ambiente = @{}, [switch]$Visivel, [switch]$Silencioso, [switch]$SoSaidaPadrao)
+  param([string]$Programa, [string[]]$Argumentos = @(), [hashtable]$Ambiente = @{}, [switch]$Visivel, [switch]$Silencioso, [switch]$SoSaidaPadrao, [int]$Limite = 0, [scriptblock]$AoAndar)
   # O token de acesso do Supabase vai só para os comandos do Supabase.
   if ($script:TokenAcesso -and $Argumentos.Count -gt 0 -and $Argumentos[0] -eq 'supabase') {
     $Ambiente = $Ambiente.Clone(); $Ambiente['SUPABASE_ACCESS_TOKEN'] = $script:TokenAcesso
@@ -162,10 +165,23 @@ function Invoke-Processo {
   $psi.StandardErrorEncoding = $utf8
   $psi.EnvironmentVariables['NO_COLOR'] = '1'
   $psi.EnvironmentVariables['WRANGLER_HIDE_BANNER'] = 'true'
+  # Sem isto, na primeira vez o npx pergunta "Ok to proceed? (y)" num console que ninguém vê e
+  # espera para sempre (B-53: travou a entrada na Cloudflare em dois computadores).
+  $psi.EnvironmentVariables['npm_config_yes'] = 'true'
   foreach ($k in $Ambiente.Keys) { $psi.EnvironmentVariables[$k] = $Ambiente[$k] }
   $e = [CampusExecucao]::Iniciar($psi, (-not $Silencioso))
+  $relogio = [System.Diagnostics.Stopwatch]::StartNew()
   while (-not $e.Processo.HasExited) {
     Clear-Fila $e
+    if ($AoAndar) {
+      [System.Threading.Monitor]::Enter($e.Saida)
+      try { $parcial = $e.Saida.ToString() } finally { [System.Threading.Monitor]::Exit($e.Saida) }
+      & $AoAndar $parcial
+    }
+    if ($Limite -gt 0 -and $relogio.Elapsed.TotalSeconds -gt $Limite) {
+      Stop-ArvoreProcesso $e.Processo.Id
+      return [pscustomobject]@{ Texto = 'Tempo esgotado.'; Codigo = 1460 }
+    }
     if ($script:Tela -and $script:Tela.Cancelado) { Stop-ArvoreProcesso $e.Processo.Id; Stop-Instalacao 'Você interrompeu a instalação.' }
     Wait-Tela 60
   }
@@ -186,8 +202,8 @@ function Invoke-Comando {
 }
 
 function Get-Saida {
-  param([string]$Programa, [string[]]$Argumentos, [switch]$SoSaidaPadrao, [switch]$Silencioso)
-  return (Invoke-Processo $Programa $Argumentos -SoSaidaPadrao:$SoSaidaPadrao -Silencioso:$Silencioso)
+  param([string]$Programa, [string[]]$Argumentos, [switch]$SoSaidaPadrao, [switch]$Silencioso, [int]$Limite = 0)
+  return (Invoke-Processo $Programa $Argumentos -SoSaidaPadrao:$SoSaidaPadrao -Silencioso:$Silencioso -Limite $Limite)
 }
 
 # --- Leitura das respostas ------------------------------------------------------
@@ -330,6 +346,51 @@ function Test-Programa($P) {
   return $false
 }
 
+# O que já existia no computador e o que o instalador instalou, para o Desinstalar.cmd sugerir só
+# o que veio com o sistema. O primeiro registro de cada programa vale: 'existia' nunca vira 'instalado'.
+function Read-RegistroProgramas {
+  $r = @{}
+  if (Test-Path $script:ArquivoProgramas) {
+    try {
+      $j = Get-Content $script:ArquivoProgramas -Raw -Encoding UTF8 | ConvertFrom-Json
+      foreach ($p in $j.PSObject.Properties) { if ($p.Value -in 'existia', 'instalado') { $r[$p.Name] = [string]$p.Value } }
+    } catch { }
+  }
+  return $r
+}
+
+function Save-RegistroPrograma([string]$Comando, [string]$Origem) {
+  $r = Read-RegistroProgramas
+  if ($r.ContainsKey($Comando)) { return }
+  $r[$Comando] = $Origem
+  [pscustomobject]$r | ConvertTo-Json | Set-Content -Path $script:ArquivoProgramas -Encoding UTF8
+}
+
+function Get-VersaoNode { return (Invoke-Processo 'node' @('-v') -Silencioso -Limite 30).Texto.Trim() }
+
+# O sistema usa o Node.js 26. Com uma versão anterior, oferece a troca, sem obrigar: outro
+# programa da pessoa pode depender dela. A troca substitui a versão antiga.
+function Update-Node {
+  $versao = Get-VersaoNode
+  if ($versao -match '^v26\.') { Show-Ok "Node.js $versao."; return }
+  $anterior = $versao -match '^v(\d+)\.' -and [int]$Matches[1] -lt 26
+  $manual = 'Desinstale o Node.js pelo Windows (Configurações, Aplicativos, Aplicativos instalados) e abra de novo o mesmo arquivo .cmd: ele instala a versão certa.'
+  if (-not $anterior -or -not (Get-Command winget -ErrorAction SilentlyContinue)) {
+    Stop-Instalacao "O sistema precisa do Node.js 26, e este computador tem o $versao. $manual"
+  }
+  $troca = Confirm-Pergunta 'Atualizar o Node.js para a versão 26?' "Este computador tem o Node.js $versao, e o sistema precisa do 26. A atualização substitui a versão antiga. Se você não usa o Node.js para outra coisa, pode atualizar. Se você programa neste computador, confira antes se algum projeto seu depende da versão antiga." 'Se clicar em Cancelar, nada muda no computador e a instalação para aqui.'
+  if (-not $troca) { Stop-Instalacao "O Node.js não foi atualizado, e o sistema precisa do 26. Nada mudou no computador. Para continuar, clique em Tentar de novo e aceite a atualização." }
+  Show-Instrucao 'Atualizando o Node.js. Uma janela preta vai abrir. O Windows pode pedir permissão de administrador: se nada aparecer, procure um ícone piscando na barra de tarefas.'
+  Write-Linha '> winget install --id OpenJS.NodeJS.LTS' 'DarkGray'
+  $r = Invoke-Processo 'winget' @('install', '--id', 'OpenJS.NodeJS.LTS', '--exact', '--source', 'winget', '--accept-package-agreements') -Visivel
+  Update-Caminhos
+  $versao = Get-VersaoNode
+  if ($versao -notmatch '^v26\.') {
+    Stop-Instalacao "O Node.js não foi atualizado (código $($r.Codigo)): o computador continua com o $versao. $manual"
+  }
+  Show-Ok "Node.js atualizado para $versao."
+}
+
 # Instala o que falta, pelo winget. Sem -Necessarios (instalação): confere todos, e só os
 # essenciais impedem de continuar. Com -Necessarios (backup, atualização): confere só esses, e
 # todos são obrigatórios; é o porto seguro para um programa desinstalado depois da instalação.
@@ -342,17 +403,18 @@ function Install-Programas([string[]]$Necessarios = @()) {
   $obrigatorios = @($lista | Where-Object { $Necessarios.Count -gt 0 -or $_.Essencial })
   $faltando = @($lista | Where-Object { -not (Test-Programa $_) })
   foreach ($p in $lista) {
-    if (Test-Programa $p) { Show-Ok "$($p.Nome) instalado." } else { Show-Aviso "$($p.Nome) não encontrado." }
+    if (Test-Programa $p) { Save-RegistroPrograma $p.Comando 'existia'; Show-Ok "$($p.Nome) instalado." } else { Show-Aviso "$($p.Nome) não encontrado." }
   }
   if ($faltando.Count -gt 0) {
     if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
       Stop-Instalacao 'O Windows não tem o winget (Instalador de Aplicativos). Atualize o "Instalador de Aplicativos" pela Microsoft Store e abra de novo o mesmo arquivo .cmd.'
     }
     foreach ($p in $faltando) {
-      Show-Instrucao "Instalando $($p.Nome). Uma janela preta vai abrir: se ela perguntar se você aceita os termos, digite Y e tecle Enter. O Windows pode pedir permissão de administrador."
+      Show-Instrucao "Instalando $($p.Nome). Uma janela preta vai abrir: se ela perguntar se você aceita os termos, digite Y e tecle Enter. O Windows pode pedir permissão de administrador: se nada aparecer, procure um ícone piscando na barra de tarefas.$(if ($p.Comando -eq 'docker') { ' O Docker é grande e pode levar vários minutos.' })"
       Write-Linha "> winget install --id $($p.Winget)" 'DarkGray'
       $r = Invoke-Processo 'winget' @('install', '--id', $p.Winget, '--exact', '--source', 'winget', '--accept-package-agreements') -Visivel
       if ($r.Codigo -ne 0) { Show-Aviso "o winget terminou com o código $($r.Codigo) ao instalar $($p.Nome)." }
+      else { Save-RegistroPrograma $p.Comando 'instalado' }
       $script:Instalados += $p.Comando
     }
     Update-Caminhos
@@ -362,11 +424,7 @@ function Install-Programas([string[]]$Necessarios = @()) {
     }
   }
   if (@($lista | Where-Object { $_.Comando -eq 'node' }).Count -gt 0) {
-    $versao = (Invoke-Processo 'node' @('-v') -Silencioso).Texto.Trim()
-    if ($versao -notmatch '^v26\.') {
-      Stop-Instalacao "O sistema precisa do Node.js 26, e este computador tem o $versao. Desinstale o Node.js pelo Windows (Configurações, Aplicativos) e abra de novo o mesmo arquivo .cmd."
-    }
-    Show-Ok "Node.js $versao."
+    Update-Node
   }
   return , @($lista | Where-Object { $_ -notin $obrigatorios -and -not (Test-Programa $_) } | ForEach-Object { $_.Nome })
 }
@@ -397,7 +455,9 @@ function Get-ProjetosSupabase {
 # continua o login do CLI.
 $script:TokenSupabase = $false
 $script:TokenAcesso = $null
+$script:ContasUsadas = $false
 function Connect-Supabase {
+  $script:ContasUsadas = $true
   Show-Passo 'S' 'Entrar na conta do Supabase'
   $projetos = Get-ProjetosSupabase
   if ($null -eq $projetos -and $script:Tela) {
@@ -434,11 +494,11 @@ function Disconnect-Contas([switch]$SoSupabase) {
   Show-Passo 'X' 'Sair das contas neste computador'
   $script:TokenAcesso = $null
   $ok = $true
-  $r = Invoke-Processo 'npx.cmd' @('supabase', 'logout', '--yes')
+  $r = Invoke-Processo 'npx.cmd' @('supabase', 'logout', '--yes') -Limite 60
   if ($r.Codigo -ne 0 -and $null -ne (Get-ProjetosSupabase)) { $ok = $false; Show-Aviso 'o Supabase continua conectado.' }
   if (-not $SoSupabase) {
-    $r = Invoke-Processo 'npx.cmd' @($script:Wrangler, 'logout')
-    $w = Get-Saida 'npx.cmd' @($script:Wrangler, 'whoami') -Silencioso
+    $r = Invoke-Processo 'npx.cmd' @($script:Wrangler, 'logout') -Limite 180
+    $w = Get-Saida 'npx.cmd' @($script:Wrangler, 'whoami') -Silencioso -Limite 60
     if ($w.Texto -notmatch 'not authenticated') { $ok = $false; Show-Aviso 'a Cloudflare continua conectada.' }
   }
   if ($ok) { Show-Ok 'este computador não tem mais acesso às contas.' }
@@ -454,9 +514,13 @@ function Get-PassoContas([bool]$Saiu, [switch]$SoSupabase) {
   return $texto
 }
 
-# Saída da janela depois de um erro: sai das contas, sem usar a janela, que pode já estar fechada.
+# Saída da janela depois de um erro: esconde a janela na hora e sai das contas em segundo plano.
+# Antes, ela ficava na tela sem responder (B-53). Sem as bibliotecas e sem ter passado pela etapa
+# das contas, não há acesso para apagar: termina direto.
 function Exit-SemContas([int]$Codigo, [switch]$SoSupabase) {
+  if ($script:Tela) { $script:Tela.Ocupado = $false; $script:Tela.Form.Hide(); [System.Windows.Forms.Application]::DoEvents() }
   $script:Tela = $null
+  if (-not $script:ContasUsadas -and -not (Test-Path (Join-Path $script:Raiz 'node_modules\.package-lock.json'))) { exit $Codigo }
   try { [void](Disconnect-Contas -SoSupabase:$SoSupabase) } catch { }
   exit $Codigo
 }
@@ -647,15 +711,29 @@ function New-Gestor([string]$Ref, [string]$Endereco, [string]$Nome, [string]$Ema
 
 function Connect-Cloudflare {
   Show-Passo 'C1' 'Entrar na Cloudflare'
-  $w = Get-Saida 'npx.cmd' @($script:Wrangler, 'whoami') -Silencioso
+  $script:ContasUsadas = $true
+  Show-Instrucao 'Preparando a ferramenta da Cloudflare. Na primeira vez, ela é baixada da internet e pode levar alguns minutos.'
+  $v = Get-Saida 'npx.cmd' @($script:Wrangler, '--version') -Silencioso -Limite 900
+  if ($v.Codigo -ne 0) { Stop-Instalacao 'Não foi possível baixar a ferramenta da Cloudflare. Confira a internet e tente de novo.' }
+  $w = Get-Saida 'npx.cmd' @($script:Wrangler, 'whoami') -Silencioso -Limite 120
   if ($w.Codigo -eq 0 -and $w.Texto -notmatch 'not authenticated') { Show-Ok 'já conectado à Cloudflare.'; return }
   Show-Instrucao 'O navegador vai abrir na página da Cloudflare. Entre na sua conta e clique em Allow. Ela deve pedir só as permissões de conta, usuário e Pages; se pedir dezenas, clique em Deny e peça ajuda técnica. Depois de clicar em Allow, volte a esta janela: ela continua sozinha.'
   Write-Linha "> npx.cmd $($script:Wrangler) login" 'DarkGray'
   # Sem janela preta: o login só abre o navegador e espera a autorização. A saída tem o link de
-  # autorização desta tentativa e não vai para os detalhes.
-  $r = Invoke-Processo 'npx.cmd' @($script:Wrangler, 'login', '--scopes', 'account:read', 'user:read', 'pages:write') -Silencioso
-  $w = Get-Saida 'npx.cmd' @($script:Wrangler, 'whoami') -Silencioso
-  if ($r.Codigo -ne 0 -or $w.Codigo -ne 0 -or $w.Texto -match 'not authenticated') { Stop-Instalacao 'Não foi possível entrar na Cloudflare. Tente de novo e autorize no navegador.' }
+  # autorização desta tentativa e não vai para os detalhes; ele só aparece como botão na janela,
+  # para o caso de o navegador não abrir sozinho.
+  $mostrarLink = {
+    param($Saida)
+    if (-not $script:Tela -or $script:Tela.LinkPagina.Visible) { return }
+    $m = [regex]::Match($Saida, 'https://dash\.cloudflare\.com/oauth2/auth\?\S+(?=\s)')
+    if ($m.Success) { & $script:Tela.Pagina $m.Value }
+  }
+  try { $r = Invoke-Processo 'npx.cmd' @($script:Wrangler, 'login', '--scopes', 'account:read', 'user:read', 'pages:write') -Silencioso -Limite 300 -AoAndar $mostrarLink }
+  finally { if ($script:Tela) { & $script:Tela.Pagina '' } }
+  $w = Get-Saida 'npx.cmd' @($script:Wrangler, 'whoami') -Silencioso -Limite 120
+  if ($r.Codigo -ne 0 -or $w.Codigo -ne 0 -or $w.Texto -match 'not authenticated') {
+    Stop-Instalacao 'A Cloudflare não recebeu a autorização a tempo. Entre na sua conta em dash.cloudflare.com, no navegador, e depois clique em Tentar de novo: a página de autorização abre outra vez. Se ela não abrir sozinha, use o link que aparece nesta janela.'
+  }
   Show-Ok 'conectado à Cloudflare.'
 }
 

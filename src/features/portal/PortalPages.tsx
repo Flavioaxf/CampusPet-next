@@ -23,6 +23,7 @@ import { Field, Input } from '@/components/ui/form';
 import { toAppError } from '@/lib/errors';
 import { formatBRL } from '@/lib/money';
 import { cn } from '@/lib/utils';
+import { formatPhone } from '@/lib/phone';
 import { PortalUnavailable } from './PortalLayout';
 import { AnimalCard, CardSkeletons } from './ShowcasePages';
 import { PORTAL_SECTIONS, usePortal, type EnabledConfig } from './context';
@@ -402,7 +403,7 @@ function HelpCards({ config }: { config: EnabledConfig }) {
                 Enviar e-mail
               </a>
             ) : (
-              <p className="mt-auto font-semibold">{contacts.phone}</p>
+              <p className="mt-auto font-semibold">{formatPhone(contacts.phone ?? '')}</p>
             )}
           </li>
         ) : null}
@@ -582,7 +583,7 @@ function Contacts({ config, level = 'h3' }: { config: EnabledConfig; level?: 'h2
             {contacts.phone && (
               <>
                 <dt className="text-slate-600">Telefone</dt>
-                <dd>{contacts.phone}</dd>
+                <dd>{formatPhone(contacts.phone)}</dd>
               </>
             )}
             {contacts.address && (

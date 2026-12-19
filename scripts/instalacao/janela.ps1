@@ -228,7 +228,7 @@ function Start-Tela([string]$Subtitulo, [object[]]$Etapas) {
     Form = $form; Paginas = @{}; Etapas = @{}; Ordem = @(); Cancelado = $false; Ocupado = $false
     Escolha = $null; Log = (New-Object System.Text.StringBuilder); Subtitulo = $Subtitulo
   }
-  foreach ($p in 'inicio', 'dados', 'progresso', 'confirmar', 'token', 'chaves', 'senha', 'erro', 'fim') {
+  foreach ($p in 'inicio', 'dados', 'progresso', 'confirmar', 'token', 'chaves', 'senha', 'remover', 'erro', 'fim') {
     $painel = New-Object System.Windows.Forms.Panel
     $painel.SetBounds(0, 96, $script:LarguraJanela, $areaAltura)
     $painel.BackColor = $script:CorFundo
@@ -273,6 +273,11 @@ function Start-Tela([string]$Subtitulo, [object[]]$Etapas) {
   $instrucao = New-Rotulo '' 20 62 632 80 (New-Fonte 10) $script:CorMarcaEscura
   $agora.Controls.AddRange(@($acao, $barra, $instrucao))
   $pg.Controls.Add($agora)
+  # Só aparece enquanto o instalador espera uma autorização no navegador.
+  $linkPagina = New-Link 'A página não abriu? Clique aqui' 400 ($yAgora + 162) 296 22 { param($s, $e) if ($s.Tag) { Start-Process $s.Tag } }
+  $linkPagina.TextAlign = 'TopRight'
+  $linkPagina.Visible = $false
+  $pg.Controls.Add($linkPagina)
   $verDetalhes = New-Link 'Mostrar detalhes' 26 ($yAgora + 162) 300 22 {
     $d = $script:Tela.CaixaDetalhe
     $d.Visible = -not $d.Visible
@@ -282,7 +287,7 @@ function Start-Tela([string]$Subtitulo, [object[]]$Etapas) {
   }
   $pg.Controls.Add($verDetalhes)
   $t.CaixaDetalhe = $detalhes; $t.ListaEtapas = $lista; $t.LinkDetalhes = $verDetalhes
-  $t.RotuloAcao = $acao; $t.RotuloInstrucao = $instrucao; $t.Barra = $barra
+  $t.RotuloAcao = $acao; $t.RotuloInstrucao = $instrucao; $t.Barra = $barra; $t.LinkPagina = $linkPagina
 
   # Funções chamadas pelo motor (comum.ps1).
   $t.Detalhe = {
@@ -294,6 +299,7 @@ function Start-Tela([string]$Subtitulo, [object[]]$Etapas) {
   }
   $t.Acao = { param($Texto) $script:Tela.RotuloAcao.Text = $Texto; $script:Tela.RotuloInstrucao.Text = '' }
   $t.Instrucao = { param($Texto) $script:Tela.RotuloInstrucao.Text = $Texto }
+  $t.Pagina = { param($Url) $script:Tela.LinkPagina.Tag = $Url; $script:Tela.LinkPagina.Visible = [bool]$Url }
   $t.Etapa = {
     param($Id, $Estado)
     $item = $script:Tela.Etapas[$Id]
@@ -304,7 +310,7 @@ function Start-Tela([string]$Subtitulo, [object[]]$Etapas) {
     $item.Rotulo.Font = if ($Estado -eq 'andamento') { New-Fonte 10.5 'Bold' } else { New-Fonte 10.5 }
     if ($Estado -ne 'andamento') { $script:Tela.RotuloInstrucao.Text = '' }
   }
-  $t.Confirmar = { param($Pergunta, $Detalhe) return (Show-Confirmacao $Pergunta $Detalhe) }
+  $t.Confirmar = { param($Pergunta, $Detalhe, $Aviso) return (Show-Confirmacao $Pergunta $Detalhe $Aviso) }
 
   $form.Add_FormClosing({
       param($s, $e)
@@ -549,7 +555,7 @@ function Show-Dados([object[]]$Projetos, [hashtable]$Atual) {
 }
 
 # Confirmação única antes de mudar o projeto. Volta para a página de andamento.
-function Show-Confirmacao([string]$Pergunta, [string]$Detalhe) {
+function Show-Confirmacao([string]$Pergunta, [string]$Detalhe, [string]$TextoAviso) {
   $pg = Clear-Pagina 'confirmar'
   $pg.Controls.Add((New-Rotulo $Pergunta 26 18 660 32 (New-Fonte 15 'Bold') $script:CorTexto))
   $alturaDetalhe = [Math]::Min(300, (Get-AlturaTexto $Detalhe (New-Fonte 10.5) 630))
@@ -557,7 +563,7 @@ function Show-Confirmacao([string]$Pergunta, [string]$Detalhe) {
   $cartao.Controls.Add((New-Rotulo $Detalhe 20 18 630 $alturaDetalhe (New-Fonte 10.5) $script:CorTexto))
   $pg.Controls.Add($cartao)
   $aviso = New-Cartao 24 (64 + $cartao.Height + 16) ($script:LarguraJanela - 48) 70 $script:CorAviso $script:CorAvisoBorda 12
-  $aviso.Controls.Add((New-Rotulo 'Confira o nome do projeto. Se não for o projeto criado para o sistema, clique em Cancelar.' 18 12 630 48 (New-Fonte 10 'Bold') (New-Cor '#6b4e00')))
+  $aviso.Controls.Add((New-Rotulo $TextoAviso 18 12 630 48 (New-Fonte 10 'Bold') (New-Cor '#6b4e00')))
   $pg.Controls.Add($aviso)
   $botoes = Add-Botoes $pg @(@{ Texto = 'Cancelar'; Escolha = 'nao' }, @{ Texto = 'Confirmar e continuar'; Escolha = 'sim'; Principal = $true; Largura = 200 })
   $script:Tela.Form.AcceptButton = $null
@@ -706,6 +712,38 @@ function Show-SenhaPacote {
   }
 }
 
+# Desinstalar: escolha do que remover. $Itens: lista de @{ Id; Nome; Nota; Marcado }.
+# Devolve os Ids escolhidos, ou $null se a pessoa cancelar.
+function Show-Remover([object[]]$Itens) {
+  $pg = Clear-Pagina 'remover'
+  $pg.Controls.Add((New-Rotulo 'Escolha o que remover' 26 14 660 32 (New-Fonte 15 'Bold') $script:CorTexto))
+  $pg.Controls.Add((New-Rotulo 'Vem marcado só o que o instalador do sistema colocou neste computador. Desmarque o que você usa para outra coisa.' 26 48 660 40 (New-Fonte 10) $script:CorAjuda))
+  $cartao = New-Cartao 24 92 ($script:LarguraJanela - 48) 10 $script:CorCartao $script:CorBorda 12
+  $y = 12; $caixas = @()
+  foreach ($i in $Itens) {
+    $caixa = New-Object System.Windows.Forms.CheckBox
+    $caixa.Text = $i.Nome
+    $caixa.Font = New-Fonte 10.5 'Bold'
+    $caixa.ForeColor = $script:CorTexto
+    $caixa.BackColor = $script:CorCartao
+    $caixa.UseMnemonic = $false
+    $caixa.Checked = [bool]$i.Marcado
+    $caixa.Tag = $i.Id
+    $caixa.SetBounds(20, $y, 620, 24)
+    $cartao.Controls.Add($caixa); $caixas += $caixa
+    $altura = Get-AlturaTexto $i.Nota (New-Fonte 9) 596
+    $cartao.Controls.Add((New-Rotulo $i.Nota 40 ($y + 25) 600 $altura (New-Fonte 9) $script:CorAjuda))
+    $y += 25 + $altura + 9
+  }
+  $cartao.Height = $y + 4
+  $pg.Controls.Add($cartao)
+  [void](Add-Botoes $pg @(@{ Texto = 'Cancelar'; Escolha = 'fechar' }, @{ Texto = 'Continuar'; Escolha = 'continuar'; Principal = $true }))
+  $script:Tela.Form.AcceptButton = $null
+  Show-Pagina 'remover'
+  if ((Wait-Escolha) -ne 'continuar') { return $null }
+  return , @($caixas | Where-Object { $_.Checked } | ForEach-Object { [string]$_.Tag })
+}
+
 # Erro ou pedido para reiniciar. Devolve 'tentar' ou 'fechar'.
 function Show-Erro([string]$Mensagem, [switch]$Reiniciar, [string]$Dica = '') {
   $pg = Clear-Pagina 'erro'
@@ -743,11 +781,11 @@ function Show-Erro([string]$Mensagem, [switch]$Reiniciar, [string]$Dica = '') {
 }
 
 # Fim: dados para guardar (com botão de copiar) e próximos passos.
-function Show-Fim([string]$Titulo, [object[]]$Dados, [string[]]$Passos, [string]$Arquivo, [string]$Endereco, [string]$TextoBotao = 'Abrir o sistema') {
+function Show-Fim([string]$Titulo, [object[]]$Dados, [string[]]$Passos, [string]$Arquivo, [string]$Endereco, [string]$TextoBotao = 'Abrir o sistema', [string]$TituloDados = 'Guarde estes dados') {
   $pg = Clear-Pagina 'fim'
   $pg.Controls.Add((New-Rotulo "✓  $Titulo" 26 14 660 32 (New-Fonte 15 'Bold') $script:CorOk))
   $cartao = New-Cartao 24 56 ($script:LarguraJanela - 48) 10 $script:CorCartao $script:CorBorda 12
-  $cartao.Controls.Add((New-Rotulo 'Guarde estes dados' 20 14 600 24 (New-Fonte 11 'Bold') $script:CorTexto))
+  $cartao.Controls.Add((New-Rotulo $TituloDados 20 14 600 24 (New-Fonte 11 'Bold') $script:CorTexto))
   $y = 46
   foreach ($d in $Dados) {
     $cartao.Controls.Add((New-Rotulo $d.Rotulo 20 $y 190 22 (New-Fonte 9.5 'Bold') $script:CorAjuda))

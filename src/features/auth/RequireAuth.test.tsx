@@ -4,7 +4,10 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RequireAuth } from './RequireAuth';
 
-const auth = vi.hoisted(() => ({ initialized: true, session: {} as object | null }));
+const auth = vi.hoisted(() => ({
+  initialized: true,
+  session: { user: { id: 'user-1' } } as object | null,
+}));
 const profile = vi.hoisted(() => ({ isPending: true, isError: false, data: undefined as unknown }));
 
 vi.mock('./AuthProvider', () => ({ useAuth: () => auth }));
@@ -18,6 +21,7 @@ function renderGuard() {
           <Route path="/app" element={<p>conteúdo protegido</p>} />
         </Route>
         <Route path="/login" element={<p>tela de login</p>} />
+        <Route path="/convite" element={<p>página de senha</p>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -25,7 +29,8 @@ function renderGuard() {
 
 afterEach(() => {
   act(() => onlineManager.setOnline(true));
-  Object.assign(auth, { initialized: true, session: {} });
+  Object.assign(auth, { initialized: true, session: { user: { id: 'user-1' } } });
+  window.localStorage.clear();
   Object.assign(profile, { isPending: true, isError: false, data: undefined });
 });
 
@@ -64,6 +69,25 @@ describe('RequireAuth sem conexão', () => {
   it('com o perfil já confirmado, a tela aberta continua disponível sem conexão', () => {
     Object.assign(profile, { isPending: false, data: { role: 'manager' } });
     act(() => onlineManager.setOnline(false));
+    renderGuard();
+    expect(screen.getByText('conteúdo protegido')).toBeInTheDocument();
+  });
+});
+
+describe('RequireAuth com convite aberto e sem senha (B-53)', () => {
+  const pronto = () => Object.assign(profile, { isPending: false, data: { role: 'manager' } });
+
+  it('volta para a página de senha em vez de abrir o painel', () => {
+    pronto();
+    window.localStorage.setItem('campuspet:convite-sem-senha', 'user-1');
+    renderGuard();
+    expect(screen.getByText('página de senha')).toBeInTheDocument();
+    expect(screen.queryByText('conteúdo protegido')).not.toBeInTheDocument();
+  });
+
+  it('a marca de outra conta não atrapalha', () => {
+    pronto();
+    window.localStorage.setItem('campuspet:convite-sem-senha', 'user-2');
     renderGuard();
     expect(screen.getByText('conteúdo protegido')).toBeInTheDocument();
   });

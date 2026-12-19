@@ -2,6 +2,7 @@ import { Navigate, Outlet, useLocation } from 'react-router';
 import { Alert, Spinner } from '@/components/ui/feedback';
 import { useAuth } from './AuthProvider';
 import { useProfile, type Role } from './profile';
+import { pendingInviteUserId } from '@/lib/auth-callback';
 import { useOnline } from '@/pwa/pwa-state';
 
 /**
@@ -20,6 +21,8 @@ export function RequireAuth({ roles }: { roles?: Role[] }) {
   if (!online && (!initialized || (session && profile.isPending))) return <WaitingForConnection />;
   if (!initialized) return <Spinner label="Verificando sessão…" />;
   if (!session) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  // Convite aberto e senha ainda não criada: volta para a página de senha (B-53).
+  if (session.user.id === pendingInviteUserId()) return <Navigate to="/convite" replace />;
   if (profile.isPending) return <Spinner label="Verificando acesso…" />;
   if (profile.isError) return <Spinner label="Encerrando sessão…" />;
   if (roles && !roles.includes(profile.data.role)) {

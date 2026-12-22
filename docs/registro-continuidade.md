@@ -2,7 +2,49 @@
 
 Documento vivo, atualizado ao fim de cada etapa. Reúne o que precisa chegar aos futuros integrantes e à consolidação final da documentação de Engenharia de Software (arquivos DOCX editáveis, ainda não produzidos). Não substitui os documentos 01–08 nem os relatórios de etapa; aponta para eles.
 
-Última atualização: 05/12/2026 (decisões do encerramento da E4 aplicadas; implementação da E5, antes da validação do responsável; itens da E5 marcados como propostos; proposta B-23 da aparência do portal, pré-E6). Atualizado em 06/12/2026: B-23 aceita para commit (Configurações em abas incluídas) e C-14. Atualizado em 08/12/2026: A-06 parcial após a PWA da E6; fechamento da E6 (A-05, B-01 a B-06, B-10, B-16, B-18, B-19, B-24 e C-10); decisões do responsável sobre B-18, B-24 e C-10 (08/12/2026); aceite final da E6 pelo responsável (08/12/2026); correções de fechamento integradas na `develop` em 08/12/2026, ainda fora da `main`. Atualizado em 09/12/2026: B-24 resolvida na E7 e validada pelo responsável; B-25 registrada para avaliação na E7, antes do piloto. Atualizado em 11/12/2026: B-34, B-35 e B-36 registradas durante o piloto, para revisão posterior. Atualizado em 12/12/2026: resultados do piloto (A-08 parcial, A-09 resolvida, C-12 conferida) e B-37 a B-41 registradas; B-37 a B-40 corrigidas (branch `fix/e7-b37-b40`); B-42 registrada (revisão visual), para depois da medição do T12; B-42 aprovada e implementada com a B-35 e a B-04. Atualizado em 13/12/2026: ajustes da B-42 pedidos na conferência pelo celular; B-43 (manual de uso no sistema) registrada e aprovada. B-34 integrada e publicada no piloto; B-41 (manual de instalação) escrita. Atualizado em 14/12/2026: B-50 (instalação a partir do macOS/Linux) e B-51 (carta aos próximos bolsistas) registradas. B-41: script de instalação, atualização e backup feito e revisado (P15.26); B-51 escrita e aprovada.
+Última atualização: 05/12/2026 (decisões do encerramento da E4 aplicadas; implementação da E5, antes da validação do responsável; itens da E5 marcados como propostos; proposta B-23 da aparência do portal, pré-E6). Atualizado em 06/12/2026: B-23 aceita para commit (Configurações em abas incluídas) e C-14. Atualizado em 08/12/2026: A-06 parcial após a PWA da E6; fechamento da E6 (A-05, B-01 a B-06, B-10, B-16, B-18, B-19, B-24 e C-10); decisões do responsável sobre B-18, B-24 e C-10 (08/12/2026); aceite final da E6 pelo responsável (08/12/2026); correções de fechamento integradas na `develop` em 08/12/2026, ainda fora da `main`. Atualizado em 09/12/2026: B-24 resolvida na E7 e validada pelo responsável; B-25 registrada para avaliação na E7, antes do piloto. Atualizado em 11/12/2026: B-34, B-35 e B-36 registradas durante o piloto, para revisão posterior. Atualizado em 12/12/2026: resultados do piloto (A-08 parcial, A-09 resolvida, C-12 conferida) e B-37 a B-41 registradas; B-37 a B-40 corrigidas (branch `fix/e7-b37-b40`); B-42 registrada (revisão visual), para depois da medição do T12; B-42 aprovada e implementada com a B-35 e a B-04. Atualizado em 13/12/2026: ajustes da B-42 pedidos na conferência pelo celular; B-43 (manual de uso no sistema) registrada e aprovada. B-34 integrada e publicada no piloto; B-41 (manual de instalação) escrita. Atualizado em 14/12/2026: B-50 (instalação a partir do macOS/Linux) e B-51 (carta aos próximos bolsistas) registradas. B-41: script de instalação, atualização e backup feito e revisado (P15.26); B-51 escrita e aprovada. Atualizado em 19/12/2026: seção "Próximos passos" acrescentada.
+
+## Próximos passos: do sistema atual ao uso por uma instituição real
+
+Situação em 19/12/2026: o sistema foi testado com dados fictícios e **não está liberado para dados reais**. Esta lista reúne, em ordem, o que falta; o detalhe de cada item está no documento indicado.
+
+**1. Organizar a continuidade**
+
+- [ ] Definir quem continua e quem dá suporte à instituição. Uma possibilidade é o "padrinho técnico" (B-32), ainda sem decisão.
+- [ ] Passar os acessos: repositório no GitHub e contas do piloto (Supabase, Cloudflare e e-mail do sistema). As senhas são trocadas na passagem e nunca vão para o repositório.
+- [ ] Decidir o destino do piloto: atualizar ou encerrar. Ele foi montado para dados sintéticos e está sem as correções da B-53, inclusive a migração `20261219000100`.
+
+**2. Terminar o que falta no sistema**
+
+- [ ] Implementar a anonimização de dados pessoais (A-12; [guia 08](08-guia-instalacao.md), §6; T10). **Obrigatória antes de qualquer dado real.**
+- [ ] Implementar a correção de óbito registrado por engano e o retorno de adoção (A-01). Sem isso, esses erros não têm conserto pelo sistema. Se for adiada de novo, registrar a decisão e avisar a instituição.
+- [ ] Fazer a validação final do portal público (E5) e conferir o sistema em outros navegadores (A-08).
+- [ ] Reavaliar as limitações que envolvem privacidade: quem pode deduzir o adotante (C-04) e o identificador do animal nos links de fotos (C-14).
+
+**3. Conferir a instalação**
+
+- [ ] Instalar do zero num computador que nunca teve as ferramentas, com o instalador já corrigido (B-53), seguindo só o [manual 19](19-manual-instalacao.md).
+- [ ] Nessa instalação, fazer um backup e restaurá-lo num ambiente separado ([manual 20](20-manual-backup.md)).
+
+**4. Resolver licença e privacidade**
+
+- [ ] Confirmar quem tem direitos sobre o código e, com autorização, publicar a licença (MIT pretendida; T13).
+- [ ] Com a instituição, definir a política de privacidade (LGPD): finalidade e base legal dos dados, aviso, contato, prazo de guarda, atendimento a pedidos e resposta a incidentes ([05](05-arquitetura-e-seguranca.md), §7).
+
+**5. Testar com uma instituição, ainda com dados fictícios**
+
+- [ ] Criar uma instalação própria para ela, separada do piloto. As contas devem ser da instituição.
+- [ ] Acompanhar as pessoas da equipe nas tarefas do dia a dia: cadastrar animal, registrar saúde, publicar, adotar e lançar doações e despesas (A-11).
+- [ ] Corrigir o que impedir o uso e repetir a parte afetada.
+- [ ] Explicar os limites do plano gratuito: pausa por falta de uso (B-30) e espaço para fotos (B-31).
+
+**6. Liberar o uso com dados reais**
+
+- [ ] Conferir se os itens 1 a 5 estão concluídos e registrar a decisão de quem responde pelo projeto e da instituição.
+- [ ] Combinar quem faz o backup, com que frequência, e quem a instituição procura quando algo falhar.
+- [ ] Começar numa instalação sem os dados do teste e acompanhar de perto as primeiras semanas.
+
+Os demais itens das classes B e C podem vir depois, salvo se o teste com a instituição mostrar que algum impede o uso. A instalação por Mac ou Linux (B-50) só entra antes se a instituição não tiver um computador com Windows.
 
 ## 1. Critérios
 

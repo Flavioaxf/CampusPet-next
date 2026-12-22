@@ -5,7 +5,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(65);
+select plan(67);
 
 create function pg_temp.act_as(p_role text, p_sub uuid default null) returns void language plpgsql as $$
 begin
@@ -152,6 +152,12 @@ select throws_ok(
 select is(
   app_private.validate_general_contacts('{"email":"Contato@Exemplo.test","phone":"(84) 3333-0000"}'),
   '{"email":"contato@exemplo.test","phone":"8433330000"}'::jsonb, 'contatos gerais normalizados');
+select is(
+  app_private.validate_general_contacts('{"phone":"+351 912-345-678"}'),
+  '{"phone":"+351912345678"}'::jsonb, 'telefone geral conserva o + do código do país (B-53)');
+select throws_ok(
+  $$select app_private.validate_general_contacts('{"phone":"55+84999990000"}')$$,
+  '22023', 'invalid_contact_phone', 'telefone geral recusa + fora do começo (B-53)');
 select throws_ok($$ select app_private.validate_general_contacts('{"cpf":"1"}') $$, '22023', 'invalid_payload',
   'campo de contato não previsto recusado');
 

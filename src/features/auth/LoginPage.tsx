@@ -5,6 +5,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Alert } from '@/components/ui/feedback';
 import { Field, Input } from '@/components/ui/form';
+import { clearPendingInvite } from '@/lib/auth-callback';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from './AuthProvider';
 import { AuthLayout } from './AuthLayout';
@@ -44,6 +45,8 @@ export function LoginPage() {
       );
       return;
     }
+    // Entrou com senha: se havia convite sem senha neste navegador, ele já foi resolvido em outro lugar.
+    clearPendingInvite();
     navigate(target, { replace: true });
   });
 

@@ -779,7 +779,7 @@ export const MANUAL: Section[] = [
             'cfg-descricao',
           ),
           s(
-            'Em "Cor principal", toque no quadrado colorido para escolher a cor (ou digite o código). O botão "Exemplo" mostra como fica, e o contraste com branco aparece abaixo.',
+            'Em "Cor principal", toque no quadrado colorido para escolher a cor (ou digite o código). O "Exemplo" mostra como fica. Se o sistema recusar a cor, escolha um tom mais escuro: o texto branco dos botões precisa ficar legível.',
             'cfg-cor-principal',
           ),
           s('Faça o mesmo em "Cor secundária".', 'cfg-cor-secundaria'),
@@ -801,12 +801,15 @@ export const MANUAL: Section[] = [
         title: 'Contatos e doações',
         steps: [
           s('Em "Contatos e doações", digite o e-mail da instituição em "E-mail geral".', 'cfg-email'),
-          s('Em "Telefone geral", digite o telefone da instituição.', 'cfg-telefone'),
+          s(
+            'Em "Telefone geral", confira o país na lista com a bandeira (o Brasil já vem escolhido) e digite o número com DDD.',
+            'cfg-telefone',
+          ),
           s(
             'Em "Endereço ou região de atuação", diga onde a instituição atua. Evite a localização dos animais.',
             'cfg-endereco',
           ),
-          s('Em "WhatsApp de adoção", digite o número que atende os interessados em adotar.', 'cfg-whatsapp'),
+          s('Em "WhatsApp de adoção", digite, com DDD, o número que atende os interessados em adotar.', 'cfg-whatsapp'),
           s(
             'Em "Informações para doações", diga como ajudar (por exemplo, a chave Pix). O texto aparece na seção Como ajudar.',
             'cfg-doacoes',
@@ -839,6 +842,8 @@ export const MANUAL: Section[] = [
           s('Toque em "Salvar configurações gerais". A mudança vale para os visitantes na hora.', 'cfg-salvar'),
         ],
         tips: [
+          'Para ver o portal, toque em "Ver o portal": aparece ao lado da opção "Portal público", depois de salvar, e no topo da Visão geral.',
+          'O endereço para divulgar aos visitantes é o do sistema sem o "/app" e o que vier depois.',
           'Algumas seções dependem de outras: o formulário e o WhatsApp só funcionam com a vitrine ligada, e Como ajudar e WhatsApp pedem o texto e o número preenchidos em Contatos e doações.',
           'Desligar o portal tira do ar todas as páginas públicas (o sistema pede confirmação), mas a equipe continua usando o painel.',
         ],
@@ -848,7 +853,7 @@ export const MANUAL: Section[] = [
         title: 'Fuso horário',
         steps: [
           s(
-            'Em "Fuso horário institucional", escolha o fuso da cidade da instituição. Ele define a data de hoje para conferir datas e períodos.',
+            'Em "Fuso horário institucional", escolha a linha com o estado da instituição (o Rio Grande do Norte, por exemplo, está em Fortaleza). O fuso define a data de hoje para conferir datas e períodos.',
             'cfg-fuso',
           ),
           s('Toque em "Salvar configurações gerais", no fim da tela.', 'cfg-salvar'),
@@ -882,6 +887,10 @@ export const FAQ: Faq[] = [
   {
     q: 'Registrei uma doação e o saldo não mudou. Por quê?',
     a: 'Se você é voluntário, o lançamento está em Pendências e só entra no saldo depois da aprovação. Doações materiais nunca entram no saldo. Confira também se o período escolhido inclui a data do lançamento.',
+  },
+  {
+    q: 'Como abro o portal que os visitantes veem?',
+    a: 'Com o portal ligado em Configurações, toque em "Ver o portal", no topo da Visão geral. O endereço para divulgar é o do sistema sem o "/app" e o que vier depois. Se o botão não aparecer, o portal está desligado ou a mudança não foi salva.',
   },
   {
     q: 'O animal sumiu do portal. O que aconteceu?',

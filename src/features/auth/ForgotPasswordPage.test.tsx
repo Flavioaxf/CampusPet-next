@@ -40,7 +40,7 @@ describe('ForgotPasswordPage (B-37)', () => {
   it('429 informa o limite de envio', async () => {
     reset.mockResolvedValue({ error: { status: 429 } });
     await submit();
-    expect(await screen.findByText(/Muitas solicitações/)).toBeInTheDocument();
+    expect(await screen.findByText(/Muitas solicitações.*até uma hora.*e-mail errado/)).toBeInTheDocument();
     expect(screen.queryByText(GENERIC)).not.toBeInTheDocument();
   });
 

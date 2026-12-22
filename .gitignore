@@ -29,5 +29,6 @@ Thumbs.db
 
 # Dados da instalação feita pelo instalador (sem segredos), guardados só no computador que instalou.
 .instalacao.json
+.programas.json
 DADOS-DA-INSTALACAO.txt
 .wrangler/

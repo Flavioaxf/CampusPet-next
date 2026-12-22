@@ -1,3 +1,4 @@
+import { clearPendingInvite } from '@/lib/auth-callback';
 import { supabase } from '@/lib/supabase';
 
 export type SessionNotice = 'access_revoked' | 'signed_out';
@@ -59,6 +60,7 @@ export async function invalidateSession(notice: SessionNotice = 'access_revoked'
     const remaining = await currentAccessToken();
     if (remaining === null || remaining === endingToken) {
       purgeStoredSession();
+      clearPendingInvite();
       localSignOutListeners.forEach((listener) => listener());
     }
     if (endingToken !== null) endingSessions.delete(endingToken);

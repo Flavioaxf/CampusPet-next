@@ -38,7 +38,52 @@ export function readAuthCallback(location: Pick<Location, 'hash' | 'search' | 'p
   };
 }
 
-let pending: AuthCallback | null = typeof window === 'undefined' ? null : readAuthCallback(window.location);
+const PASSWORD_ROUTES: Record<string, string> = { invite: '/convite', recovery: '/redefinir-senha' };
+
+/**
+ * O Auth manda para o endereço base quando não reconhece o retorno pedido. Sem isto, o link abriria
+ * a página inicial com a sessão instalada e a pessoa entraria sem passar pela página de senha (B-53).
+ */
+export function passwordRouteFor(callback: AuthCallback | null): string | null {
+  if (!callback || callback.error || !callback.accessToken) return null;
+  const route = PASSWORD_ROUTES[callback.type ?? ''];
+  return route && route !== callback.path ? route : null;
+}
+
+function captureCallback(): AuthCallback | null {
+  if (typeof window === 'undefined') return null;
+  const callback = readAuthCallback(window.location);
+  const route = passwordRouteFor(callback);
+  if (!callback || !route) return callback;
+  // Antes de o roteador e o SDK lerem a URL; o fragmento segue igual, para o SDK instalar a sessão.
+  window.history.replaceState(window.history.state, '', route + window.location.search + window.location.hash);
+  return { ...callback, path: route };
+}
+
+let pending: AuthCallback | null = captureCallback();
+
+const PENDING_INVITE_KEY = 'campuspet:convite-sem-senha';
+
+/**
+ * Conta que entrou pelo convite e ainda não criou a senha, neste navegador. Guarda só o
+ * identificador. É orientação de uso, não controle de acesso: a sessão do link já é válida, mas sem
+ * senha a pessoa não conseguiria entrar de novo.
+ */
+export function pendingInviteUserId(): string | null {
+  try {
+    return window.localStorage.getItem(PENDING_INVITE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function clearPendingInvite() {
+  try {
+    window.localStorage.removeItem(PENDING_INVITE_KEY);
+  } catch {
+    // Armazenamento indisponível: nada guardado.
+  }
+}
 
 /** Callback ainda não usado para esta rota e tipo; `null` se ausente, inválido ou já consumido. */
 export function authCallbackFor(path: string, type: 'invite' | 'recovery'): AuthCallback | null {
@@ -56,7 +101,15 @@ let confirmed = false;
 export function confirmAuthCallback(event: string, accessToken: string | null | undefined) {
   if (!pending || pending.error || !pending.accessToken || accessToken !== pending.accessToken) return;
   const expected = pending.type === 'recovery' ? 'PASSWORD_RECOVERY' : pending.type === 'invite' ? 'SIGNED_IN' : null;
-  if (event === expected) confirmed = true;
+  if (event !== expected) return;
+  confirmed = true;
+  if (pending.type === 'invite' && pending.userId) {
+    try {
+      window.localStorage.setItem(PENDING_INVITE_KEY, pending.userId);
+    } catch {
+      // Sem armazenamento, a página de senha continua funcionando; só não é lembrada depois.
+    }
+  }
 }
 
 export function isAuthCallbackConfirmed() {
@@ -66,4 +119,5 @@ export function isAuthCallbackConfirmed() {
 export function consumeAuthCallback() {
   pending = null;
   confirmed = false;
+  clearPendingInvite();
 }

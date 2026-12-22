@@ -60,6 +60,9 @@ test('gestor convida voluntário, que ativa o acesso com perfil restrito', async
   const volunteerPage = await (await browser.newContext()).newPage();
   await volunteerPage.goto(link);
   await expect(volunteerPage.getByRole('heading', { name: 'Ativar acesso' })).toBeVisible();
+  // B-53: sair da página sem criar a senha não abre o painel; a pessoa volta para ela.
+  await volunteerPage.goto('/app');
+  await expect(volunteerPage.getByRole('heading', { name: 'Ativar acesso' })).toBeVisible();
   await setPassword(volunteerPage, volunteerPassword);
   await expect(volunteerPage.getByRole('banner').getByText('Voluntário', { exact: true })).toBeVisible();
   await expect(
@@ -68,6 +71,29 @@ test('gestor convida voluntário, que ativa o acesso com perfil restrito', async
 
   await volunteerPage.goto('/app/equipe');
   await expect(volunteerPage.getByText('Você não tem permissão para acessar esta página.')).toBeVisible();
+});
+
+test('convite que volta para a página inicial abre a página de senha (B-53)', async ({ browser }) => {
+  const email = syntheticEmail('convite.inicial');
+  const managerPage = await (await browser.newContext()).newPage();
+  await loginAndWait(managerPage, managerEmail(), managerPassword());
+  await managerPage.goto('/app/equipe');
+  await managerPage.getByRole('button', { name: 'Convidar integrante' }).click();
+  const dialog = managerPage.getByRole('dialog');
+  await dialog.getByLabel('Nome').fill('Convite Inicial');
+  await dialog.getByLabel('E-mail').fill(email);
+  await dialog.getByRole('button', { name: 'Enviar convite' }).click();
+  await expect(managerPage.getByText('Convite enviado.')).toBeVisible();
+
+  // O Auth cai no endereço base quando não reconhece o retorno pedido.
+  const link = new URL(await latestAuthLink(env, email, 'invite'));
+  link.searchParams.set('redirect_to', new URL('/', managerPage.url()).href);
+  const guest = await (await browser.newContext()).newPage();
+  await guest.goto(link.href);
+  await expect(guest.getByRole('heading', { name: 'Ativar acesso' })).toBeVisible();
+  await expect(guest).toHaveURL(/\/convite/);
+  await setPassword(guest, syntheticPassword());
+  await expect(guest.getByRole('banner').getByText('Voluntário', { exact: true })).toBeVisible();
 });
 
 test('logout encerra a sessão e não reexibe dados internos', async ({ page }) => {

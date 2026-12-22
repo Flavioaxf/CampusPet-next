@@ -33,21 +33,21 @@ export function institutionToday(now: Date = new Date()) {
 
 /** Fusos oferecidos na configuração (Brasil); o backend aceita qualquer nome IANA válido. */
 export const TIMEZONE_OPTIONS = [
-  'America/Fortaleza',
-  'America/Sao_Paulo',
-  'America/Recife',
-  'America/Bahia',
-  'America/Maceio',
-  'America/Belem',
-  'America/Araguaina',
-  'America/Santarem',
-  'America/Manaus',
-  'America/Cuiaba',
-  'America/Campo_Grande',
-  'America/Porto_Velho',
-  'America/Boa_Vista',
-  'America/Rio_Branco',
-  'America/Noronha',
+  { value: 'America/Fortaleza', label: 'Fortaleza: CE, RN, PB, PI e MA (UTC−3)' },
+  { value: 'America/Sao_Paulo', label: 'São Paulo e Brasília: SP, RJ, MG, ES, PR, SC, RS, GO e DF (UTC−3)' },
+  { value: 'America/Recife', label: 'Recife: PE (UTC−3)' },
+  { value: 'America/Bahia', label: 'Salvador: BA (UTC−3)' },
+  { value: 'America/Maceio', label: 'Maceió: AL e SE (UTC−3)' },
+  { value: 'America/Belem', label: 'Belém: AP e leste do PA (UTC−3)' },
+  { value: 'America/Santarem', label: 'Santarém: oeste do PA (UTC−3)' },
+  { value: 'America/Araguaina', label: 'Araguaína: TO (UTC−3)' },
+  { value: 'America/Manaus', label: 'Manaus: AM (UTC−4)' },
+  { value: 'America/Cuiaba', label: 'Cuiabá: MT (UTC−4)' },
+  { value: 'America/Campo_Grande', label: 'Campo Grande: MS (UTC−4)' },
+  { value: 'America/Porto_Velho', label: 'Porto Velho: RO (UTC−4)' },
+  { value: 'America/Boa_Vista', label: 'Boa Vista: RR (UTC−4)' },
+  { value: 'America/Rio_Branco', label: 'Rio Branco: AC (UTC−5)' },
+  { value: 'America/Noronha', label: 'Fernando de Noronha (UTC−2)' },
 ] as const;
 
 const HEX_RE = /^#[0-9a-f]{6}$/;

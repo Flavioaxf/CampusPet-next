@@ -49,7 +49,7 @@ Eu usei uma assinatura paga de IA durante o projeto. Sei que você talvez não t
 
 1. **O [README](../README.md)**, seção "Andamento do projeto": onde o sistema parou.
 2. **Os documentos [01](01-visao-e-escopo.md), [02](02-requisitos.md) e [03](03-regras-de-negocio.md)**: o que o sistema é e as regras que ele não pode quebrar.
-3. **O [registro de continuidade](registro-continuidade.md)**: tudo o que ficou pendente, as melhorias propostas e as limitações conhecidas. É a sua lista de tarefas possíveis.
+3. **O [registro de continuidade](registro-continuidade.md)**: tudo o que ficou pendente, as melhorias propostas e as limitações conhecidas. É a sua lista de tarefas possíveis. Comece pela seção "Próximos passos", que está em ordem.
 4. **O [plano de implementação (07)](07-plano-de-implementacao.md)** e o **[guia de instalação (08)](08-guia-instalacao.md)**: como trabalhar e como rodar o sistema no seu computador.
 5. **O [guia de contribuição](../.github/CONTRIBUTING.md)**, o **`.claude/CLAUDE.md`** e o **`AGENTS.md`**: o fluxo de branches, os pull requests e as regras para a IA.
 6. **Os relatórios das etapas (10 a 16)**, quando quiser entender por que algo foi feito de um jeito e não de outro.

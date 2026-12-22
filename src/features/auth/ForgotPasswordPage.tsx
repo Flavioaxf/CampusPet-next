@@ -24,7 +24,9 @@ export function ForgotPasswordPage() {
     // e a falha técnica (rede, chave recusada, servidor), que o Auth devolve igual para qualquer e-mail;
     // os demais erros continuam com a mensagem genérica para não revelar contas.
     if (resetError?.status === 429) {
-      setError('Muitas solicitações. Aguarde alguns minutos e tente novamente.');
+      setError(
+        'Muitas solicitações. Aguarde até uma hora, confira o e-mail digitado e peça uma vez só. Pedidos para um e-mail errado também contam.',
+      );
       return;
     }
     if (resetError && isTechnicalFailure(resetError.status)) {
